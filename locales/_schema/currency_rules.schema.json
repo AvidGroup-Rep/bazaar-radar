@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bazaar-radar.dev/schemas/currency_rules.schema.json",
+  "title": "Locale Currency Rules",
+  "type": "object",
+  "required": [
+    "locale",
+    "default_currency",
+    "rial_to_toman_divisor",
+    "decimal_separators",
+    "thousands_separators",
+    "unit_aliases",
+    "multipliers"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "locale": { "type": "string", "minLength": 2, "maxLength": 10 },
+    "default_currency": { "type": "string", "enum": ["IRT", "IRR", "USD", "EUR"] },
+    "rial_to_toman_divisor": { "type": "integer", "const": 10 },
+    "minor_unit_scale": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "decimal_separators": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "thousands_separators": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "unit_aliases": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "enum": ["IRT", "IRR", "USD", "EUR"] }
+    },
+    "multipliers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "locale": "en",
+  "items": [
+    {
+      "item_id": "en-chg-1",
+      "title": "Anker 65W GaN USB-C Charger",
+      "category": "charger",
+      "price": 3900,
+      "currency": "USD",
+      "in_stock": true,
+      "attributes": { "wattage_w": 65, "port_type": "usb_c" }
+    },
+    {
+      "item_id": "en-chg-2",
+      "title": "Fast Charge Compact Brick",
+      "category": "charger",
+      "price": 39000,
+      "currency": "USD",
+      "in_stock": true,
+      "attributes": { "port_type": "usb_c" }
+    },
+    {
+      "item_id": "en-chg-3",
+      "title": "Ugreen 45W Dual USB-C Charger",
+      "category": "charger",
+      "price": 3200,
+      "currency": "USD",
+      "in_stock": true,
+      "attributes": { "wattage_w": 45, "port_type": "usb_c" }
+    },
+    {
+      "item_id": "en-chg-4",
+      "title": "Baseus 65W GaN Adapter",
+      "category": "charger",
+      "price": 3600,
+      "currency": "USD",
+      "in_stock": true,
+      "attributes": { "wattage_w": 65, "port_type": "usb_c_and_a" }
+    },
+    {
+      "item_id": "en-chg-5",
+      "title": "Samsung 45W Travel Adapter",
+      "category": "charger",
+      "price": 3500,
+      "currency": "USD",
+      "in_stock": true,
+      "attributes": { "wattage_w": 45, "port_type": "usb_c" }
+    }
+  ]
+}

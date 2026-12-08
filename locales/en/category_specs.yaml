@@ -1,0 +1,74 @@
+locale: en
+categories:
+  charger:
+    required_specs:
+      - key: wattage_w
+        type: number
+        unit: W
+      - key: port_type
+        type: enum
+        allowed_values: ["usb_c", "usb_a", "usb_c_and_a"]
+    vague_terms:
+      - phrase: "fast charge"
+        requires_spec: wattage_w
+      - phrase: "super fast"
+        requires_spec: wattage_w
+      - phrase: "rapid charging"
+        requires_spec: wattage_w
+    expected_price_band:
+      currency: USD
+      min: 500
+      max: 25000
+  power_bank:
+    required_specs:
+      - key: capacity_mah
+        type: number
+        unit: mAh
+      - key: output_wattage_w
+        type: number
+        unit: W
+    vague_terms:
+      - phrase: "high capacity"
+        requires_spec: capacity_mah
+      - phrase: "fast charging"
+        requires_spec: output_wattage_w
+    expected_price_band:
+      currency: USD
+      min: 1000
+      max: 30000
+  smartphone:
+    required_specs:
+      - key: storage_gb
+        type: number
+        unit: GB
+      - key: ram_gb
+        type: number
+        unit: GB
+      - key: warranty_months
+        type: number
+        unit: months
+    vague_terms:
+      - phrase: "huge storage"
+        requires_spec: storage_gb
+      - phrase: "flagship speed"
+        requires_spec: ram_gb
+    expected_price_band:
+      currency: USD
+      min: 8000
+      max: 250000
+  wireless_earbuds:
+    required_specs:
+      - key: battery_hours
+        type: number
+        unit: hours
+      - key: bluetooth_version
+        type: string
+    vague_terms:
+      - phrase: "long battery"
+        requires_spec: battery_hours
+      - phrase: "studio sound"
+        requires_spec: bluetooth_version
+    expected_price_band:
+      currency: USD
+      min: 1000
+      max: 60000

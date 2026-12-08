@@ -1,0 +1,21 @@
+{
+  "name": "@bazaar-radar/mcp-bridge",
+  "version": "0.1.0",
+  "description": "Thin @modelcontextprotocol/server v2 stdio-to-HTTP bridge for Bazaar Radar UCP-over-MCP.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "bazaar-radar-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}

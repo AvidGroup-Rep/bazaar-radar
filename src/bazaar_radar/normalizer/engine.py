@@ -1,0 +1,156 @@
+"""Multilingual text normalization and O(n) Aho-Corasick synonym expansion."""
+
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import ahocorasick
+from pydantic import BaseModel, ConfigDict
+
+from bazaar_radar.config import get_settings
+from bazaar_radar.models import NormalizedMoney
+from bazaar_radar.normalizer.currency import parse_money
+from bazaar_radar.normalizer.locale_loader import load_locale
+
+_CHAR_TRANSLATION = str.maketrans(
+    {
+        "۰": "0",
+        "۱": "1",
+        "۲": "2",
+        "۳": "3",
+        "۴": "4",
+        "۵": "5",
+        "۶": "6",
+        "۷": "7",
+        "۸": "8",
+        "۹": "9",
+        "٠": "0",
+        "١": "1",
+        "٢": "2",
+        "٣": "3",
+        "٤": "4",
+        "٥": "5",
+        "٦": "6",
+        "٧": "7",
+        "٨": "8",
+        "٩": "9",
+        "ي": "ی",
+        "ى": "ی",
+        "ك": "ک",
+        "ۀ": "ه",
+        "\u200c": " ",
+        "\u200e": "",
+        "\u200f": "",
+        "\u202a": "",
+        "\u202b": "",
+        "\u202c": "",
+        "\u202d": "",
+        "\u202e": "",
+        "\u2066": "",
+        "\u2067": "",
+        "\u2068": "",
+        "\u2069": "",
+    }
+)
+
+_WHITESPACE_RE = re.compile(r"\s+")
+
+
+class NormalizedQuery(BaseModel):
+    """Result of multilingual query normalization."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    original_query: str
+    locale: str
+    normalized_text: str
+    expanded_text: str
+    canonical_terms: list[str]
+    extracted_money: NormalizedMoney | None = None
+
+
+def normalize_text(text: str) -> str:
+    """Normalize Unicode script variants, Persian/Arabic digits, BiDi marks, and whitespace."""
+    return _WHITESPACE_RE.sub(" ", text.translate(_CHAR_TRANSLATION)).strip().lower()
+
+
+@lru_cache(maxsize=16)
+def _get_synonym_automaton(locale: str, locales_dir_str: str) -> ahocorasick.Automaton:
+    pack = load_locale(locale, Path(locales_dir_str))
+    automaton = ahocorasick.Automaton()
+    for colloquial, canonical in pack.synonyms.items():
+        key = normalize_text(colloquial)
+        if key:
+            automaton.add_word(key, (key, canonical))
+    automaton.make_automaton()
+    return automaton
+
+
+def _is_word_boundary(text: str, start: int, end_exclusive: int) -> bool:
+    left_ok = start == 0 or not text[start - 1].isalnum()
+    right_ok = end_exclusive == len(text) or not text[end_exclusive].isalnum()
+    return left_ok and right_ok
+
+
+def expand_synonyms(
+    normalized_text: str,
+    locale: str = "en",
+    locales_dir: Path | None = None,
+) -> tuple[str, list[str]]:
+    """Expand colloquial terms to canonical tokens in O(n) via Aho-Corasick."""
+    root_str = str((locales_dir or get_settings().locales_dir).resolve())
+    automaton = _get_synonym_automaton(locale.strip().lower(), root_str)
+
+    matches: list[tuple[int, int, str]] = []
+    for end_idx, (matched_key, canonical) in automaton.iter(normalized_text):
+        start_idx = end_idx - len(matched_key) + 1
+        end_excl = end_idx + 1
+        if _is_word_boundary(normalized_text, start_idx, end_excl):
+            matches.append((start_idx, end_excl, canonical))
+
+    if not matches:
+        return normalized_text, []
+
+    # Longest match first when starting at the same position, then left-to-right non-overlapping
+    matches.sort(key=lambda item: (item[0], -(item[1] - item[0])))
+    selected: list[tuple[int, int, str]] = []
+    last_end = -1
+    for start_idx, end_excl, canonical in matches:
+        if start_idx >= last_end:
+            selected.append((start_idx, end_excl, canonical))
+            last_end = end_excl
+
+    out_parts: list[str] = []
+    canonical_terms: list[str] = []
+    cursor = 0
+    for start_idx, end_excl, canonical in selected:
+        out_parts.append(normalized_text[cursor:start_idx])
+        out_parts.append(canonical)
+        if canonical not in canonical_terms:
+            canonical_terms.append(canonical)
+        cursor = end_excl
+    out_parts.append(normalized_text[cursor:])
+    return _WHITESPACE_RE.sub(" ", "".join(out_parts)).strip(), canonical_terms
+
+
+def normalize_query(
+    query: str,
+    locale: str = "en",
+    *,
+    locales_dir: Path | None = None,
+) -> NormalizedQuery:
+    """Normalize a multilingual commerce query, expand synonyms, and parse any price."""
+    loc = locale.strip().lower()
+    norm = normalize_text(query)
+    expanded, canonical_terms = expand_synonyms(norm, loc, locales_dir=locales_dir)
+    money = parse_money(query, loc, locales_dir=locales_dir)
+    return NormalizedQuery(
+        original_query=query,
+        locale=loc,
+        normalized_text=norm,
+        expanded_text=expanded,
+        canonical_terms=canonical_terms,
+        extracted_money=money,
+    )

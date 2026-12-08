@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bazaar-radar.dev/schemas/category_specs.schema.json",
+  "title": "Locale Category Specifications",
+  "type": "object",
+  "required": ["locale", "categories"],
+  "additionalProperties": false,
+  "properties": {
+    "locale": { "type": "string", "minLength": 2, "maxLength": 10 },
+    "categories": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["required_specs", "vague_terms", "expected_price_band"],
+        "additionalProperties": false,
+        "properties": {
+          "required_specs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["key", "type"],
+              "additionalProperties": false,
+              "properties": {
+                "key": { "type": "string", "minLength": 1 },
+                "type": { "type": "string", "enum": ["number", "enum", "string"] },
+                "unit": { "type": "string" },
+                "allowed_values": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                }
+              }
+            }
+          },
+          "vague_terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["phrase", "requires_spec"],
+              "additionalProperties": false,
+              "properties": {
+                "phrase": { "type": "string", "minLength": 2 },
+                "requires_spec": { "type": "string", "minLength": 1 }
+              }
+            }
+          },
+          "expected_price_band": {
+            "type": "object",
+            "required": ["currency", "min", "max"],
+            "additionalProperties": false,
+            "properties": {
+              "currency": { "type": "string", "enum": ["IRT", "IRR", "USD", "EUR"] },
+              "min": { "type": "integer", "minimum": 0 },
+              "max": { "type": "integer", "minimum": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

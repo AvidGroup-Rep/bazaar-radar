@@ -1,0 +1,74 @@
+locale: fa
+categories:
+  charger:
+    required_specs:
+      - key: wattage_w
+        type: number
+        unit: W
+      - key: port_type
+        type: enum
+        allowed_values: ["usb_c", "usb_a", "usb_c_and_a"]
+    vague_terms:
+      - phrase: "فست شارژ"
+        requires_spec: wattage_w
+      - phrase: "شارژ سریع"
+        requires_spec: wattage_w
+      - phrase: "سوپر فست"
+        requires_spec: wattage_w
+    expected_price_band:
+      currency: IRT
+      min: 150000
+      max: 8000000
+  power_bank:
+    required_specs:
+      - key: capacity_mah
+        type: number
+        unit: mAh
+      - key: output_wattage_w
+        type: number
+        unit: W
+    vague_terms:
+      - phrase: "ظرفیت بالا"
+        requires_spec: capacity_mah
+      - phrase: "فست شارژ"
+        requires_spec: output_wattage_w
+    expected_price_band:
+      currency: IRT
+      min: 400000
+      max: 15000000
+  smartphone:
+    required_specs:
+      - key: storage_gb
+        type: number
+        unit: GB
+      - key: ram_gb
+        type: number
+        unit: GB
+      - key: warranty_months
+        type: number
+        unit: months
+    vague_terms:
+      - phrase: "حافظه بالا"
+        requires_spec: storage_gb
+      - phrase: "سرعت فوق‌العاده"
+        requires_spec: ram_gb
+    expected_price_band:
+      currency: IRT
+      min: 4000000
+      max: 180000000
+  wireless_earbuds:
+    required_specs:
+      - key: battery_hours
+        type: number
+        unit: hours
+      - key: bluetooth_version
+        type: string
+    vague_terms:
+      - phrase: "شارژدهی طولانی"
+        requires_spec: battery_hours
+      - phrase: "صدای عالی"
+        requires_spec: bluetooth_version
+    expected_price_band:
+      currency: IRT
+      min: 300000
+      max: 35000000

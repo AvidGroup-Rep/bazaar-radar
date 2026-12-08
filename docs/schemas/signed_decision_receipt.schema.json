@@ -1,0 +1,214 @@
+{
+  "$defs": {
+    "EvidenceClaim": {
+      "description": "W3C PROV-O style verifiable commerce evidence claim.",
+      "properties": {
+        "claim_key": {
+          "minLength": 1,
+          "title": "Claim Key",
+          "type": "string"
+        },
+        "claim_label_i18n": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Claim Label I18N",
+          "type": "object"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires At"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "source_uri": {
+          "anyOf": [
+            {
+              "format": "uri",
+              "maxLength": 2083,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Uri"
+        },
+        "status": {
+          "enum": [
+            "verified_by_manufacturer",
+            "seller_claimed",
+            "geo_verified",
+            "conflicting",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "claim_key",
+        "claim_label_i18n",
+        "status",
+        "observed_at",
+        "confidence"
+      ],
+      "title": "EvidenceClaim",
+      "type": "object"
+    },
+    "NormalizedMoney": {
+      "description": "Deterministic normalized monetary value.",
+      "properties": {
+        "amount_minor": {
+          "minimum": 0,
+          "title": "Amount Minor",
+          "type": "integer"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "currency": {
+          "enum": [
+            "IRT",
+            "IRR",
+            "USD",
+            "EUR"
+          ],
+          "title": "Currency",
+          "type": "string"
+        },
+        "original_text": {
+          "minLength": 1,
+          "title": "Original Text",
+          "type": "string"
+        },
+        "was_converted_from_rial": {
+          "default": false,
+          "title": "Was Converted From Rial",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "amount_minor",
+        "currency",
+        "original_text",
+        "confidence"
+      ],
+      "title": "NormalizedMoney",
+      "type": "object"
+    }
+  },
+  "description": "Cryptographically signed W3C PROV-O decision receipt.",
+  "properties": {
+    "checked_at": {
+      "format": "date-time",
+      "title": "Checked At",
+      "type": "string"
+    },
+    "claims": {
+      "items": {
+        "$ref": "#/$defs/EvidenceClaim"
+      },
+      "title": "Claims",
+      "type": "array"
+    },
+    "commercial_disclosure": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "string"
+          }
+        ]
+      },
+      "title": "Commercial Disclosure",
+      "type": "object"
+    },
+    "locale": {
+      "minLength": 2,
+      "title": "Locale",
+      "type": "string"
+    },
+    "price": {
+      "$ref": "#/$defs/NormalizedMoney"
+    },
+    "receipt_id": {
+      "minLength": 1,
+      "title": "Receipt Id",
+      "type": "string"
+    },
+    "receipt_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Receipt Version",
+      "type": "string"
+    },
+    "seller_key": {
+      "minLength": 1,
+      "title": "Seller Key",
+      "type": "string"
+    },
+    "signature_alg": {
+      "const": "Ed25519",
+      "default": "Ed25519",
+      "title": "Signature Alg",
+      "type": "string"
+    },
+    "signature_b64": {
+      "minLength": 1,
+      "title": "Signature B64",
+      "type": "string"
+    },
+    "variant_id": {
+      "minLength": 1,
+      "title": "Variant Id",
+      "type": "string"
+    },
+    "why_not": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Why Not",
+      "type": "array"
+    }
+  },
+  "required": [
+    "receipt_id",
+    "locale",
+    "seller_key",
+    "variant_id",
+    "price",
+    "claims",
+    "why_not",
+    "commercial_disclosure",
+    "checked_at",
+    "signature_b64"
+  ],
+  "title": "SignedDecisionReceipt",
+  "type": "object"
+}

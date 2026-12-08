@@ -1,0 +1,16 @@
+locale: en
+direction: ltr
+messages:
+  cli_lint_title: "Bazaar Radar Merchant Feed Lint Report"
+  cli_lint_passed: "Feed passed all checks with zero errors."
+  cli_lint_failed: "Feed lint found issues requiring merchant attention."
+  issue_currency_scale_10x: "Price is ~10x off category median (likely currency scale mismatch)."
+  issue_missing_required_spec: "Missing required category specification: {spec_key}."
+  issue_vague_claim: "Vague marketing claim '{phrase}' requires explicit spec '{spec_key}'."
+  issue_stale_price: "Offer price observation is older than {max_hours}h freshness TTL."
+  issue_destination_price_drift: "Live destination price ({live_price}) differs from feed price ({feed_price})."
+  issue_out_of_stock_mismatch: "Feed lists item in stock, but live destination reports out of stock."
+  verdict_buy_now: "Strong buy-now window based on 30-day price distribution."
+  verdict_wait_for_drop: "Price is elevated above 30-day median; waiting is recommended."
+  verdict_high_depletion_risk: "Low active seller count indicates high stock-out risk."
+  verdict_insufficient_history: "Insufficient 30-day price history for regret scoring."

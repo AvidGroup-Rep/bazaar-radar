@@ -1,0 +1,50 @@
+{
+  "locale": "fa",
+  "items": [
+    {
+      "item_id": "fa-chg-1",
+      "title": "شارژر انکر ۶۵ وات تایپ سی",
+      "category": "charger",
+      "price": 1450000,
+      "currency": "IRT",
+      "in_stock": true,
+      "attributes": { "wattage_w": 65, "port_type": "usb_c" }
+    },
+    {
+      "item_id": "fa-chg-2",
+      "title": "شارژر فست شارژ تایپ سی اصلی",
+      "category": "charger",
+      "price": 14500000,
+      "currency": "IRT",
+      "in_stock": true,
+      "attributes": { "port_type": "usb_c" }
+    },
+    {
+      "item_id": "fa-chg-3",
+      "title": "شارژر بیسوس ۴۵ وات دو پورت",
+      "category": "charger",
+      "price": 1200000,
+      "currency": "IRT",
+      "in_stock": true,
+      "attributes": { "wattage_w": 45, "port_type": "usb_c_and_a" }
+    },
+    {
+      "item_id": "fa-chg-4",
+      "title": "شارژر شیائومی ۶۷ وات",
+      "category": "charger",
+      "price": 1350000,
+      "currency": "IRT",
+      "in_stock": true,
+      "attributes": { "wattage_w": 67, "port_type": "usb_c" }
+    },
+    {
+      "item_id": "fa-chg-5",
+      "title": "شارژر سامسونگ ۴۵ وات",
+      "category": "charger",
+      "price": 1500000,
+      "currency": "IRT",
+      "in_stock": true,
+      "attributes": { "wattage_w": 45, "port_type": "usb_c" }
+    }
+  ]
+}

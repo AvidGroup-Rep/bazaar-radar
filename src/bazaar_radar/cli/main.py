@@ -1,0 +1,228 @@
+"""Multilingual Typer + Rich CLI for Bazaar Radar."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Annotated
+
+import typer
+import uvicorn
+from rich.console import Console
+from rich.table import Table
+
+from bazaar_radar.config import get_settings
+from bazaar_radar.errors import BazaarRadarError
+from bazaar_radar.evidence.fetcher import SafeFetcher
+from bazaar_radar.evidence.prov_receipt import verify_decision_receipt
+from bazaar_radar.linter.destination_check import check_destination_truth
+from bazaar_radar.linter.models import FeedItemInput, LintIssue, LintReport
+from bazaar_radar.linter.rules import lint_feed
+from bazaar_radar.memory.sleep_consolidator import SleepTimeConsolidator
+from bazaar_radar.memory.sqlite_store import SqliteCompactMemoryStore
+from bazaar_radar.models import SignedDecisionReceipt
+from bazaar_radar.normalizer.engine import normalize_query
+from bazaar_radar.normalizer.locale_loader import load_locale
+from bazaar_radar.research.orchestrator import ResearchOrchestrator
+from bazaar_radar.research.providers.rss_provider import RssSourceProvider
+
+app = typer.Typer(
+    name="bazaar-radar",
+    help="Multilingual agentic commerce intelligence, anti-slop & merchant feed linter.",
+    no_args_is_help=True,
+)
+console = Console()
+
+
+def _handle_error(exc: BazaarRadarError) -> None:
+    console.print_json(exc.problem.model_dump_json())
+    raise typer.Exit(code=1)
+
+
+@app.command()
+def lint(
+    feed_path: Annotated[Path, typer.Argument(help="Path to merchant feed JSON file.")],
+    lang: Annotated[str, typer.Option("--lang", "-l", help="Locale code (en|fa).")] = "en",
+    max_age_hours: Annotated[
+        int, typer.Option("--max-age-hours", help="Max price freshness TTL in hours.")
+    ] = 24,
+    as_json: Annotated[bool, typer.Option("--json", help="Emit raw JSON report.")] = False,
+    fail_on_error: Annotated[
+        bool, typer.Option("--fail-on-error", help="Exit with code 2 when lint errors exist.")
+    ] = False,
+    check_destination: Annotated[
+        bool,
+        typer.Option(
+            "--check-destination",
+            help="Fetch live destination URLs via SafeFetcher and check JSON-LD price/stock drift.",
+        ),
+    ] = False,
+) -> None:
+    """Lint a merchant product feed for 10x currency errors, missing specs, and stale prices."""
+    try:
+        pack = load_locale(lang)
+        raw = json.loads(feed_path.read_text(encoding="utf-8"))
+        raw_items = raw["items"] if isinstance(raw, dict) and "items" in raw else raw
+        items = [FeedItemInput.model_validate(item, strict=False) for item in raw_items]
+        report = lint_feed(items, locale=lang, max_price_age_hours=max_age_hours)
+        if check_destination:
+            url_items = [item for item in items if item.url]
+            if url_items:
+                async def _run_dest() -> list[LintIssue]:
+                    fetcher = SafeFetcher()
+                    batches = await asyncio.gather(
+                        *(
+                            check_destination_truth(i, fetcher=fetcher, locale=lang)
+                            for i in url_items
+                        )
+                    )
+                    return [issue for batch in batches for issue in batch]
+
+                extra = asyncio.run(_run_dest())
+                merged = [*report.issues, *extra]
+                err_c = sum(1 for i in merged if i.severity == "error")
+                warn_c = sum(1 for i in merged if i.severity == "warning")
+                report = LintReport(
+                    locale=report.locale,
+                    total_items=report.total_items,
+                    error_count=err_c,
+                    warning_count=warn_c,
+                    passed=err_c == 0,
+                    issues=merged,
+                )
+    except BazaarRadarError as exc:
+        _handle_error(exc)
+        return
+
+    if as_json:
+        console.print_json(report.model_dump_json())
+    else:
+        table = Table(title=pack.messages["cli_lint_title"])
+        table.add_column("Item ID", style="cyan")
+        table.add_column("Severity")
+        table.add_column("Code", style="bold")
+        table.add_column("Message")
+        for issue in report.issues:
+            sev_style = "red" if issue.severity == "error" else "yellow"
+            table.add_row(
+                issue.item_id,
+                f"[{sev_style}]{issue.severity}[/{sev_style}]",
+                issue.code,
+                issue.message,
+            )
+        console.print(table)
+        status_msg = (
+            pack.messages["cli_lint_passed"]
+            if report.passed
+            else pack.messages["cli_lint_failed"]
+        )
+        console.print(
+            f"{status_msg} (items={report.total_items}, "
+            f"errors={report.error_count}, warnings={report.warning_count})"
+        )
+
+    if fail_on_error and not report.passed:
+        raise typer.Exit(code=2)
+
+
+@app.command()
+def normalize(
+    query: Annotated[str, typer.Argument(help="Product query or price text to normalize.")],
+    lang: Annotated[str, typer.Option("--lang", "-l", help="Locale code (en|fa).")] = "en",
+) -> None:
+    """Normalize multilingual query text, expand synonyms, and parse deterministic money."""
+    try:
+        result = normalize_query(query, locale=lang)
+    except BazaarRadarError as exc:
+        _handle_error(exc)
+        return
+    console.print_json(result.model_dump_json())
+
+
+@app.command()
+def research(
+    query: Annotated[str, typer.Argument(help="Product or topic query to research.")],
+    feed_url: Annotated[
+        list[str] | None, typer.Option("--rss", help="Public RSS/Atom feed URL(s).")
+    ] = None,
+    lang: Annotated[str, typer.Option("--lang", "-l", help="Locale code (en|fa).")] = "en",
+    window_days: Annotated[int, typer.Option("--days", help="Recency window in days.")] = 30,
+) -> None:
+    """Run 30-day multi-source market research with anti-slop scoring and alert preservation."""
+    urls = feed_url or []
+    providers = [RssSourceProvider(feed_urls=urls)] if urls else []
+    orch = ResearchOrchestrator(providers)
+    try:
+        summary = asyncio.run(orch.research(query, locale=lang, window_days=window_days))
+    except BazaarRadarError as exc:
+        _handle_error(exc)
+        return
+    console.print_json(summary.model_dump_json())
+
+
+@app.command()
+def verify(
+    receipt_path: Annotated[Path, typer.Argument(help="Path to SignedDecisionReceipt JSON.")],
+    public_key_b64: Annotated[str, typer.Option("--public-key", help="Base64 Ed25519 public key.")],
+) -> None:
+    """Verify the Ed25519 cryptographic signature of a W3C PROV-O decision receipt."""
+    data = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt = SignedDecisionReceipt.model_validate(data, strict=False)
+    valid = verify_decision_receipt(receipt, public_key_b64)
+    console.print_json(json.dumps({"receipt_id": receipt.receipt_id, "valid": valid}))
+    if not valid:
+        raise typer.Exit(code=1)
+
+
+@app.command()
+def consolidate(
+    db_path: Annotated[
+        Path | None, typer.Option("--db", help="Path to SQLite compact memory database.")
+    ] = None,
+) -> None:
+    """Run offline Sleep-Time Consolidator (48h TTL purge & quorum synonym promotion)."""
+    settings = get_settings()
+    target = db_path or settings.db_path
+
+    async def _run() -> dict[str, object]:
+        store = SqliteCompactMemoryStore(target)
+        await store.initialize()
+        try:
+            consolidator = SleepTimeConsolidator(store, slop_max_rows=settings.slop_max_rows)
+            report = await consolidator.run_once()
+            stats = await store.get_storage_stats()
+            return {
+                "db_path": str(target),
+                "report": report.model_dump(mode="json"),
+                "stats": stats,
+            }
+        finally:
+            await store.close()
+
+    console.print_json(json.dumps(asyncio.run(_run())))
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option("--host", help="Bind host.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", help="Bind port.")] = 8088,
+) -> None:
+    """Serve the FastAPI web linter UI, REST API, and UCP-over-MCP HTTP server."""
+    uvicorn.run("bazaar_radar.web_api.app:create_app", factory=True, host=host, port=port)
+
+
+@app.command()
+def mcp(
+    transport: Annotated[
+        str, typer.Option("--transport", help="MCP transport: stdio or streamable-http.")
+    ] = "stdio",
+) -> None:
+    """Start the MIOU-Safe Bazaar Radar MCP server."""
+    from bazaar_radar.mcp_server.server import create_mcp_server
+
+    server = create_mcp_server()
+    if transport == "streamable-http":
+        server.run(transport="streamable-http")
+    else:
+        server.run(transport="stdio")

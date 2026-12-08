@@ -1,0 +1,16 @@
+locale: fa
+direction: rtl
+messages:
+  cli_lint_title: "گزارش بررسی کیفیت فید فروشنده — بازار رادار"
+  cli_lint_passed: "فید بدون خطا تایید شد."
+  cli_lint_failed: "در بررسی فید خطاهایی یافت شد که نیاز به اصلاح دارند."
+  issue_currency_scale_10x: "قیمت حدود ۱۰ برابر با میانه دسته‌بندی اختلاف دارد (احتمال خطای ریال/تومان)."
+  issue_missing_required_spec: "مشخصه فنی الزامی دسته‌بندی وارد نشده است: {spec_key}."
+  issue_vague_claim: "عبارت مبهم «{phrase}» بدون ذکر مشخصه دقیق «{spec_key}» مجاز نیست."
+  issue_stale_price: "زمان ثبت قیمت از سقف تازگی ({max_hours} ساعت) گذشته است."
+  issue_destination_price_drift: "قیمت صفحه مقصد ({live_price}) با قیمت فید ({feed_price}) همخوانی ندارد."
+  issue_out_of_stock_mismatch: "کالا در فید موجود است اما در صفحه مقصد ناموجود گزارش شده است."
+  verdict_buy_now: "زمان مناسب برای خرید بر اساس توزیع قیمت ۳۰ روزه."
+  verdict_wait_for_drop: "قیمت بالاتر از میانه ۳۰ روزه است؛ صبر کردن توصیه می‌شود."
+  verdict_high_depletion_risk: "تعداد فروشندگان فعال کم است؛ ریسک اتمام موجودی بالاست."
+  verdict_insufficient_history: "سابقه قیمت ۳۰ روزه برای تحلیل پشیمانی خرید کافی نیست."

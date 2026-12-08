@@ -1,0 +1,26 @@
+{
+  "locale": "en",
+  "version": "1.0.0",
+  "synonyms": {
+    "fast charge": "fast_charging",
+    "fast charging": "fast_charging",
+    "quick charge": "fast_charging",
+    "type c": "usb_c",
+    "type-c": "usb_c",
+    "usb c": "usb_c",
+    "earbuds": "wireless_earbuds",
+    "tws": "wireless_earbuds",
+    "anc": "active_noise_cancellation",
+    "noise cancelling": "active_noise_cancellation",
+    "powerbank": "power_bank",
+    "power bank": "power_bank",
+    "ssd": "solid_state_drive",
+    "nvme": "nvme_ssd",
+    "ram": "memory_ram",
+    "refurb": "refurbished",
+    "open box": "open_box",
+    "waterproof": "water_resistant",
+    "oled": "oled_display",
+    "amoled": "amoled_display"
+  }
+}

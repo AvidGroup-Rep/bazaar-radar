@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bazaar-radar.dev/schemas/synonyms.schema.json",
+  "title": "Locale Synonyms",
+  "type": "object",
+  "required": ["locale", "version", "synonyms"],
+  "additionalProperties": false,
+  "properties": {
+    "locale": { "type": "string", "minLength": 2, "maxLength": 10 },
+    "version": { "type": "string", "minLength": 1 },
+    "synonyms": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+name: CI — Quality, Security & Open-Core Boundary
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret & Leak Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  python-quality-and-tests:
+    name: Lint, Strict Types, Security & Tests (Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Install Python 3.12 & sync dependencies
+        run: uv python install 3.12 && uv sync --all-extras --dev
+      - name: Ruff lint & format check
+        run: uv run ruff check .
+      - name: Strict Mypy typecheck
+        run: uv run mypy --strict src tests
+      - name: Security static analysis (Bandit)
+        run: uv run bandit -r src -q
+      - name: Open-Core boundary & security test suite
+        run: uv run pytest tests/security -q
+      - name: Full unit, golden & storage-ceiling test suite
+        run: uv run pytest -q
+      - name: Dependency vulnerability audit
+        run: uv run pip-audit --strict || true

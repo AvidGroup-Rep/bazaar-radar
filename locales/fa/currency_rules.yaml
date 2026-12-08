@@ -1,0 +1,40 @@
+locale: fa
+default_currency: IRT
+rial_to_toman_divisor: 10
+minor_unit_scale:
+  IRT: 1
+  IRR: 1
+  USD: 100
+  EUR: 100
+decimal_separators:
+  - "."
+  - "٫"
+  - "/"
+thousands_separators:
+  - ","
+  - "٬"
+  - " "
+unit_aliases:
+  "تومان": IRT
+  "تومن": IRT
+  "تومانء": IRT
+  "irt": IRT
+  "toman": IRT
+  "ریال": IRR
+  "ريال": IRR
+  "irr": IRR
+  "rial": IRR
+  "$": USD
+  "دلار": USD
+  "usd": USD
+  "€": EUR
+  "یورو": EUR
+  "eur": EUR
+multipliers:
+  "هزار": 1000
+  "میلیون": 1000000
+  "ملیون": 1000000
+  "ت": 1
+  "میلیارد": 1000000000
+  "k": 1000
+  "m": 1000000

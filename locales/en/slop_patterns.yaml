@@ -1,0 +1,28 @@
+locale: en
+promotional_phrases:
+  - "game changer"
+  - "best in class"
+  - "revolutionary design"
+  - "unmatched quality"
+  - "sponsored review"
+  - "affiliate link"
+  - "click here to buy now"
+  - "limited time miracle"
+  - "you won't believe"
+  - "top 10 must have"
+boilerplate_regexes:
+  - "(?i)in today'?s fast-paced world"
+  - "(?i)without further ado,? let'?s dive in"
+  - "(?i)we may earn a commission from links"
+  - "(?i)overall,? this product is a solid choice for anyone"
+caveat_signals:
+  - "however"
+  - "downside"
+  - "drawback"
+  - "cons:"
+  - "overheating"
+  - "returned"
+  - "defective"
+  - "battery drain"
+  - "not worth"
+  - "caveat"

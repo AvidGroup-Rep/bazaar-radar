@@ -1,0 +1,36 @@
+locale: en
+default_currency: USD
+rial_to_toman_divisor: 10
+minor_unit_scale:
+  USD: 100
+  EUR: 100
+  IRT: 1
+  IRR: 1
+decimal_separators:
+  - "."
+thousands_separators:
+  - ","
+  - " "
+unit_aliases:
+  "$": USD
+  "usd": USD
+  "us$": USD
+  "dollar": USD
+  "dollars": USD
+  "€": EUR
+  "eur": EUR
+  "euro": EUR
+  "euros": EUR
+  "irt": IRT
+  "toman": IRT
+  "tomans": IRT
+  "irr": IRR
+  "rial": IRR
+  "rials": IRR
+multipliers:
+  "k": 1000
+  "thousand": 1000
+  "m": 1000000
+  "million": 1000000
+  "b": 1000000000
+  "billion": 1000000000

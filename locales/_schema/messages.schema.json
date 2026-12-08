@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bazaar-radar.dev/schemas/messages.schema.json",
+  "title": "Locale Messages",
+  "type": "object",
+  "required": ["locale", "direction", "messages"],
+  "additionalProperties": false,
+  "properties": {
+    "locale": { "type": "string", "minLength": 2, "maxLength": 10 },
+    "direction": { "type": "string", "enum": ["ltr", "rtl"] },
+    "messages": {
+      "type": "object",
+      "required": [
+        "cli_lint_title",
+        "cli_lint_passed",
+        "cli_lint_failed",
+        "issue_currency_scale_10x",
+        "issue_missing_required_spec",
+        "issue_vague_claim",
+        "issue_stale_price",
+        "issue_destination_price_drift",
+        "issue_out_of_stock_mismatch",
+        "verdict_buy_now",
+        "verdict_wait_for_drop",
+        "verdict_high_depletion_risk",
+        "verdict_insufficient_history"
+      ],
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

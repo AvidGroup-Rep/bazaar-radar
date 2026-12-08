@@ -1,0 +1,21 @@
+title = "bazaar-radar gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-private-env-secret"
+description = "Prevent accidental commit of hardcoded API tokens or signing keys"
+regex = '''(?i)(api_key|bot_token|secret_key|ed25519_private_key)\s*[:=]\s*["'][A-Za-z0-9_\-\/+=]{16,}["']'''
+tags = ["secret", "open-core-guard"]
+
+[allowlist]
+description = "Allow test fixtures and placeholder examples"
+paths = [
+  '''tests/fixtures/.*''',
+  '''\.env\.example''',
+]
+regexes = [
+  '''YOUR_.*_HERE''',
+  '''example_token_not_real''',
+]

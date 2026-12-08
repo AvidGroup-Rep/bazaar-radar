@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "LintIssue": {
+      "description": "Single actionable merchant feed lint finding.",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "field": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Field"
+        },
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "code",
+        "severity",
+        "message"
+      ],
+      "title": "LintIssue",
+      "type": "object"
+    }
+  },
+  "description": "Aggregated merchant feed lint report.",
+  "properties": {
+    "error_count": {
+      "title": "Error Count",
+      "type": "integer"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/LintIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "locale": {
+      "title": "Locale",
+      "type": "string"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
+    },
+    "total_items": {
+      "title": "Total Items",
+      "type": "integer"
+    },
+    "warning_count": {
+      "title": "Warning Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "locale",
+    "total_items",
+    "error_count",
+    "warning_count",
+    "passed",
+    "issues"
+  ],
+  "title": "LintReport",
+  "type": "object"
+}

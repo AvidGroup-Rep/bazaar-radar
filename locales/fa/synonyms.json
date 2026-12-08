@@ -1,0 +1,28 @@
+{
+  "locale": "fa",
+  "version": "1.0.0",
+  "synonyms": {
+    "فست شارژ": "fast_charging",
+    "شارژ سریع": "fast_charging",
+    "تایپ سی": "usb_c",
+    "یو اس بی سی": "usb_c",
+    "پاوربانک": "power_bank",
+    "پاور بانک": "power_bank",
+    "هندزفری بلوتوثی": "wireless_earbuds",
+    "ایرباد": "wireless_earbuds",
+    "نویز کنسلینگ": "active_noise_cancellation",
+    "حذف نویز": "active_noise_cancellation",
+    "گوشی": "smartphone",
+    "موبایل": "smartphone",
+    "شارژر": "charger",
+    "آداپتور": "charger",
+    "آکبند": "brand_new",
+    "پلمپ": "factory_sealed",
+    "استوک": "refurbished",
+    "کارکرده": "used",
+    "رجیستر شده": "registered_imei",
+    "ریجستر شده": "registered_imei",
+    "گارانتی شرکتی": "official_warranty",
+    "ضد آب": "water_resistant"
+  }
+}
