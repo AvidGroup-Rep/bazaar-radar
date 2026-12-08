@@ -26,4 +26,11 @@
 
 ابزار `bazaar_verify_offer_evidence` ادعاهای فروشنده و سازنده را تطبیق داده و یک رسید `SignedDecisionReceipt` با امضای `Ed25519` و کلید عمومی `public_key_b64` برای راستی‌آزمایی آفلاین برمی‌گرداند.
 
+## ۴. کانکتورهای رسمی آماده و پل اختیاری MCP بیرونی (`bazaar_radar.connectors`)
+
+برای جلوگیری از **تورم ابزار (`Tool Bloat`)** و **مسموم‌سازی ابزار (`Tool Poisoning`)**، هیچ MCP شخص ثالثی به‌صورت پیش‌فرض به LLM معرفی نمی‌شود:
+- **`WooCommerceMcpCatalogAdapter` (`ICatalogProvider`):** اتصال به پلاگین رسمی وردپرس (`/wp-json/mcp`) با `Application Password` و محافظت `SSRFGuard`.
+- **`ShopifyUcpCatalogAdapter` (`ICatalogProvider`):** کشف `GET /.well-known/ucp` و فراخوانی `POST /api/ucp/mcp` با هدر `UCP-Agent`.
+- **`ExternalMcpBridge` (`ISourceProvider`، پیش‌فرض `enabled=False`):** اتصال سرورهای MCP بیرونی صرفاً با `Allowlist` صریح، بررسی `SSRFGuard` در هر ریدایرکت، اجبار `readOnlyHint=true` (`MIOU-Safe`) و پاک‌سازی ضد-مسموم‌سازی پیش از ورود به پایپ‌لاین ضد رپورتاژ و `PROV-O`.
+
 </div>

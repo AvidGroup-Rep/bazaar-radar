@@ -216,10 +216,13 @@ uv run bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.
 
 ---
 
-## توسعه بدون نیاز به فورک (بسته‌های زبانی و پلاگین‌های اختصاصی)
+## توسعه بدون نیاز به فورک (بسته‌های زبانی، کانکتورهای رسمی و پلاگین‌های اختصاصی)
 
 1. **افزودن زبان جدید در کمتر از ۳۰ دقیقه:** ۵ فایل استاندارد را زیر `locales/<lang>/` اضافه کنید (`messages.yaml`، `synonyms.json`، `currency_rules.yaml`، `slop_patterns.yaml`، `category_specs.yaml`) و با `uv run pytest tests/unit/test_locale_packs.py` تأیید کنید. راهنمای کامل: [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
-2. **اتصال فروشگاه یا پلاگین اختصاصی (مدل Open-Core):** کدهای اختصاصی خود را در یک پکیج جداگانه بنویسید و زیر `[project.entry-points."bazaar_radar.plugins"]` ثبت کنید؛ `bazaar-radar` آن‌ها را خودکار بدون نیاز به تغییر در هسته شناسایی و بارگذاری می‌کند.
+2. **کانکتورهای رسمی آماده و پل اختیاری MCP بیرونی (`bazaar_radar.connectors`):**
+   - **`WooCommerceMcpCatalogAdapter`** (روی پلاگین رسمی وردپرس `/wp-json/mcp`) و **`ShopifyUcpCatalogAdapter`** (روی `/.well-known/ucp` و `/api/ucp/mcp`) امکان اتصال سریع فروشگاه‌های مستقل ایرانی و جهانی را بدون اسکرپر شکننده فراهم می‌کنند.
+   - **`ExternalMcpBridge`** (پیاده‌سازی `ISourceProvider` — **غیرفعال به‌صورت پیش‌فرض**) به شما اجازه می‌دهد سرورهای MCP بیرونی معتبر (مثل `Exa`، `Tavily`، `Firecrawl` یا `meilisearch-mcp`) را پشت **۴ گیت Fail-Closed** متصل کنید: فهرست مجاز صریح (`Allowlist`)، محافظت `SSRFGuard` روی هر ریدایرکت، اجبار `readOnlyHint=true` (`MIOU-Safe`) و پاک‌سازی ضد-مسموم‌سازی؛ بدون اینکه لیست ابزارهای LLM دچار تورم (`Tool Bloat`) شود.
+3. **اتصال فروشگاه یا پلاگین اختصاصی (مدل Open-Core):** کدهای اختصاصی خود را در یک پکیج جداگانه بنویسید و زیر `[project.entry-points."bazaar_radar.plugins"]` ثبت کنید؛ `bazaar-radar` آن‌ها را خودکار بدون نیاز به تغییر در هسته شناسایی و بارگذاری می‌کند.
 
 ---
 

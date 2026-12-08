@@ -34,3 +34,10 @@ Start the server (`uv run bazaar-radar serve --host 127.0.0.1 --port 8088`) and 
 5. `bazaar_assess_regret` — Counterfactual buy-now vs wait-for-drop verdict.
 6. `bazaar_catalog_search` — Open-core `ICatalogProvider` plugin search (auto-discovered via `bazaar_radar.plugins`).
 7. `bazaar_create_checkout_link` — Idempotent checkout URL generation via `ICatalogProvider`.
+
+## 4. Official Opt-In Connectors & External MCP Bridge (`bazaar_radar.connectors`)
+
+To prevent **tool bloat** and **tool poisoning**, third-party MCP servers are never bundled or exposed directly to the LLM. Instead:
+- **`WooCommerceMcpCatalogAdapter`** (`ICatalogProvider`): Connects to WordPress's official `mcp-adapter` (`POST /wp-json/mcp`) with Application Password auth and `SSRFGuard` protection.
+- **`ShopifyUcpCatalogAdapter`** (`ICatalogProvider`): Discovers `GET /.well-known/ucp` and calls `POST /api/ucp/mcp` with `UCP-Agent` headers.
+- **`ExternalMcpBridge`** (`ISourceProvider`, `enabled=False` by default): Connects explicitly allowlisted external MCP servers (`AllowedMcpServer`), enforcing `SSRFGuard` across every redirect hop, `readOnlyHint=true` + `destructiveHint=false` (`MIOU-Safe`), and prompt-injection sanitization before data enters Bazaar Radar's anti-slop and `PROV-O` pipeline.

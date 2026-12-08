@@ -236,10 +236,13 @@ Measured offline on Python 3.12 (`uv run pytest tests/benchmarks/test_storage_ce
 
 ---
 
-## Extending Without Forking (Locale Packs & Private Plugins)
+## Extending Without Forking (Locale Packs, Official Connectors & Private Plugins)
 
 1. **Add a New Language Pack in < 30 Minutes:** Add 5 schema-validated files under `locales/<lang>/` (`messages.yaml`, `synonyms.json`, `currency_rules.yaml`, `slop_patterns.yaml`, `category_specs.yaml`) and run `uv run pytest tests/unit/test_locale_packs.py`. See [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
-2. **Connect Your Own Marketplace / Geo-SLA / Source Plugins (Open-Core Pattern):** Keep proprietary code in a separate package and register entry points under `[project.entry-points."bazaar_radar.plugins"]`. `bazaar_radar.plugins.discover_plugins()` auto-loads them into FastAPI and MCP with zero edits to core.
+2. **Official Opt-In Commerce Connectors & External MCP Bridge (`bazaar_radar.connectors`):**
+   - **`WooCommerceMcpCatalogAdapter`** (`ICatalogProvider` over WordPress's official `/wp-json/mcp` `mcp-adapter`) and **`ShopifyUcpCatalogAdapter`** (`ICatalogProvider` over `/.well-known/ucp` + `/api/ucp/mcp`) let independent stores connect in minutes without brittle scrapers.
+   - **`ExternalMcpBridge`** (`ISourceProvider`, **disabled by default**) lets you connect vetted third-party MCP servers (e.g., Exa, Tavily, Firecrawl, Meilisearch) behind **4 fail-closed gates**: explicit `allowed_servers`/`allowed_tools` allowlist, `SSRFGuard` across every redirect hop, `MIOU-Safe` (`readOnlyHint=true`, `destructiveHint=false`), and anti-poisoning text sanitization—keeping the LLM's own tool surface strictly limited to Bazaar Radar's 7 tools (zero tool bloat).
+3. **Connect Your Own Marketplace / Geo-SLA / Source Plugins (Open-Core Pattern):** Keep proprietary code in a separate package and register entry points under `[project.entry-points."bazaar_radar.plugins"]`. `bazaar_radar.plugins.discover_plugins()` auto-loads them into FastAPI and MCP with zero edits to core.
 
 ---
 
