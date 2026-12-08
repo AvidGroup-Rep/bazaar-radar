@@ -62,18 +62,59 @@ uv run bazaar-radar serve --host 127.0.0.1 --port 8088
 
 ---
 
-## اتصال سریع به کلاینت‌های MCP (Antigravity / Claude Desktop / Cursor)
+## نصب به عنوان اسکیل (Skill) روی ایجنت‌های هوش مصنوعی
+**(Google Antigravity، OpenAI Codex، Claude Code، Cursor و Gemini CLI)**
 
-### Google Antigravity و Claude Desktop
+پروژه «بازار رادار» به‌صورت بومی از استاندارد باز **Agent Skills** پشتیبانی می‌کند (`skills/bazaar-radar/SKILL.md` و `.agents/skills/bazaar-radar/SKILL.md`) و بسته‌های زبانی (`fa` و `en`) درون پکیج آن بسته‌بندی شده‌اند تا بدون نیاز به کلون کردن ریپو، از هر پوشه‌ای اجرا شود.
+
+### ۱. نصب تک‌خطی اسکیل برای همه ایجنت‌ها
+```bash
+npx skills add AvidGroup-Rep/bazaar-radar
+```
+
+### ۲. نصب سراسری ابزار خط فرمان و سرور MCP (پیشنهادی)
+```bash
+# نصب مستقیم و سراسری بدون نیاز به کلون کردن مخزن
+uv tool install git+https://github.com/AvidGroup-Rep/bazaar-radar.git
+
+# تست از هر مسیر دلخواه
+bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.۵ میلیون تومان" --lang fa
+```
+
+### ۳. نصب دستی اسکیل (بدون `npx`)
+پوشه `skills/bazaar-radar/` را در مسیر اسکیل‌های ایجنت خود کپی کنید:
+- **Antigravity / Codex / Cursor (در سطح پروژه):** `<your-project>/.agents/skills/bazaar-radar/`
+- **Antigravity / Codex (در سطح سیستم):** `~/.agents/skills/bazaar-radar/`
+- **Claude Code (در سطح سیستم):** `~/.claude/skills/bazaar-radar/`
+
+---
+
+## اتصال سریع به کلاینت‌های MCP (Antigravity / Codex / Claude / Cursor)
+
+### Google Antigravity و Claude Desktop (بدون نیاز به کلون با `uvx`)
 ```json
 {
   "mcpServers": {
     "bazaar-radar": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/bazaar-radar", "bazaar-radar", "mcp", "--transport", "stdio"]
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/AvidGroup-Rep/bazaar-radar.git",
+        "bazaar-radar",
+        "mcp",
+        "--transport",
+        "stdio"
+      ]
     }
   }
 }
+```
+
+### OpenAI Codex (`~/.codex/config.toml`)
+```toml
+[mcp_servers.bazaar-radar]
+command = "uvx"
+args = ["--from", "git+https://github.com/AvidGroup-Rep/bazaar-radar.git", "bazaar-radar", "mcp", "--transport", "stdio"]
 ```
 
 ### Cursor (از طریق Streamable HTTP)

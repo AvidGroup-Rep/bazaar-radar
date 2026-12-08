@@ -9,6 +9,13 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+def _default_locales_dir() -> Path:
+    repo_locales = Path(__file__).resolve().parents[2] / "locales"
+    if repo_locales.is_dir():
+        return repo_locales
+    return Path(__file__).resolve().parent / "_locales"
+
+
 class Settings(BaseSettings):
     """Application settings for Bazaar Radar."""
 
@@ -29,9 +36,7 @@ class Settings(BaseSettings):
     signing_key_b64: str | None = Field(default=None)
     mcp_host: str = Field(default="127.0.0.1")
     mcp_port: int = Field(default=8088, ge=1, le=65535)
-    locales_dir: Path = Field(
-        default_factory=lambda: Path(__file__).resolve().parents[2] / "locales"
-    )
+    locales_dir: Path = Field(default_factory=_default_locales_dir)
 
 
 @lru_cache(maxsize=1)

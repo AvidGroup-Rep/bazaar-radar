@@ -64,6 +64,9 @@ bazaar-radar = "bazaar_radar.cli.main:app"
 [tool.hatch.build.targets.wheel]
 packages = ["src/bazaar_radar"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"locales" = "bazaar_radar/_locales"
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100

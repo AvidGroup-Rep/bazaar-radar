@@ -6,6 +6,7 @@ description: >
   Ed25519 evidence verification, counterfactual regret scoring, and UCP-over-MCP toolkit.
   Use when normalizing multilingual product queries, linting merchant feeds, detecting
   fake review rings or promotional slop, or verifying commerce offers.
+license: Apache-2.0
 ---
 
 # Bazaar Radar Agent Skill
@@ -19,24 +20,29 @@ Use `bazaar-radar` whenever a task involves multilingual commerce data (`en`, `f
 3. **Fail-Closed Networking:** All outbound HTTP fetches MUST go through `SafeFetcher` + `SSRFGuard` (blocks private/loopback IPs across redirects and respects `robots.txt`).
 4. **MIOU-Safe:** Never read browser cookies or local profiles.
 
-## Quick Commands
+## Running From Any Workspace
+
+If `bazaar-radar` is installed globally (`uv tool install git+https://github.com/AvidGroup-Rep/bazaar-radar.git`), invoke `bazaar-radar ...` directly. Otherwise run zero-install via `uvx`:
 
 ```bash
 # Lint a merchant feed (Persian or English)
-uv run bazaar-radar lint tests/fixtures/sample_feed_fa.json --lang fa
-uv run bazaar-radar lint tests/fixtures/sample_feed_en.json --lang en --json
+uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar lint feed.json --lang fa
+uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar lint feed.json --lang en --json
 
-# Normalize multilingual query & parse currency
-uv run bazaar-radar normalize "شارژر فست شارژ تایپ سی ۲.۵ میلیون تومان" --lang fa
+# Lint with live destination JSON-LD schema.org/Offer parity check
+uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar lint feed.json --lang fa --check-destination
+
+# Normalize multilingual query & parse currency deterministically
+uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar normalize "شارژر فست شارژ تایپ سی ۲.۵ میلیون تومان" --lang fa
 
 # Run offline Sleep-Time Consolidator (48h TTL purge + Quorum >= 5)
-uv run bazaar-radar consolidate
+uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar consolidate
 
-# Start FastAPI Web Linter (/linter) + UCP Manifest (/.well-known/ucp) + MCP (/mcp)
-uv run bazaar-radar serve --host 127.0.0.1 --port 8088
+# Start FastAPI Web Linter (/linter) + UCP Manifest (/.well-known/ucp) + MCP (/mcp/)
+uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar serve --host 127.0.0.1 --port 8088
 
 # Start stdio MCP server
-uv run bazaar-radar mcp --transport stdio
+uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar mcp --transport stdio
 ```
 
 ## 7 MIOU-Safe MCP Tools
@@ -46,7 +52,7 @@ uv run bazaar-radar mcp --transport stdio
 | `bazaar_normalize_query` | Yes | No | Unicode/BiDi + Aho-Corasick synonyms + currency parser |
 | `bazaar_research_market` | Yes | Yes | 30-day multi-source research + SimHash/MinHash anti-slop |
 | `bazaar_lint_feed` | Yes | Yes | 10x outlier, required specs, vague claims, freshness TTL |
-| `bazaar_verify_offer_evidence` | Yes | Yes | W3C PROV-O reconciliation, conflict & TTL verification |
+| `bazaar_verify_offer_evidence` | Yes | Yes | W3C PROV-O reconciliation + `Ed25519`-signed decision receipt |
 | `bazaar_assess_regret` | Yes | No | Counterfactual buy-now vs wait-for-drop verdict |
 | `bazaar_catalog_search` | Yes | No | Open-core `ICatalogProvider` plugin search |
 | `bazaar_create_checkout_link` | No | No | Idempotent checkout URL via `ICatalogProvider` plugin |

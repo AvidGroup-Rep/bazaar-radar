@@ -77,32 +77,62 @@ uv run bazaar-radar serve --host 127.0.0.1 --port 8088
 
 ---
 
+## Install as an Agent Skill (Antigravity / Codex / Claude Code / Cursor / Gemini CLI)
+
+`bazaar-radar` ships with the open Agent Skills specification in both `.agents/skills/bazaar-radar/SKILL.md` and `skills/bazaar-radar/SKILL.md`, plus bundled locale packs so it runs from **any** workspace via `uvx` or `uv tool install`.
+
+### 1. One-Command Universal Skill Install (`skills.sh`)
+Works across **Google Antigravity**, **OpenAI Codex**, **Claude Code**, **Cursor**, and **Gemini CLI**:
+```bash
+npx skills add AvidGroup-Rep/bazaar-radar
+```
+
+### 2. Install the Global CLI & MCP Binary (Recommended)
+```bash
+# Install `bazaar-radar` globally (no local clone needed)
+uv tool install git+https://github.com/AvidGroup-Rep/bazaar-radar.git
+
+# Verify from any directory
+bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
+```
+
+### 3. Manual Skill Placement (Without `npx`)
+Copy `skills/bazaar-radar/` into your agent's skill directory:
+- **Google Antigravity / OpenAI Codex / Cursor (Workspace):** `<your-project>/.agents/skills/bazaar-radar/`
+- **Google Antigravity / Codex (Global):** `~/.agents/skills/bazaar-radar/`
+- **Claude Code (Global):** `~/.claude/skills/bazaar-radar/`
+
+---
+
 ## Copy-Paste MCP Client Configurations (`MIOU-Safe-v1`)
 
 Bazaar Radar exposes **7 strictly annotated MCP tools** (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`, `inputSchema`, `outputSchema`) over both `stdio` and Streamable HTTP (`POST /mcp/`).
 
-### Google Antigravity (`mcp_config.json`)
+### Google Antigravity (`mcp_config.json`) & Claude Desktop (`claude_desktop_config.json`)
+Zero-clone setup using `uvx`:
 ```json
 {
   "mcpServers": {
     "bazaar-radar": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/bazaar-radar", "bazaar-radar", "mcp", "--transport", "stdio"]
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/AvidGroup-Rep/bazaar-radar.git",
+        "bazaar-radar",
+        "mcp",
+        "--transport",
+        "stdio"
+      ]
     }
   }
 }
 ```
 
-### Claude Desktop (`claude_desktop_config.json`)
-```json
-{
-  "mcpServers": {
-    "bazaar-radar": {
-      "command": "uv",
-      "args": ["run", "--directory", "/path/to/bazaar-radar", "bazaar-radar", "mcp", "--transport", "stdio"]
-    }
-  }
-}
+### OpenAI Codex (`~/.codex/config.toml`)
+```toml
+[mcp_servers.bazaar-radar]
+command = "uvx"
+args = ["--from", "git+https://github.com/AvidGroup-Rep/bazaar-radar.git", "bazaar-radar", "mcp", "--transport", "stdio"]
 ```
 
 ### Cursor (`.cursor/mcp.json` — Streamable HTTP or TypeScript Bridge)
