@@ -87,3 +87,20 @@ async def test_destination_truth_check_detects_price_drift_and_oos() -> None:
     codes = {i.code for i in issues}
     assert "DESTINATION_PRICE_DRIFT" in codes
     assert "OUT_OF_STOCK_MISMATCH" in codes
+
+
+def test_lint_rejects_boolean_for_numeric_spec() -> None:
+    """In Python bool subclasses int; numeric specs MUST reject True/False explicitly."""
+    item = FeedItemInput(
+        item_id="bool-1",
+        title="65W USB-C Charger",
+        category="charger",
+        price=3900,
+        attributes={"wattage_w": True, "port_type": "usb_c"},
+    )
+    report = lint_feed([item], locale="en")
+    assert report.passed is False
+    assert any(
+        i.code == "INVALID_SPEC_TYPE" and i.field == "attributes.wattage_w"
+        for i in report.issues
+    )

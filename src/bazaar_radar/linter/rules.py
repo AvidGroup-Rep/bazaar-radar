@@ -71,7 +71,16 @@ def lint_feed(
                     )
                 )
 
-    # 2. Per-item spec completeness, vague claims, and freshness TTL
+    # 2. Pre-normalize vague terms once per category (avoids O(items * terms) normalization)
+    compiled_vague: dict[str, list[tuple[str, str, str]]] = {
+        cat_name: [
+            (str(v["phrase"]), normalize_text(str(v["phrase"])), str(v["requires_spec"]))
+            for v in spec_cfg.get("vague_terms", [])
+        ]
+        for cat_name, spec_cfg in pack.category_specs.items()
+    }
+
+    # 3. Per-item spec completeness, vague claims, and freshness TTL
     for item in items:
         cat_key = item.category.strip().lower()
         cat_spec: dict[str, Any] | None = pack.category_specs.get(cat_key)
@@ -90,7 +99,9 @@ def lint_feed(
                             field=f"attributes.{spec_key}",
                         )
                     )
-                elif spec["type"] == "number" and not isinstance(val, (int, float)):
+                elif spec["type"] == "number" and (
+                    isinstance(val, bool) or not isinstance(val, (int, float))
+                ):
                     issues.append(
                         LintIssue(
                             item_id=item.item_id,
@@ -115,22 +126,22 @@ def lint_feed(
                         )
                     )
 
-            norm_title = normalize_text(item.title)
-            for vague in cat_spec.get("vague_terms", []):
-                phrase = str(vague["phrase"])
-                req_spec = str(vague["requires_spec"])
-                if normalize_text(phrase) in norm_title and not item.attributes.get(req_spec):
-                    issues.append(
-                        LintIssue(
-                            item_id=item.item_id,
-                            code="VAGUE_CLAIM_WITHOUT_SPEC",
-                            severity="warning",
-                            message=msgs["issue_vague_claim"].format(
-                                phrase=phrase, spec_key=req_spec
-                            ),
-                            field="title",
+            vague_entries = compiled_vague.get(cat_key, [])
+            if vague_entries:
+                norm_title = normalize_text(item.title)
+                for phrase, norm_phrase, req_spec in vague_entries:
+                    if norm_phrase in norm_title and not item.attributes.get(req_spec):
+                        issues.append(
+                            LintIssue(
+                                item_id=item.item_id,
+                                code="VAGUE_CLAIM_WITHOUT_SPEC",
+                                severity="warning",
+                                message=msgs["issue_vague_claim"].format(
+                                    phrase=phrase, spec_key=req_spec
+                                ),
+                                field="title",
+                            )
                         )
-                    )
 
         if item.observed_at is not None:
             obs = (

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,12 @@ from bazaar_radar.ports.catalog_port import ICatalogProvider
 from bazaar_radar.ports.source_port import ISourceProvider
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+_MAX_CONCURRENT_DEST_CHECKS = 10
+
+
+@lru_cache(maxsize=1)
+def _load_linter_html() -> str:
+    return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
 
 class LintRequest(BaseModel):
@@ -122,14 +129,15 @@ def create_app(
         if not url_items:
             return report
 
-        dest_results = await asyncio.gather(
-            *(
-                check_destination_truth(
+        sem = asyncio.Semaphore(_MAX_CONCURRENT_DEST_CHECKS)
+
+        async def _bounded_check(item: FeedItemInput) -> list[LintIssue]:
+            async with sem:
+                return await check_destination_truth(
                     item, fetcher=active_fetcher, locale=payload.locale
                 )
-                for item in url_items
-            )
-        )
+
+        dest_results = await asyncio.gather(*(_bounded_check(item) for item in url_items))
         merged_issues: list[LintIssue] = list(report.issues)
         for batch in dest_results:
             merged_issues.extend(batch)
@@ -146,8 +154,7 @@ def create_app(
 
     @app.get("/linter", response_class=HTMLResponse)
     async def linter_ui() -> HTMLResponse:
-        html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
-        return HTMLResponse(content=html)
+        return HTMLResponse(content=_load_linter_html())
 
     @app.get("/.well-known/ucp")
     async def ucp_manifest(request: Request) -> dict[str, Any]:

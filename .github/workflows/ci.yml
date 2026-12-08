@@ -1,4 +1,4 @@
-name: CI — Quality, Security & Open-Core Boundary
+name: CI — Quality, Security, Packaging & Performance
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   python-quality-and-tests:
-    name: Lint, Strict Types, Security & Tests (Python 3.12)
+    name: Lint, Strict Types, Security, Tests & Bottlenecks (Python 3.12)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +40,30 @@ jobs:
       - name: Open-Core boundary & security test suite
         run: uv run pytest tests/security -q
       - name: Full unit, golden & storage-ceiling test suite
-        run: uv run pytest -q
-      - name: Dependency vulnerability audit
-        run: uv run pip-audit --strict || true
+        run: uv run pytest -q --durations=10
+      - name: Clean wheel build & isolated uvx smoke test
+        run: |
+          uv build --wheel
+          WHEEL=$(ls dist/*.whl | tail -n 1)
+          (cd /tmp && uvx --no-cache --from "$GITHUB_WORKSPACE/$WHEEL" bazaar-radar normalize "شارژر ۶۵ وات زیر ۲.۵ میلیون تومان" --lang fa)
+          (cd /tmp && uvx --no-cache --from "$GITHUB_WORKSPACE/$WHEEL" bazaar-radar normalize "Fast charge USB-C adapter under $40" --lang en)
+      - name: CPU, RAM & async concurrency bottleneck gate
+        run: uv run python scripts/preflight.py --bench-only
+      - name: Dependency vulnerability audit (pip-audit)
+        run: uv run pip-audit --strict
+
+  typescript-mcp-bridge:
+    name: TypeScript MCP v2 Bridge Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/mcp-ts-bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: packages/mcp-ts-bridge/package-lock.json
+      - name: Install & compile TypeScript bridge
+        run: npm ci && npm run build
