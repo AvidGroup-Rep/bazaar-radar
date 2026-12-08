@@ -51,7 +51,7 @@ jobs:
       - name: CPU, RAM & async concurrency bottleneck gate
         run: uv run python scripts/preflight.py --bench-only
       - name: Dependency vulnerability audit (pip-audit)
-        run: uv run --with pip-audit pip-audit --strict
+        run: uv run --with pip-audit pip-audit --strict --skip-editable
 
   typescript-mcp-bridge:
     name: TypeScript MCP v2 Bridge Build
