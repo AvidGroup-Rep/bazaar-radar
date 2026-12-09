@@ -9,11 +9,12 @@ from bazaar_radar.memory.bayesian_trust import (
 )
 from bazaar_radar.memory.dspy_optimizer import DspyOptimizationGateResult, DspyPromptOptimizer
 from bazaar_radar.memory.ephemeral_buffer import EphemeralBuffer, hash_actor
-from bazaar_radar.memory.rolling_bloom import RollingSlopIndex
+from bazaar_radar.memory.rolling_bloom import CategoryPartitionedSlopFilter, RollingSlopIndex
 from bazaar_radar.memory.sleep_consolidator import ConsolidationReport, SleepTimeConsolidator
 from bazaar_radar.memory.sqlite_store import SqliteCompactMemoryStore
 
 __all__ = [
+    "CategoryPartitionedSlopFilter",
     "ConsolidationReport",
     "DspyOptimizationGateResult",
     "DspyPromptOptimizer",

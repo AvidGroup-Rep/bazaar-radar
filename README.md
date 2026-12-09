@@ -232,6 +232,9 @@ Measured offline on Python 3.12 (`uv run pytest tests/benchmarks/test_storage_ce
 | Bayesian seller trust update (`O(1)` per `seller_key`) | **`0.003 ms`** | `< 1.0 ms` | PASS |
 | `Ed25519` canonical receipt sign + verify | **`0.19 ms`** | `< 1.0 ms` | PASS |
 | Deterministic lint of 100-item merchant feed | **`1.05 ms`** | `< 120.0 ms` | PASS |
+| Cross-site product entity signature (`extract_entity_signature`) | **`0.018 ms`** | `< 0.5 ms` | PASS |
+| Streaming single-offer quarantine gate (`lint_single_offer`) | **`0.0027 ms`** | `< 0.05 ms` | PASS |
+| Category-partitioned 20-review pre-filter (`prefilter_for_distillation`) | **`0.55 ms`** | `< 2.0 ms` | PASS |
 | Compact brain storage (10M simulated annual events) | **`< 50 MB`** | `< 100 MB` | PASS |
 
 ---

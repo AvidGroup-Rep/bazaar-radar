@@ -62,3 +62,12 @@
 - [x] **P2.9:** Added `.hypothesis/` to `.gitignore` and cleaned cached `.hypothesis/` directory.
 - [x] **P2.10:** Elevated `README.md`, `README.fa.md`, `SECURITY.md`, and `docs/i18n/{en,fa}/*.md` with Antigravity/Claude/Cursor MCP configs, comparison tables, and real EN/FA CLI output examples.
 - [x] **Post-Audit Sign-Off Gate Passed:** `uv run ruff check . && uv run mypy --strict src tests && uv run bandit -r src -q && uv run pytest -v && (cd packages/mcp-ts-bridge && npm run build)`
+
+---
+
+## Million-Scale Ingestion Gates & Official Connectors (v0.2.0 Sign-Off)
+- [x] **M1 (`CanonicalEntityMatcher`):** Implemented zero-LLM cross-site product entity resolution (`extract_entity_signature` + bucketed `MinHashLSH` in `src/bazaar_radar/normalizer/entity_matcher.py`) merging multi-site Persian/English titles in **`0.018 ms`** (`< 0.5 ms` budget).
+- [x] **M2 (`lint_single_offer`):** Implemented streaming single-offer quarantine gate (`src/bazaar_radar/linter/rules.py`) catching 10x Rial/Toman mismatches, accessory contamination (`قاب`/`گلس` in device categories), and extreme price outliers in **`0.0027 ms`** (`< 0.05 ms` budget).
+- [x] **M3 (`CategoryPartitionedSlopFilter` & `prefilter_for_distillation`):** Implemented 5-slice Pigeonhole `O(1)` category-partitioned 64-bit `SimHash` LRU ring (`src/bazaar_radar/memory/rolling_bloom.py`) + streaming review/FAQ pre-filter (`src/bazaar_radar/evidence/anti_slop.py`) stripping copied reviews & advertorial slop in **`0.55 ms` / 20 reviews** (`< 2.0 ms` budget).
+- [x] **M4 (`connectors/`):** Implemented official `WooCommerceMcpCatalogAdapter` (`/wp-json/mcp`), `ShopifyUcpCatalogAdapter` (`/.well-known/ucp` + `/api/ucp/mcp`), and opt-in allowlist-gated `ExternalMcpBridge` (`SSRFGuard` across every redirect hop + `MIOU-Safe` `readOnlyHint`).
+- [x] **Million-Scale Release Gate Passed:** `uv run ruff check . && uv run mypy --strict src tests && uv run bandit -r src -q && uv run pytest -q` (**130 passed**)

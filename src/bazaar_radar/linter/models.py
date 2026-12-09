@@ -49,3 +49,16 @@ class LintReport(BaseModel):
     warning_count: int
     passed: bool
     issues: list[LintIssue]
+
+
+class SingleOfferGateVerdict(BaseModel):
+    """Sub-50us streaming ingestion gate verdict for a single crawled offer."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    item_id: str
+    resolved_price_minor: int | None
+    passed: bool
+    quarantine: bool
+    quarantine_reason: str | None = None
+    issues: list[LintIssue] = Field(default_factory=list)

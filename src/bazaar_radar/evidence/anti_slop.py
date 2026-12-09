@@ -10,6 +10,7 @@ import numpy as np
 from datasketch import MinHash, MinHashLSH
 from pydantic import BaseModel, ConfigDict, Field
 
+from bazaar_radar.memory.rolling_bloom import CategoryPartitionedSlopFilter
 from bazaar_radar.normalizer.engine import normalize_text
 from bazaar_radar.normalizer.locale_loader import load_locale
 
@@ -48,6 +49,20 @@ class AntiSlopClusterResult(BaseModel):
     documents: list[ScoredDocument]
     unique_clusters: int
     slop_count: int
+
+
+class ReviewPrefilterResult(BaseModel):
+    """Streaming review/FAQ pre-filter result before LLM distillation (< 2 ms)."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    category_id: str
+    kept_documents: list[DocumentInput]
+    total_input: int
+    kept_count: int
+    dropped_duplicate_count: int
+    dropped_slop_count: int
+    token_savings_ratio: float = Field(ge=0.0, le=1.0)
 
 
 _TOKEN_RE = re.compile(r"\w+")
@@ -214,4 +229,97 @@ class AntiSlopEngine:
             documents=scored,
             unique_clusters=len(cluster_reps),
             slop_count=slop_count,
+        )
+
+    def prefilter_for_distillation(
+        self,
+        docs: list[DocumentInput],
+        *,
+        category_id: str = "general",
+        partition_filter: CategoryPartitionedSlopFilter | None = None,
+    ) -> ReviewPrefilterResult:
+        """Drop copied/near-duplicate reviews & promotional slop in < 2 ms before LLM calls."""
+        cat_key = category_id.strip().lower() or "general"
+        if not docs:
+            return ReviewPrefilterResult(
+                category_id=cat_key,
+                kept_documents=[],
+                total_input=0,
+                kept_count=0,
+                dropped_duplicate_count=0,
+                dropped_slop_count=0,
+                token_savings_ratio=0.0,
+            )
+
+        lsh = MinHashLSH(
+            threshold=self._lsh_threshold,
+            num_perm=self._num_perm,
+            params=self._lsh_params,
+        )
+        local_hashes: list[int] = []
+        kept: list[DocumentInput] = []
+        dup_count = 0
+        slop_count = 0
+        total_chars = 0
+        saved_chars = 0
+
+        for idx, doc in enumerate(docs):
+            char_len = max(1, len(doc.text))
+            total_chars += char_len
+            norm = normalize_text(doc.text)
+            if len(norm) < 4:
+                dup_count += 1
+                saved_chars += char_len
+                continue
+
+            shingles = _shingles(norm, k=3)
+            sh = _simhash_from_shingles(shingles)
+
+            # 1. Cross-product category-partitioned O(1) SimHash ring check
+            if partition_filter is not None and partition_filter.has_near_duplicate(cat_key, sh):
+                dup_count += 1
+                saved_chars += char_len
+                continue
+
+            # 2. Intra-batch SimHash + MinHashLSH check
+            if any(hamming_distance(sh, h) <= self._hamming_threshold for h in local_hashes):
+                dup_count += 1
+                saved_chars += char_len
+                continue
+
+            mh = _build_minhash_from_shingles(
+                shingles,
+                num_perm=self._num_perm,
+                permutations=self._minhash_permutations,
+                scheme=self._minhash_scheme,
+            )
+            if lsh.query(mh):
+                dup_count += 1
+                saved_chars += char_len
+                continue
+
+            # 3. Drop pure advertorial / promotional slop with zero buyer caveats
+            is_slop, _ = self._detect_slop_from_norm(doc.text, norm)
+            if is_slop:
+                slop_count += 1
+                saved_chars += char_len
+                if partition_filter is not None:
+                    partition_filter.check_and_add(cat_key, sh)
+                continue
+
+            local_hashes.append(sh)
+            lsh.insert(f"{idx}:{doc.doc_id}", mh)
+            if partition_filter is not None:
+                partition_filter.check_and_add(cat_key, sh)
+            kept.append(doc)
+
+        ratio = round(saved_chars / total_chars, 4) if total_chars > 0 else 0.0
+        return ReviewPrefilterResult(
+            category_id=cat_key,
+            kept_documents=kept,
+            total_input=len(docs),
+            kept_count=len(kept),
+            dropped_duplicate_count=dup_count,
+            dropped_slop_count=slop_count,
+            token_savings_ratio=min(1.0, max(0.0, ratio)),
         )

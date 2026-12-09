@@ -5,6 +5,8 @@ from __future__ import annotations
 from bazaar_radar.evidence.anti_slop import (
     AntiSlopClusterResult,
     AntiSlopEngine,
+    DocumentInput,
+    ReviewPrefilterResult,
     compute_simhash_64,
     hamming_distance,
 )
@@ -29,10 +31,12 @@ __all__ = [
     "AntiSlopClusterResult",
     "AntiSlopEngine",
     "ClaimVerificationReport",
+    "DocumentInput",
     "FetchedDocument",
     "OfferCandidate",
     "RankedOffer",
     "ReviewInput",
+    "ReviewPrefilterResult",
     "ReviewRingDetector",
     "ReviewRingReport",
     "SSRFGuard",
