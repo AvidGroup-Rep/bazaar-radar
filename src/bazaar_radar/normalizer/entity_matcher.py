@@ -258,7 +258,8 @@ _NOISE_TOKENS: frozenset[str] = frozenset(
 )
 
 # Pre-compiled spec patterns on normalized text
-_SLASH_MEM_RE = re.compile(r"\b(\d{1,3})\s*/\s*(\d{2,4})\s*(?:gb|گیگ|گیگابایت)?\b")
+_SLASH_MEM_RE = re.compile(r"\b(\d{1,4})\s*/\s*(\d{1,4})\s*(?:gb|گیگ|گیگابایت)?\b")
+_WARRANTY_SPAN_RE = re.compile(r"\b\d{1,2}\s*(?:ماهه|ماه|ساله|سال|months?|years?)\b")
 _RAM_FA_RE = re.compile(r"\b(?:رم|ram)\s*(\d{1,2})\s*(?:gb|گیگ|گیگابایت)?\b")
 _RAM_EN_RE = re.compile(r"\b(\d{1,2})\s*(?:gb|گیگ|گیگابایت)\s*(?:رم|ram)\b")
 _STORAGE_RE = re.compile(
@@ -387,6 +388,9 @@ def _extract_specs_and_mask(norm_title: str) -> tuple[str, str]:
             mah = cap
             spans.append(m.span())
 
+    for m in _WARRANTY_SPAN_RE.finditer(norm_title):
+        spans.append(m.span())
+
     chars = list(norm_title)
     for s, e in spans:
         for i in range(s, e):
@@ -441,7 +445,7 @@ def extract_entity_signature(
                 model_tokens.append(mapped)
 
     if model_tokens:
-        model_key = "-".join(model_tokens[:6])
+        model_key = "-".join(sorted(model_tokens[:6]))
     else:
         # Fallback compact digest of remaining descriptive tokens
         rem = [

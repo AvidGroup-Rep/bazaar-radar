@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from statistics import median
 from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from bazaar_radar.linter.models import (
     FeedItemInput,
@@ -371,3 +373,99 @@ def lint_single_offer(
         quarantine_reason=quarantine_reason,
         issues=issues,
     )
+
+
+class DomainDriftStatus(BaseModel):
+    """O(1) per-domain layout-drift circuit breaker snapshot."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    domain: str
+    sample_count: int
+    failed_ratio: float = Field(ge=0.0, le=1.0)
+    severe_drop_ratio: float = Field(ge=0.0, le=1.0)
+    paused: bool
+    reason: str
+
+
+class DomainLayoutDriftGuard:
+    """Trips fail-closed per domain when extraction failures or >40% price crashes spike."""
+
+    def __init__(
+        self,
+        *,
+        window_size: int = 50,
+        min_samples: int = 20,
+        max_failed_ratio: float = 0.30,
+        max_severe_drop_ratio: float = 0.40,
+    ) -> None:
+        self._window = max(5, window_size)
+        self._min_samples = max(5, min(min_samples, self._window))
+        self._max_fail = max_failed_ratio
+        self._max_drop = max_severe_drop_ratio
+        self._history: dict[str, deque[tuple[bool, bool]]] = {}
+
+    def record(
+        self,
+        domain: str,
+        *,
+        extraction_failed: bool,
+        severe_price_drop: bool = False,
+    ) -> DomainDriftStatus:
+        """Record one crawled page outcome in O(1) and return current circuit-breaker state."""
+        key = domain.strip().lower() or "unknown"
+        buf = self._history.get(key)
+        if buf is None:
+            buf = deque(maxlen=self._window)
+            self._history[key] = buf
+        buf.append((extraction_failed, severe_price_drop))
+        return self.status(key)
+
+    def status(self, domain: str) -> DomainDriftStatus:
+        key = domain.strip().lower() or "unknown"
+        buf = self._history.get(key)
+        n = len(buf) if buf is not None else 0
+        if n == 0 or buf is None:
+            return DomainDriftStatus(
+                domain=key,
+                sample_count=0,
+                failed_ratio=0.0,
+                severe_drop_ratio=0.0,
+                paused=False,
+                reason="no_samples",
+            )
+        fail_r = round(sum(1 for f, _ in buf if f) / n, 4)
+        drop_r = round(sum(1 for _, d in buf if d) / n, 4)
+        tripped = n >= self._min_samples and (
+            fail_r >= self._max_fail or drop_r >= self._max_drop
+        )
+        reason = (
+            f"LAYOUT_DRIFT_PAUSED(fail={fail_r:.0%}, drop={drop_r:.0%})"
+            if tripped
+            else "healthy"
+        )
+        return DomainDriftStatus(
+            domain=key,
+            sample_count=n,
+            failed_ratio=fail_r,
+            severe_drop_ratio=drop_r,
+            paused=tripped,
+            reason=reason,
+        )
+
+
+def compute_adaptive_recrawl_hours(
+    current_interval_hours: float,
+    *,
+    price_changed: bool,
+    in_stock: bool = True,
+    min_hours: float = 0.5,
+    max_hours: float = 168.0,
+) -> float:
+    """AIMD recrawl scheduler: halve interval on price change, x1.5 when unchanged (< 0.001 ms)."""
+    cur = max(min_hours, min(max_hours, float(current_interval_hours)))
+    if not in_stock:
+        return round(min(max_hours, max(72.0, cur * 1.5)), 2)
+    if price_changed:
+        return round(max(min_hours, cur * 0.5), 2)
+    return round(min(max_hours, cur * 1.5), 2)

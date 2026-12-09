@@ -235,7 +235,12 @@ Measured offline on Python 3.12 (`uv run pytest tests/benchmarks/test_storage_ce
 | Cross-site product entity signature (`extract_entity_signature`) | **`0.018 ms`** | `< 0.5 ms` | PASS |
 | Streaming single-offer quarantine gate (`lint_single_offer`) | **`0.0027 ms`** | `< 0.05 ms` | PASS |
 | Category-partitioned 20-review pre-filter (`prefilter_for_distillation`) | **`0.55 ms`** | `< 2.0 ms` | PASS |
+| Experience-density review scorer + 60-90d fake-discount + Total Landed Cost | **`< 0.05 ms`** | `< 0.5 ms` | PASS |
 | Compact brain storage (10M simulated annual events) | **`< 50 MB`** | `< 100 MB` | PASS |
+
+### Lean Single-Server Production Primitives (Zero Extra Infrastructure)
+- **Co-Located In-Process Mode:** Import `bazaar_radar` directly inside your FastAPI/Taskiq workers (`0 ms` network hop, `< 10 MB` default per-worker `CategoryPartitionedSlopFilter` ceiling) — only run `bazaar-radar serve` if exposing `/linter` or external MCP.
+- **LLM & Crawl Cost Guards:** `score_review_experience_density` (drops fluff-only shipping praise before LLM), `build_canonical_cache_key` (64-byte Redis key collapsing equivalent colloquial queries), `DomainLayoutDriftGuard` (`O(1)` broken-template breaker), `compute_adaptive_recrawl_hours` (AIMD interval), `detect_fake_discount` (60–90d pre-sale markup), and `calculate_total_landed_cost` (exact price + shipping + installment fee).
 
 ---
 

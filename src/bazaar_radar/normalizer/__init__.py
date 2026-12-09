@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 from bazaar_radar.normalizer.currency import NormalizedMoney, parse_money
-from bazaar_radar.normalizer.engine import NormalizedQuery, normalize_query, normalize_text
+from bazaar_radar.normalizer.engine import (
+    NormalizedQuery,
+    build_canonical_cache_key,
+    normalize_query,
+    normalize_text,
+)
 from bazaar_radar.normalizer.entity_matcher import (
     CanonicalEntityMatcher,
     EntityMatchResult,
@@ -19,6 +24,7 @@ __all__ = [
     "LocalePack",
     "NormalizedMoney",
     "NormalizedQuery",
+    "build_canonical_cache_key",
     "extract_entity_signature",
     "list_available_locales",
     "load_locale",

@@ -9,6 +9,7 @@ from bazaar_radar.evidence.anti_slop import (
     ReviewPrefilterResult,
     compute_simhash_64,
     hamming_distance,
+    score_review_experience_density,
 )
 from bazaar_radar.evidence.fetcher import FetchedDocument, SafeFetcher
 from bazaar_radar.evidence.prov_receipt import (
@@ -47,6 +48,7 @@ __all__ = [
     "generate_ed25519_keypair",
     "hamming_distance",
     "rank_offers",
+    "score_review_experience_density",
     "sign_decision_receipt",
     "verify_decision_receipt",
 ]

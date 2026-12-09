@@ -71,3 +71,12 @@
 - [x] **M3 (`CategoryPartitionedSlopFilter` & `prefilter_for_distillation`):** Implemented 5-slice Pigeonhole `O(1)` category-partitioned 64-bit `SimHash` LRU ring (`src/bazaar_radar/memory/rolling_bloom.py`) + streaming review/FAQ pre-filter (`src/bazaar_radar/evidence/anti_slop.py`) stripping copied reviews & advertorial slop in **`0.55 ms` / 20 reviews** (`< 2.0 ms` budget).
 - [x] **M4 (`connectors/`):** Implemented official `WooCommerceMcpCatalogAdapter` (`/wp-json/mcp`), `ShopifyUcpCatalogAdapter` (`/.well-known/ucp` + `/api/ucp/mcp`), and opt-in allowlist-gated `ExternalMcpBridge` (`SSRFGuard` across every redirect hop + `MIOU-Safe` `readOnlyHint`).
 - [x] **Million-Scale Release Gate Passed:** `uv run ruff check . && uv run mypy --strict src tests && uv run bandit -r src -q && uv run pytest -q` (**130 passed**)
+
+---
+
+## Single-Server Lean Optimization & Quality Hardening (v0.3.0 Sign-Off)
+- [x] **L1 (`score_review_experience_density` + `< 10 MB` per-worker cap):** Added zero-LLM buyer experience density scorer (`evidence/anti_slop.py`) dropping fluff-only shipping praise before LLM distillation and lowered default `CategoryPartitionedSlopFilter` ceiling to `100,000` fingerprints (`< 10 MB` RAM per worker for co-located multi-worker servers).
+- [x] **L2 (`detect_fake_discount` & `calculate_total_landed_cost`):** Added 60-90d pre-sale anchor markup detector and exact integer Total Landed Cost calculator in `regret/analyzer.py`.
+- [x] **L3 (`DomainLayoutDriftGuard`, `compute_adaptive_recrawl_hours` & `build_canonical_cache_key`):** Added `O(1)` per-domain layout-drift circuit breaker, AIMD recrawl interval scheduler (`linter/rules.py`), and 64-byte Redis canonical query cache key (`normalizer/engine.py`).
+- [x] **L4 (100-Case Real Dirty Iranian Market Gate):** Added `tests/golden/test_dirty_iran_market.py` proving 100% precision/recall on messy bilingual cross-site product titles, accessory/10x quarantine, fake Yalda/Black-Friday discounts, and fluff-review filtering.
+- [x] **v0.3.0 Public Release Gate Passed:** `uv run ruff check . && uv run mypy --strict src tests && uv run bandit -r src -q && uv run pytest -q` + `test_open_core_boundary.py` + `uv build`

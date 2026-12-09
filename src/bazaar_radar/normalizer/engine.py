@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -155,3 +156,75 @@ def normalize_query(
         canonical_terms=canonical_terms,
         extracted_money=money,
     )
+
+
+_CACHE_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "بهترین",
+        "خوب",
+        "ارزان",
+        "تا",
+        "زیر",
+        "حداکثر",
+        "حدود",
+        "برای",
+        "میخوام",
+        "میخواهم",
+        "بخرم",
+        "خرید",
+        "قیمت",
+        "تومان",
+        "تومن",
+        "میلیون",
+        "هزار",
+        "ریال",
+        "یک",
+        "یه",
+        "the",
+        "best",
+        "good",
+        "cheap",
+        "under",
+        "below",
+        "max",
+        "buy",
+        "price",
+        "for",
+        "a",
+        "an",
+    }
+)
+
+
+def build_canonical_cache_key(
+    query: str,
+    *,
+    locale: str = "fa",
+    category: str = "general",
+    budget_bucket_step: int = 500_000,
+    colloquial_multiplier: int = 1_000_000,
+    locales_dir: Path | None = None,
+) -> str:
+    """Build a deterministic 64-byte Redis cache key collapsing equivalent buyer queries."""
+    nq = normalize_query(query, locale=locale, locales_dir=locales_dir)
+    cat = normalize_text(category).replace(" ", "_") or "general"
+    core = set(nq.canonical_terms)
+    for tok in re.findall(r"[a-z0-9\u0600-\u06ff]+", nq.expanded_text):
+        if tok not in _CACHE_STOPWORDS and not tok.isdigit() and len(tok) > 1:
+            core.add(tok)
+    budget_part = "any"
+    if nq.extracted_money is not None:
+        amount = nq.extracted_money.amount_minor
+        if (
+            nq.locale == "fa"
+            and nq.extracted_money.currency == "IRT"
+            and 0 < amount < 1_000
+            and colloquial_multiplier > 1
+        ):
+            amount *= colloquial_multiplier
+        step = max(1, budget_bucket_step)
+        bucket = round(amount / step) * step
+        budget_part = f"{nq.extracted_money.currency}:{bucket}"
+    sig = f"{nq.locale}|{cat}|{' '.join(sorted(core))}|{budget_part}"
+    digest = hashlib.blake2b(sig.encode("utf-8"), digest_size=12).hexdigest()
+    return f"br:qcache:{nq.locale}:{cat}:{digest}"

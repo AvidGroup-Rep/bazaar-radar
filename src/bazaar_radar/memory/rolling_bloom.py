@@ -55,14 +55,15 @@ class CategoryPartitionedSlopFilter:
 
     Isolates LRU budgets per `category_id` so high-volume categories (e.g. smartphones)
     never evict review fingerprints of lower-volume categories, while strictly capping
-    total memory usage under `max_total_fingerprints` (default 2,000,000 ~= < 200 MB).
+    per-worker RAM under ~10 MB by default (`max_total_fingerprints=100_000`) for safe
+    co-located single-server multi-worker deployments.
     """
 
     def __init__(
         self,
         *,
-        max_per_category: int = 50_000,
-        max_total_fingerprints: int = 2_000_000,
+        max_per_category: int = 10_000,
+        max_total_fingerprints: int = 100_000,
         hamming_threshold: int = 4,
     ) -> None:
         if not (0 <= hamming_threshold <= 4):

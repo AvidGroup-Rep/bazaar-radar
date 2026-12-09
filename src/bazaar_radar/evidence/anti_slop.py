@@ -62,10 +62,59 @@ class ReviewPrefilterResult(BaseModel):
     kept_count: int
     dropped_duplicate_count: int
     dropped_slop_count: int
+    dropped_low_info_count: int = 0
     token_savings_ratio: float = Field(ge=0.0, le=1.0)
 
 
 _TOKEN_RE = re.compile(r"\w+")
+_USAGE_DURATION_RE = re.compile(
+    r"(?:بعد\s+از|پس\s+از|\d+\s*(?:ماه|هفته|روز|سال)|چند\s*(?:ماه|هفته|روز)|"
+    r"مدت(?:ی|یه)|استفاده\s*می\s*کن|after\s+\d+\s*(?:day|week|month|year)s?|"
+    r"using\s+(?:it|this)\s+for)",
+    re.IGNORECASE,
+)
+_CONCRETE_SIGNAL_RE = re.compile(
+    r"(?:باتری|باطری|دوربین|صفحه|نمایشگر|داغ|حرارت|نویز|شارژ|شارژر|پورت|کابل|کیفیت\s+ساخت|"
+    r"صدا|میکروفون|آنتن|سنگین|سبک|ضعیف|خراب|لگ|هنگ|تاچ|گارانتی|ولی|اما|فقط|ایراد|عیب|"
+    r"نقطه\s*ضعف|بدنه|جنس|\d+\s*(?:وات|ساعت|درجه|درصد|گیگ|دقیقه|w|mah|gb|hz|hr|hours?)|"
+    r"battery|camera|screen|display|heat|overheat|noise|charging|charger|port|cable|"
+    r"build\s+quality|sound|mic|heavy|weak|defect|issue|lag|however|but|con|downside)",
+    re.IGNORECASE,
+)
+_SHIPPING_FLUFF_RE = re.compile(
+    r"(?:عالی\s*بود|خیلی\s*خوب|خوب\s*بود|زود\s*رسید|به\s*موقع\s*رسید|بسته\s*بندی|"
+    r"ممنون\s*از|تشکر\s*از|پیشنهاد\s*می\s*کنم|راضی\s*ام|حرف\s*نداره|"
+    r"great\s+product|fast\s+delivery|good\s+packaging|arrived\s+on\s+time|highly\s+recommend)",
+    re.IGNORECASE,
+)
+
+
+def score_review_experience_density(text: str) -> float:
+    """Score real buyer experience density in [0.0, 1.0] (< 0.05 ms, zero LLM).
+
+    Drops fluff-only shipping praise ('عالی بود زود رسید') and prioritizes reviews with
+    usage duration ('بعد از ۳ ماه استفاده') and concrete hardware/caveat observations.
+    """
+    norm = normalize_text(text)
+    words = _TOKEN_RE.findall(norm)
+    if len(words) < 4:
+        return 0.0
+
+    has_duration = bool(_USAGE_DURATION_RE.search(norm))
+    has_concrete = bool(_CONCRETE_SIGNAL_RE.search(norm))
+    if not has_duration and not has_concrete:
+        if len(words) <= 12 and _SHIPPING_FLUFF_RE.search(norm):
+            return 0.0
+        return 0.15 if len(words) < 10 else 0.25
+
+    score = 0.0
+    if has_duration:
+        score += 0.45
+    if has_concrete:
+        score += 0.35
+    if len(words) >= 10:
+        score += 0.20
+    return round(min(1.0, score), 3)
 
 
 def _shingles(normalized_text: str, k: int = 3) -> list[str]:
@@ -237,8 +286,10 @@ class AntiSlopEngine:
         *,
         category_id: str = "general",
         partition_filter: CategoryPartitionedSlopFilter | None = None,
+        min_experience_density: float = 0.20,
+        max_keep: int | None = None,
     ) -> ReviewPrefilterResult:
-        """Drop copied/near-duplicate reviews & promotional slop in < 2 ms before LLM calls."""
+        """Drop copied/low-info reviews & slop in < 2 ms, keeping highest-density reviews."""
         cat_key = category_id.strip().lower() or "general"
         if not docs:
             return ReviewPrefilterResult(
@@ -248,6 +299,7 @@ class AntiSlopEngine:
                 kept_count=0,
                 dropped_duplicate_count=0,
                 dropped_slop_count=0,
+                dropped_low_info_count=0,
                 token_savings_ratio=0.0,
             )
 
@@ -257,11 +309,11 @@ class AntiSlopEngine:
             params=self._lsh_params,
         )
         local_hashes: list[int] = []
-        kept: list[DocumentInput] = []
+        kept_scored: list[tuple[float, int, DocumentInput]] = []
         dup_count = 0
         slop_count = 0
+        low_info_count = 0
         total_chars = 0
-        saved_chars = 0
 
         for idx, doc in enumerate(docs):
             char_len = max(1, len(doc.text))
@@ -269,7 +321,12 @@ class AntiSlopEngine:
             norm = normalize_text(doc.text)
             if len(norm) < 4:
                 dup_count += 1
-                saved_chars += char_len
+                continue
+
+            # 0. Fast experience-density check drops fluff-only praise before hashing
+            density = score_review_experience_density(norm)
+            if min_experience_density > 0.0 and density < min_experience_density:
+                low_info_count += 1
                 continue
 
             shingles = _shingles(norm, k=3)
@@ -278,13 +335,11 @@ class AntiSlopEngine:
             # 1. Cross-product category-partitioned O(1) SimHash ring check
             if partition_filter is not None and partition_filter.has_near_duplicate(cat_key, sh):
                 dup_count += 1
-                saved_chars += char_len
                 continue
 
             # 2. Intra-batch SimHash + MinHashLSH check
             if any(hamming_distance(sh, h) <= self._hamming_threshold for h in local_hashes):
                 dup_count += 1
-                saved_chars += char_len
                 continue
 
             mh = _build_minhash_from_shingles(
@@ -295,14 +350,12 @@ class AntiSlopEngine:
             )
             if lsh.query(mh):
                 dup_count += 1
-                saved_chars += char_len
                 continue
 
             # 3. Drop pure advertorial / promotional slop with zero buyer caveats
             is_slop, _ = self._detect_slop_from_norm(doc.text, norm)
             if is_slop:
                 slop_count += 1
-                saved_chars += char_len
                 if partition_filter is not None:
                     partition_filter.check_and_add(cat_key, sh)
                 continue
@@ -311,8 +364,16 @@ class AntiSlopEngine:
             lsh.insert(f"{idx}:{doc.doc_id}", mh)
             if partition_filter is not None:
                 partition_filter.check_and_add(cat_key, sh)
-            kept.append(doc)
+            kept_scored.append((density, idx, doc))
 
+        # Rank highest buyer-experience density first; optionally cap to top-K for LLM budget
+        kept_scored.sort(key=lambda item: (-item[0], item[1]))
+        if max_keep is not None and max_keep >= 0:
+            kept_scored = kept_scored[:max_keep]
+        kept = [item[2] for item in kept_scored]
+
+        kept_chars = sum(max(1, len(d.text)) for d in kept)
+        saved_chars = max(0, total_chars - kept_chars)
         ratio = round(saved_chars / total_chars, 4) if total_chars > 0 else 0.0
         return ReviewPrefilterResult(
             category_id=cat_key,
@@ -321,5 +382,6 @@ class AntiSlopEngine:
             kept_count=len(kept),
             dropped_duplicate_count=dup_count,
             dropped_slop_count=slop_count,
+            dropped_low_info_count=low_info_count,
             token_savings_ratio=min(1.0, max(0.0, ratio)),
         )

@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 from bazaar_radar.regret.analyzer import (
+    DiscountVerdict,
+    FakeDiscountAssessment,
     PriceHistorySummary,
     RegretAnalyzer,
     RegretAssessment,
     RegretVerdict,
+    TotalLandedCost,
+    calculate_total_landed_cost,
+    detect_fake_discount,
 )
 from bazaar_radar.regret.shadow_guard import (
     LiveOfferSnapshot,
@@ -16,6 +21,8 @@ from bazaar_radar.regret.shadow_guard import (
 )
 
 __all__ = [
+    "DiscountVerdict",
+    "FakeDiscountAssessment",
     "LiveOfferSnapshot",
     "PriceHistorySummary",
     "PurchaseSnapshot",
@@ -24,4 +31,7 @@ __all__ = [
     "RegretVerdict",
     "ShadowAlertEvent",
     "ShadowGuard",
+    "TotalLandedCost",
+    "calculate_total_landed_cost",
+    "detect_fake_discount",
 ]
