@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: GitHub Discussions (Questions & Ideas)
+    url: https://github.com/AvidGroup-Rep/bazaar-radar/discussions
+    about: Ask questions, share custom locale datasets, or discuss integrations.
+  - name: Security Policy (MIOU-Safe-v1)
+    url: https://github.com/AvidGroup-Rep/bazaar-radar/blob/main/SECURITY.md
+    about: Report security vulnerabilities privately instead of opening a public issue.

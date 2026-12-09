@@ -1,0 +1,28 @@
+name: New Locale Pack / Dataset Improvement
+description: Propose a new language pack under locales/<lang>/ or add categories, synonyms, brand aliases, or anti-slop patterns.
+labels: ["enhancement", "good first issue", "i18n"]
+body:
+  - type: input
+    id: locale
+    attributes:
+      label: Target locale code
+      placeholder: "e.g. ar, tr, es, pt-BR, id, ru, hi, zh-CN, de, fr"
+    validations:
+      required: true
+  - type: checkboxes
+    id: files
+    attributes:
+      label: Which datasets are included?
+      options:
+        - label: "synonyms.json (colloquial shopping terms)"
+        - label: "category_specs.yaml / category_taxonomy.json"
+        - label: "brand_aliases.json"
+        - label: "slop_patterns.yaml"
+        - label: "currency_rules.yaml & messages.yaml"
+  - type: textarea
+    id: details
+    attributes:
+      label: Context & examples
+      description: Share sample queries, currency shorthand, or niche categories from your market.
+    validations:
+      required: true
