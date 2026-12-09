@@ -35,6 +35,8 @@ Si conectas un LLM directamente a catálogos crudos o páginas de tiendas, en la
 - **Detector de falsificaciones y sanidad física:** detecta contradicciones («Original» vs «Réplica / Sin caja») y especificaciones físicamente imposibles.
 - **Reglas de compatibilidad (`bazaar_check_compatibility`):** alertas en `< 0.05 ms` para electrónica (`E-Marker`, `PPS`) y cosmética (`Retinol + AHA/BHA`).
 - **8 herramientas MCP + recibos `Ed25519` y borradores `Google AP2`:** respaldo criptográfico sin cargos automáticos.
+- **Investigación de 30 días + `Alert Lane` + `Shadow Guard`:** lee RSS, web y subtítulos de YouTube; filtra reseñas falsas, detecta descuentos inflados (60–90 días) y vigila bajadas de precio tras la compra.
+- **Modo librería en un solo servidor, conectores y seguimiento semanal de Google Schema:** funciona in-process en FastAPI/Taskiq (`< 10 MB` RAM, ranking `Zero-Bias`, `AIMD Recrawl`) con adaptadores oficiales para Shopify y WooCommerce.
 
 ## Instalación rápida
 ```bash

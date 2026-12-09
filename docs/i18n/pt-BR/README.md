@@ -35,6 +35,8 @@ Ligue um LLM direto em feeds de produtos ou páginas de lojas e os mesmos proble
 - **Detector de falsificados e sanidade física:** identifica contradições ("Original" no título vs "Réplica / Sem caixa" na descrição) e especificações fisicamente impossíveis.
 - **Regras de compatibilidade (`bazaar_check_compatibility`):** alertas em `< 0.05 ms` para eletrônicos (`E-Marker`, `PPS`) e skincare (`Retinol + AHA/BHA`).
 - **8 ferramentas MCP + recibos `Ed25519` e rascunhos `Google AP2`:** comprovação criptográfica sem cobrança automática.
+- **Pesquisa de 30 dias + `Alert Lane` + `Shadow Guard`:** coleta RSS, web e legendas do YouTube; filtra avaliações falsas, identifica descontos maquiados (60–90 dias) e monitora quedas de preço pós-compra.
+- **Modo biblioteca em servidor único, conectores e sync semanal do Google Schema:** roda in-process em FastAPI/Taskiq (`< 10 MB` RAM, ranking `Zero-Bias`, `AIMD Recrawl`) com adaptadores para Shopify e WooCommerce.
 
 ## Instalação rápida
 ```bash

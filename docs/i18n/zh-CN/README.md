@@ -35,6 +35,8 @@
 - **假货、翻新与物理常识护栏：** 识别标题写“原装”正文藏“高仿/无盒”的矛盾，以及违背物理常识的参数。
 - **声明式兼容性规则（`bazaar_check_compatibility`）：** `< 0.05 ms` 检测数码配件（`E-Marker`、`PPS`、不含充电头）与护肤成分冲突（视黄醇 + `AHA/BHA`）。
 - **8 个 MCP 工具 + `Ed25519` 签名回执与 `Google AP2` 授权草案：** 密码学锁定价格上限与有效期，绝不自动扣款。
+- **30 天市场调研 + `Alert Lane` + 购后 `Shadow Guard`：** 抓取 RSS、网页与 YouTube 字幕，过滤水军评论、识别 60–90 天先涨后降假促销，并在退货期内监控降价。
+- **单机进程内库模式、官方连接器与 Google Schema 每周同步：** 直接在 FastAPI/Taskiq 进程内运行（`< 10 MB` 内存、`Zero-Bias` 零偏见排序、`AIMD` 抓取频率控制），内置 Shopify/WooCommerce 适配器。
 
 ## 快速开始
 ```bash

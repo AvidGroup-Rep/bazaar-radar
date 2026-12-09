@@ -35,6 +35,8 @@ Schließt man ein Sprachmodell direkt an rohe Produkt-Feeds oder Shop-Seiten an,
 - **Fälschungs- & Physik-Plausibilitätsprüfung:** Erkennt Widersprüche („Original“ im Titel vs. „Grade A / Ohne Box“ im Text) und physikalisch unmögliche Angaben.
 - **Kompatibilitätsregeln (`bazaar_check_compatibility`):** `< 0.05 ms` Checks für Elektronik (`E-Marker`, `PPS`, fehlendes Netzteil) und Hautpflege (`Retinol + AHA/BHA`).
 - **8 MCP-Tools + `Ed25519`-Quittungen & `Google AP2`-Mandatsentwürfe:** Kryptografischer Nachweis ohne automatische Abbuchung.
+- **30-Tage-Marktrecherche + `Alert Lane` + `Shadow Guard`:** Liest RSS, Web und YouTube-Transkripte, erkennt Scheinrabatte (60–90 Tage) und überwacht Preisstürze nach dem Kauf.
+- **In-Process-Bibliotheksmodus, Konnektoren & wöchentlicher Google-Schema-Check:** Läuft direkt in FastAPI/Taskiq (`< 10 MB` RAM, `Zero-Bias`-Ranking, `AIMD Recrawl`) mit Adaptern für Shopify und WooCommerce.
 
 ## Schnellstart
 ```bash

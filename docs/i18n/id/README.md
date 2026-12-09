@@ -35,6 +35,8 @@ Hubungkan LLM langsung ke feed produk mentah atau halaman toko, dan masalah yang
 - **Detektor Barang Palsu & Kewajaran Fisik:** menangkap kontradiksi ("Original" di judul vs "Grade A / Tanpa Kotak" di deskripsi) dan spesifikasi yang mustahil secara fisik.
 - **Aturan Kompatibilitas (`bazaar_check_compatibility`):** peringatan `< 0.05 ms` untuk elektronik (`E-Marker`, `PPS`) dan skincare (`Retinol + AHA/BHA`).
 - **8 Alat MCP + Tanda Terima `Ed25519` & Draf Mandat `Google AP2`:** bukti kriptografis batas harga tanpa penarikan dana otomatis.
+- **Riset Pasar 30 Hari + `Alert Lane` + `Shadow Guard`:** menarik RSS, web, dan transkrip YouTube; menyaring ulasan palsu, mendeteksi diskon palsu 60–90 hari, serta memantau penurunan harga pasca-pembelian.
+- **Mode Pustaka Server Tunggal, Konektor & Sinkronisasi Mingguan Google Schema:** berjalan in-process di FastAPI/Taskiq (`< 10 MB` RAM, ranking `Zero-Bias`, `AIMD Recrawl`) dengan konektor resmi Shopify/WooCommerce.
 
 ## Instalasi Cepat
 ```bash

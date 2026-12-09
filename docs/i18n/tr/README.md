@@ -35,6 +35,8 @@ Bir dil modelini doğrudan ürün beslemelerine veya alışveriş sayfalarına b
 - **Sahte Ürün, Repack & Fiziksel Tutarlılık Radarı:** Başlıkta "Orijinal" yazıp açıklamada "Grade A / Kutusuz" gizleyen ilanları ve fiziksel olarak imkânsız değerleri işaretler.
 - **Uyumluluk ve Çakışma Kuralları (`bazaar_check_compatibility`):** Elektronik (`E-Marker`, `PPS`, kutuda adaptör yok) ve cilt bakımı (`Retinol + AHA/BHA`) uyarıları.
 - **8 MCP Aracı + `Ed25519` İmzalı Makbuz ve `Google AP2` Satın Alma Taslağı:** Otomatik ödeme yapmadan kriptografik fiyat tavanı ve geçerlilik kanıtı üretir.
+- **30 Günlük Pazar Araştırması + `Alert Lane` + `Shadow Guard`:** RSS, web ve YouTube transkriptlerini tarar; sahte yorumları ve 60–90 günlük yapay indirimleri yakalar; satın alma sonrası fiyat düşüşlerini izler.
+- **Tek Sunucu Kütüphane Modu, Resmi Bağlayıcılar ve Haftalık Google Şema Takibi:** FastAPI/Taskiq içinde `< 10 MB` RAM ile çalışır (`AIMD Recrawl` + `Layout Drift Guard`); Shopify/WooCommerce bağlayıcıları ve haftalık Schema.org güncelleme takibi içerir.
 
 ## Hızlı Kurulum
 ```bash

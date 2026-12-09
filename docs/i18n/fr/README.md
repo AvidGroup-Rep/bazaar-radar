@@ -35,6 +35,8 @@ Connectez un LLM directement à des flux produits bruts ou des pages marchandes,
 - **Garde anti-contrefaçon et cohérence physique :** repère les contradictions (« Original » dans le titre vs « Grade A / Sans boîte » dans la description) et les spécifications physiquement impossibles.
 - **Règles de compatibilité (`bazaar_check_compatibility`) :** alertes `< 0.05 ms` en électronique (`E-Marker`, `PPS`, chargeur absent) et cosmétique (`Rétinol + AHA/BHA`).
 - **8 outils MCP + reçus signés `Ed25519` et mandats `Google AP2` :** preuve cryptographique de plafond de prix sans prélèvement automatique.
+- **Veille marché 30 jours + `Alert Lane` + `Shadow Guard` :** collecte RSS, web et sous-titres YouTube ; détecte les fausses promos (60–90 jours) et surveille les baisses de prix après achat.
+- **Mode bibliothèque in-process, connecteurs et suivi hebdo Google Schema :** s'intègre dans FastAPI/Taskiq (`< 10 Mo` RAM, classement `Zero-Bias`, `AIMD Recrawl`) avec adaptateurs Shopify et WooCommerce.
 
 ## Démarrage rapide
 ```bash

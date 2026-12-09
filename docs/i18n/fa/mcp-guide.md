@@ -1,36 +1,74 @@
 <div dir="rtl">
 
-# راهنمای سرور MCP و مانیفست UCP (`fa`)
+# راهنمای اتصال MCP، UCP و AP2 (`v0.5.0`)
 
-## ۱. کشف سرویس (`GET /.well-known/ucp`)
+بازار رادار **۸ ابزار استاندارد MCP** با برچسب‌های امنیتی <code dir="ltr">MIOU-Safe-v1</code> روی <code dir="ltr">stdio</code> یا <code dir="ltr">Streamable HTTP</code> (<code dir="ltr">POST /mcp/</code>) به‌همراه <code dir="ltr">GET /.well-known/ucp</code> ارائه می‌دهد و به هیچ کلید API خارجی نیاز ندارد.
 
-با اجرای `uv run bazaar-radar serve --host 127.0.0.1 --port 8088` مسیر `GET /.well-known/ucp` نسخه پروتکل `2026-01`، زبان‌های پشتیبانی‌شده (`en`، `fa`)، نقطه اتصال `/mcp/` (با پروفایل `MIOU-Safe-v1`) و هر ۷ ابزار را معرفی می‌کند.
+## راه‌اندازی سریع (مستقیم از PyPI)
 
-## ۲. روش‌های اتصال
+### Antigravity و Claude Desktop (`mcp_config.json`)
+</div>
 
-- **حالت `stdio` (مناسب Antigravity و Claude Desktop):**
-  ```bash
-  uv run bazaar-radar mcp --transport stdio
-  ```
-- **حالت Streamable HTTP (`POST /mcp/`):**
-  ```bash
-  uv run bazaar-radar serve --host 127.0.0.1 --port 8088
-  ```
-- **پل تایپ‌اسکریپت (`packages/mcp-ts-bridge`):**
-  ```bash
-  cd packages/mcp-ts-bridge && npm install && npm run build
-  BAZAAR_RADAR_MCP_URL=http://127.0.0.1:8088/mcp/ npm start
-  ```
+<div dir="ltr">
 
-## ۳. رسید امضاشده `W3C PROV-O`
+```json
+{
+  "mcpServers": {
+    "bazaar-radar": {
+      "command": "uvx",
+      "args": ["bazaar-radar", "mcp", "--transport", "stdio"]
+    }
+  }
+}
+```
 
-ابزار `bazaar_verify_offer_evidence` ادعاهای فروشنده و سازنده را تطبیق داده و یک رسید `SignedDecisionReceipt` با امضای `Ed25519` و کلید عمومی `public_key_b64` برای راستی‌آزمایی آفلاین برمی‌گرداند.
+</div>
 
-## ۴. کانکتورهای رسمی آماده و پل اختیاری MCP بیرونی (`bazaar_radar.connectors`)
+<div dir="rtl">
 
-برای جلوگیری از **تورم ابزار (`Tool Bloat`)** و **مسموم‌سازی ابزار (`Tool Poisoning`)**، هیچ MCP شخص ثالثی به‌صورت پیش‌فرض به LLM معرفی نمی‌شود:
-- **`WooCommerceMcpCatalogAdapter` (`ICatalogProvider`):** اتصال به پلاگین رسمی وردپرس (`/wp-json/mcp`) با `Application Password` و محافظت `SSRFGuard`.
-- **`ShopifyUcpCatalogAdapter` (`ICatalogProvider`):** کشف `GET /.well-known/ucp` و فراخوانی `POST /api/ucp/mcp` با هدر `UCP-Agent`.
-- **`ExternalMcpBridge` (`ISourceProvider`، پیش‌فرض `enabled=False`):** اتصال سرورهای MCP بیرونی صرفاً با `Allowlist` صریح، بررسی `SSRFGuard` در هر ریدایرکت، اجبار `readOnlyHint=true` (`MIOU-Safe`) و پاک‌سازی ضد-مسموم‌سازی پیش از ورود به پایپ‌لاین ضد رپورتاژ و `PROV-O`.
+### OpenAI Codex (`~/.codex/config.toml`)
+</div>
+
+<div dir="ltr">
+
+```toml
+[mcp_servers.bazaar-radar]
+command = "uvx"
+args = ["bazaar-radar", "mcp", "--transport", "stdio"]
+```
+
+</div>
+
+<div dir="rtl">
+
+### اجرای HTTP + کشف خودکار `/.well-known/ucp`
+</div>
+
+<div dir="ltr">
+
+```bash
+uvx bazaar-radar serve --host 127.0.0.1 --port 8088
+curl -s http://127.0.0.1:8088/.well-known/ucp
+```
+
+</div>
+
+<div dir="rtl">
+
+## جدول هر ۸ ابزار MCP
+
+| ابزار | فقط‌خواندنی | دسترسی وب | ورودی‌ها و خروجی اصلی |
+| ---: | :---: | :---: | ---: |
+| <code dir="ltr">bazaar_normalize_query</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">query</code>، <code dir="ltr">locale</code> ← متن تمیز، مترادف‌ها و مبلغ دقیق <code dir="ltr">Decimal</code> |
+| <code dir="ltr">bazaar_research_market</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">query</code>، <code dir="ltr">rss_urls</code>، <code dir="ltr">window_days</code> ← نتایج ۳۰ روزه بدون رپورتاژ + <code dir="ltr">Alert Lane</code> |
+| <code dir="ltr">bazaar_lint_feed</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">items</code>، <code dir="ltr">locale</code>، **<code dir="ltr">spec</code> (<code dir="ltr">ucp\|acp\|both</code>)** ← گزارش <code dir="ltr">LintReport</code> |
+| <code dir="ltr">bazaar_verify_offer_evidence</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">claims</code>، <code dir="ltr">seller_key</code>، <code dir="ltr">variant_id</code> ← رسید <code dir="ltr">SignedDecisionReceipt</code> امضاشده با <code dir="ltr">Ed25519</code> |
+| <code dir="ltr">bazaar_assess_regret</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">current_price_minor</code>، <code dir="ltr">price_history</code> ← تحلیل «الان بخرم یا صبر کنم؟» |
+| <code dir="ltr">bazaar_check_compatibility</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">texts</code>، <code dir="ltr">locale</code>، <code dir="ltr">user_constraints</code> ← هشدارهای سازگاری و تداخل الکترونیک و پوستی |
+| <code dir="ltr">bazaar_catalog_search</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">query</code>، <code dir="ltr">locale</code>، <code dir="ltr">limit</code> ← جستجو در پلاگین‌های <code dir="ltr">ICatalogProvider</code> |
+| <code dir="ltr">bazaar_create_checkout_link</code> | <code dir="ltr">false</code> | <code dir="ltr">false</code> | <code dir="ltr">seller_key</code>، <code dir="ltr">variant_id</code>، **<code dir="ltr">include_ap2_mandate_draft</code>** ← لینک خرید + پیش‌نویس اختیاری حکم <code dir="ltr">AP2</code> (صفر برداشت وجه) |
+
+## تأیید امضای `Ed25519` روی رسید و حکم `AP2`
+هر دو شیء <code dir="ltr">SignedDecisionReceipt</code> و <code dir="ltr">PurchaseMandateDraft</code> پیش از امضا با <code dir="ltr">RFC 8785</code> کانونیکال می‌شوند. سرویس‌های مقصد با <code dir="ltr">verify_decision_receipt()</code> و <code dir="ltr">verify_purchase_mandate_draft()</code> امضا، انقضا (<code dir="ltr">expires_at</code>) و هش کالا (<code dir="ltr">sku_sha256</code>) را به‌صورت Fail-Closed بررسی می‌کنند.
 
 </div>

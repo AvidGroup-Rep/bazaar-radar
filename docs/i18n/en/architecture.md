@@ -1,48 +1,31 @@
-# Bazaar Radar Architecture (`en`)
+# Bazaar Radar Architecture (`v0.5.0`)
 
-Bazaar Radar is designed around **Hexagonal (Ports & Adapters) Open-Core Isolation**, **Deterministic-First Commerce Verification**, and **Bounded Self-Improving Memory (`<= 100 MB`)**.
+Bazaar Radar is organized around one rule: **deterministic math and structured checks run first (under 5 ms, zero LLM API keys), and your host LLM only handles reasoning.**
 
-## High-Level Component Flow
+## Core Pipeline
 
 ```mermaid
-flowchart TB
-  subgraph INTERFACES["External Interfaces"]
-    CLI["Typer CLI (bazaar-radar)"]
-    WEB["FastAPI Web Linter (/linter, /api/v1/lint)"]
-    MCP["UCP-over-MCP (/mcp/, /.well-known/ucp, stdio)"]
-  end
-
-  subgraph CORE["Deterministic Open-Core Engine (src/bazaar_radar/)"]
-    NORM["normalizer/\nUnicode/BiDi + Aho-Corasick + Exact Decimal Currency"]
-    RES["research/\n30-Day Multi-Source Orchestrator + Alert Lane"]
-    EV["evidence/\nSSRFGuard + SafeFetcher + SimHash/MinHashLSH + NetworkX + Ed25519 PROV-O"]
-    LINT["linter/\n10x Outlier + Category Specs + Freshness TTL + JIT JSON-LD Parity"]
-    MEM["memory/\nSQLite WAL (48h TTL + O(1) Bayesian Trust + 500k LRU Slop + Quorum>=5 + DSPy)"]
-    REG["regret/\n30-Day Counterfactual Regret + Post-Purchase Shadow Guard"]
-  end
-
-  subgraph PORTS["Hexagonal Ports (typing.Protocol) & Entry Points"]
-    P1["ISourceProvider"]
-    P2["ICatalogProvider"]
-    P3["IGeoSlaProvider"]
-    P4["ILlmRouter"]
-    P5["ICompactMemoryStore"]
-  end
-
-  CLI --> CORE
-  WEB --> CORE
-  MCP --> CORE
-  CORE --> PORTS
+flowchart LR
+  IN["Query · Feed · Barcode · URLs"] --> NORM["1. Normalizer & Identity\nBiDi · Synonyms · Decimal Money · GS1/GTIN · Spec-Veto ER"]
+  NORM --> EV["2. Evidence & Safety\nSSRFGuard · Anti-Slop · Review Rings · Authenticity · Compatibility"]
+  EV --> VER["3. Verifier & Dual Linter\nGoogle UCP + OpenAI ACP · PROV-O + Ed25519 · AP2 Mandate Draft"]
+  VER --> MEM["4. Learning Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
+  VER --> REG["5. Regret & Value\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price · Shadow Guard"]
+  MEM --> OUT["6. Interfaces\nPython Library · CLI · /linter UI · 8 MCP Tools · WooCommerce v0.5"]
+  REG --> OUT
 ```
 
-## Design Invariants
+## Module Map (`src/bazaar_radar/`)
 
-1. **Zero Proprietary Coupling:** Core modules never import external marketplace code. Commercial adapters register externally via Python entry points under `[project.entry-points."bazaar_radar.plugins"]` and are loaded safely by `plugins.py` (`discover_plugins()`).
-2. **Deterministic Math & Cryptography:** Currency conversion (`IRR`/`IRT`/`USD`/`EUR`), category median 10x outlier checks, Bayesian Beta-Binomial trust updates (`H = 45d`), SimHash/MinHash clustering, counterfactual regret scoring, and `Ed25519` receipt signing never rely on an LLM.
-3. **Fail-Closed Network Security:** `SSRFGuard` validates DNS resolution on the initial URL and every HTTP redirect hop (`max_redirects=3`), rejecting non-global/loopback/RFC1918/IPv4-mapped IPv6 addresses. `SafeFetcher` enforces `robots.txt`, per-domain throttling, and offloads DNS/HTML extraction off the `asyncio` event loop.
-4. **Data Freshness Lifecycle:**
-   - Ephemeral raw events: `48h` hard TTL purge (`ephemeral_events`).
-   - Offer prices & stock: short TTL (default `24h`) + JIT destination JSON-LD verification.
-   - Technical claims: versioned `W3C PROV-O` `EvidenceClaim` with explicit `observed_at` & `expires_at`.
-   - Market research trends: 30-day window paired with long-term seller/category priors.
-5. **Multilingual Locale Packs:** All language-specific rules (`messages.yaml`, `synonyms.json`, `currency_rules.yaml`, `slop_patterns.yaml`, `category_specs.yaml`) live in `locales/<lang>/` and are bundled inside wheels as `bazaar_radar/_locales/` for zero-clone `uvx` execution.
+| Layer | Key Modules | Responsibility | Hot-Path Budget |
+| :--- | :--- | :--- | :---: |
+| **Normalizer & Identity** | `normalizer/engine.py`, `currency.py`, `entity_matcher.py`, `gs1.py`, `compatibility.py` | Unicode/BiDi cleanup, `O(n)` Aho-Corasick synonyms, exact `Decimal` currency, **Spec-Veto Entity Resolution** (`GTIN`/`MPN` + `vol`/`wt`/`pack`/`shade`/`len` vetoes), **GS1 Modulo-10 GTIN** + Digital Link parser, declarative electronics/skincare **Compatibility Rules** | `< 0.5 ms` |
+| **Evidence & Safety** | `evidence/ssrf_guard.py`, `anti_slop.py`, `review_ring.py`, `authenticity.py`, `truth_verifier.py`, `prov_receipt.py` | Fail-closed SSRF guard on every redirect, `SimHash + MinHashLSH` advertorial dedup, `NetworkX` review-ring detection, **Counterfeit/Repack & Physical-Sanity Guard**, `Zero-Bias` ranker, `Ed25519` **`SignedDecisionReceipt`** & **`Google AP2` `PurchaseMandateDraft`** | `< 3.0 ms` |
+| **Dual Feed Linter** | `linter/rules.py`, `acp_rules.py`, `destination_check.py` | **Google UCP + OpenAI/Stripe ACP 2026** validation (`spec=ucp\|acp\|both`), 10x/100x price-scale errors, live JSON-LD `ProductGroup` drift, `DomainLayoutDriftGuard`, `AIMD` recrawl scheduler | `< 1.1 ms` |
+| **Regret & Value** | `regret/analyzer.py`, `unit_price.py`, `shadow_guard.py` | 30-day buy-now vs. wait, 60–90d pre-sale fake-discount detection, **Unit-Price normalizer & Shrinkflation detector**, Total Landed Cost, post-purchase `ShadowGuard` | `< 0.1 ms` |
+| **Connectors & Open-Core** | `connectors/woocommerce_mcp.py`, `shopify_ucp.py`, `open_facts.py`, `external_mcp_bridge.py`, `plugins.py` | Direct MCP/UCP store adapters, opt-in async **Open Beauty & Food Facts** bridge (bounded 512-entry LRU), fail-closed `ExternalMcpBridge`, and `entry_points` plugin discovery | Async / Opt-in |
+| **Learning Brain** | `memory/sqlite_store.py`, `bayesian_trust.py`, `price_sketch.py`, `rolling_bloom.py`, `sleep_consolidator.py` | `WITHOUT ROWID` SQLite (under 100 MB default or `StorageLimits.unlimited()`), `O(1)` 45-day half-life Bayesian trust, ~2 KB `LogQuantileSketch`, `Quorum >= 5` anti-poisoning | `< 10 MB` RAM |
+
+## Deployment Modes
+1. **Single-Server In-Process Library (Recommended for FastAPI/Taskiq backends):** `pip install bazaar-radar` and import functions directly — zero network latency, zero extra container RAM.
+2. **Standalone MCP / Web Server:** `uvx bazaar-radar mcp --transport stdio` for desktop/IDE agents, or `uvx bazaar-radar serve --port 8088` for Streamable HTTP (`/mcp/`, `/.well-known/ucp`) and `/linter`.

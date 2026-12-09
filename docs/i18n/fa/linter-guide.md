@@ -1,18 +1,51 @@
 <div dir="rtl">
 
-# راهنمای فید لینتر فروشندگان (`fa`)
+# راهنمای معاینه‌فنی فید فروشندگان (`Google UCP + OpenAI/Stripe ACP 2026`)
 
-فید لینتر بازار رادار خطاهای رایج کاتالوگ فروشندگان را به‌صورت کاملاً قطعی تشخیص می‌دهد:
+معاینه‌فنی بازار رادار خطاهای فید محصولات را پیش از انتشار یا رد شدن توسط **Google Merchant Center (UCP)** و **ChatGPT Shopping (OpenAI/Stripe ACP)** شکار می‌کند.
 
-1. **خطای ۱۰ برابری ریال/تومان (`CURRENCY_SCALE_MISMATCH_10X`):** مقایسه قیمت با میانه دسته‌بندی (برای دسته‌های دارای حداقل ۵ کالا).
-2. **کمبود مشخصه فنی الزامی (`MISSING_REQUIRED_SPEC`):** بررسی مشخصات تعریف‌شده در `locales/fa/category_specs.yaml`.
-3. **عبارت مبهم بدون عدد دقیق (`VAGUE_CLAIM_WITHOUT_SPEC`):** مانند «فست شارژ» بدون وارد کردن `wattage_w`.
-4. **تازگی قیمت (`STALE_PRICE_OBSERVATION`):** هشدار برای قیمت‌های قدیمی‌تر از ۲۴ ساعت.
-5. **راستی‌آزمایی زنده صفحه مقصد (`--check-destination` یا `check_destination: true`):** خواندن امن `JSON-LD` (`schema.org/Offer`) با `SafeFetcher` و تشخیص اختلاف قیمت (`DESTINATION_PRICE_DRIFT`) یا ناموجود بودن (`OUT_OF_STOCK_MISMATCH`).
+## اجرای سریع در خط فرمان (CLI)
+
+</div>
+
+<div dir="ltr">
 
 ```bash
-uv run bazaar-radar lint tests/fixtures/sample_feed_fa.json --lang fa
-uv run bazaar-radar lint tests/fixtures/sample_feed_fa.json --lang fa --check-destination --json
+# بررسی استاندارد Google UCP و قواعد بومی
+uvx bazaar-radar lint feed.json --lang fa --spec ucp
+
+# بررسی اختصاصی استاندارد OpenAI/Stripe ACP 2026
+uvx bazaar-radar lint feed.json --lang fa --spec acp
+
+# بررسی هم‌زمان هر دو استاندارد با کد خروجی 2 برای CI/CD
+uvx bazaar-radar lint feed.json --lang fa --spec both --fail-on-error
+
+# بررسی زنده صفحات مقصد (تطابق JSON-LD ProductGroup و اختلاف قیمت/موجودی)
+uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination
 ```
+
+</div>
+
+<div dir="rtl">
+
+## خطاهایی که شناسایی می‌شوند
+
+### ۱. قواعد هسته و Google UCP (`spec="ucp"` یا `"both"`)
+- **<code dir="ltr">CURRENCY_SCALE_MISMATCH_10X</code> و <code dir="ltr">100X</code>:** کشف قیمت‌های ۱۰ برابر اشتباه (ریال/تومان) یا ۱۰۰ برابر اشتباه (دلار/سنت) نسبت به میانه دسته.
+- **<code dir="ltr">MISSING_REQUIRED_SPEC</code> و <code dir="ltr">VAGUE_CLAIM_WITHOUT_SPEC</code>:** شناسایی کمبود مشخصات الزامی (مثلاً ادعای «فست شارژ» بدون ثبت وات).
+- **<code dir="ltr">STALE_PRICE_OBSERVATION</code> و <code dir="ltr">EXPIRED_PRICE_VALID_UNTIL</code>:** کنترل تازگی قیمت و انقضای <code dir="ltr">priceValidUntil</code> گوگل ۲۰۲۶.
+- **تطبیق زنده مقصد (<code dir="ltr">--check-destination</code>):** بررسی قیمت و موجودی واقعی صفحه محصول از طریق <code dir="ltr">SSRFGuard</code>.
+
+### ۲. قواعد OpenAI / Stripe ACP 2026 (`spec="acp"` یا `"both"`)
+- **<code dir="ltr">ACP_TITLE_TOO_LONG</code>:** رد عنوان‌های طولانی‌تر از ۱۵۰ کاراکتر.
+- **<code dir="ltr">ACP_PLACEHOLDER_VALUE</code>:** رد مقادیر ساختگی مثل <code dir="ltr">N/A</code>، <code dir="ltr">Unknown</code>، <code dir="ltr">Null</code> یا «نامشخص» در برند و نام فروشنده.
+- **<code dir="ltr">ACP_INVALID_GTIN</code>:** راستی‌آزمایی ریاضی چک‌دیجیت **GS1 Modulo-10** برای بارکد <code dir="ltr">gtin</code>.
+- **<code dir="ltr">ACP_INVALID_VARIANT_STRUCTURE</code>:** در صورت وجود واریانت، الزام وجود <code dir="ltr">group_id</code> مجزا و <code dir="ltr">variant_dict</code> معتبر.
+- **خروجی استاندارد ACP:** تابع <code dir="ltr">export_acp_feed_record(item)</code> در پایتون رکورد آماده JSONL بدون فیلدهای <code dir="ltr">null</code> می‌سازد.
+
+### ۳. گاردهای خزش کم‌هزینه و پلاگین ووکامرس `v0.5.0`
+- **<code dir="ltr">lint_single_offer()</code> (<code dir="ltr">< 0.05 ms</code>):** گیت قرنطینه لحظه‌ای برای خزشگران با حجم میلیونی.
+- **<code dir="ltr">DomainLayoutDriftGuard</code> و <code dir="ltr">compute_adaptive_recrawl_hours()</code> (<code dir="ltr">AIMD</code>):** توقف خودکار خزش سایتِ تغییرساختاریافته و کاهش ۶۰–۷۵٪ درخواست‌های تکراری.
+- **پلاگین ووکامرس <code dir="ltr">v0.5.0</code> (<code dir="ltr">9.8 KB</code>):** مسیر <code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code> با **کش ۵ دقیقه‌ای <code dir="ltr">Transient</code> و <code dir="ltr">ETag/304</code>** (صفر فشار روی دیتابیس و صفحات مشتری) + گزارش آمادگی ACP در پنل ادمین.
 
 </div>

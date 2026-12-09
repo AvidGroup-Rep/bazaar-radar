@@ -1,31 +1,45 @@
-# Merchant Feed Linter Guide (`en`)
+# Merchant Feed Linter Guide (`Google UCP + OpenAI/Stripe ACP 2026`)
 
-## Rules Checked
+The Bazaar Radar linter catches catalog bugs before they reach shoppers or cause merchant feed rejections in **Google Merchant Center (UCP)** or **ChatGPT Shopping (OpenAI/Stripe ACP)**.
 
-1. **`CURRENCY_SCALE_MISMATCH_10X` (error):** Flags items priced ~0.1x or ~10x off their category median (when category has `>= 5` items).
-2. **`MISSING_REQUIRED_SPEC` (error):** Validates required numeric/enum attributes defined in `locales/<lang>/category_specs.yaml`.
-3. **`VAGUE_CLAIM_WITHOUT_SPEC` (warning):** Penalizes vague marketing claims (e.g. `"fast charge"`) when the required numeric spec (`wattage_w`) is omitted.
-4. **`STALE_PRICE_OBSERVATION` (warning):** Flags observations older than `max_price_age_hours` (default `24h`).
-5. **JIT Destination Truth (`--check-destination` / `check_destination: true`):** Fetches live product URLs via `SafeFetcher` (`SSRFGuard` + `robots.txt`), parses `schema.org/Product` & `Offer` JSON-LD, and flags `DESTINATION_PRICE_DRIFT` and `OUT_OF_STOCK_MISMATCH`.
-
-## CLI & REST API Usage
+## CLI Usage
 
 ```bash
-# Offline deterministic lint
-uv run bazaar-radar lint tests/fixtures/sample_feed_en.json --lang en
+# Default Google UCP / locale-pack check
+uvx bazaar-radar lint feed.json --lang en --spec ucp
 
-# With JIT live destination JSON-LD verification
-uv run bazaar-radar lint tests/fixtures/sample_feed_en.json --lang en --check-destination --json
+# OpenAI/Stripe ACP 2026 check only
+uvx bazaar-radar lint feed.json --lang en --spec acp
+
+# Dual check (Google UCP + OpenAI ACP) with CI exit code 2 on errors
+uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
+
+# Also verify live destination pages (JSON-LD ProductGroup & price/stock drift)
+uvx bazaar-radar lint feed.json --lang en --spec both --check-destination
 ```
 
-```json
-POST /api/v1/lint
-{
-  "locale": "en",
-  "max_price_age_hours": 24,
-  "check_destination": true,
-  "items": [...]
-}
-```
+## What It Checks
 
-See canonical output schema in [`docs/schemas/lint_report.schema.json`](../../schemas/lint_report.schema.json).
+### 1. Google UCP & Core Catalog Integrity (`spec="ucp"` or `"both"`)
+- **`CURRENCY_SCALE_MISMATCH_10X` / `100X`:** Flags prices ~10x off (Rial/Toman) or ~100x off (dollars/cents) from the category median.
+- **`MISSING_REQUIRED_SPEC` & `VAGUE_CLAIM_WITHOUT_SPEC`:** Catches missing technical fields (e.g. `"fast charge"` without `wattage_w`).
+- **`STALE_PRICE_OBSERVATION` & `EXPIRED_PRICE_VALID_UNTIL`:** Enforces price freshness TTLs and Google 2026 `Offer.priceValidUntil` rules.
+- **Live Destination Check (`--check-destination`):** Validates `ProductGroup` / `Offer` JSON-LD against feed price and stock through `SSRFGuard`.
+
+### 2. OpenAI/Stripe ACP 2026 Rules (`spec="acp"` or `"both"`)
+- **`ACP_TITLE_TOO_LONG`:** Rejects titles over 150 characters.
+- **`ACP_PLACEHOLDER_VALUE`:** Rejects `"N/A"`, `"Unknown"`, `"Null"`, or `"-"` in `brand` or `seller_name`.
+- **`ACP_MISSING_REQUIRED_FIELD`:** Verifies absolute `url`, `image_url`, `brand`, `seller_name`, and valid `availability` enum.
+- **`ACP_INVALID_GTIN`:** Runs official **GS1 Modulo-10** check-digit validation on `gtin` (or warns when both `gtin` and `mpn` are missing).
+- **`ACP_INVALID_VARIANT_STRUCTURE`:** When `listing_has_variations` is `true`, enforces a distinct `group_id` and valid non-empty `variant_dict`.
+- **ACP Exporter:** Call `export_acp_feed_record(item)` in Python to emit clean ACP JSONL rows with null optional fields omitted.
+
+### 3. Streaming Ingestion & Crawl-Cost Guards (For Marketplaces)
+- **`lint_single_offer()` (`< 0.05 ms`):** Single-offer streaming quarantine gate for high-volume crawlers.
+- **`DomainLayoutDriftGuard`:** Halts crawling a domain automatically if error or extreme-price rates spike across the last 50 pages.
+- **`compute_adaptive_recrawl_hours()` (`AIMD`):** Halves recrawl intervals when prices move; backs off by `1.5x` when prices stay flat.
+
+### 4. WooCommerce Plugin (`v0.5.0`) — Zero Storefront Slowdown
+Install `bazaar-radar-woocommerce.zip` (`9.8 KB`) from GitHub Releases to expose:
+- `GET /wp-json/bazaar-radar/v1/acp-feed`: Paginated (`per_page <= 50`) OpenAI ACP feed backed by a **5-minute WordPress Transient cache + `ETag/304`** (0 DB queries on repeated polls; zero frontend impact).
+- **Admin Health Linter:** One-click in-admin audit checking 10x/100x prices, missing attributes, ACP titles > 150 chars, and missing GTIN/SKU.

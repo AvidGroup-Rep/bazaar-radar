@@ -1,48 +1,43 @@
 <div dir="rtl">
 
-# معماری بازار رادار (`fa`)
+# معماری بازار رادار (`v0.5.0`)
 
-بازار رادار بر پایه **معماری شش‌ضلعی (Hexagonal / Ports & Adapters)**، اصل **قطعی‌گرایی اول، LLM آخر** و **حافظه خودآموز با سقف سخت زیر ۱۰۰ مگابایت** طراحی شده است.
+معماری بازار رادار روی یک قاعده ساده بنا شده است: **تمام محاسبات عددی، تطبیق‌ها و بررسی‌های امنیتی به‌صورت قطعی و زیر ۵ میلی‌ثانیه (بدون هیچ کلید API مدل زبانی) اجرا می‌شوند و مدل میزبان فقط کار استدلال را انجام می‌دهد.**
 
-## نقشه جریان اجزای سیستم
+## جریان اصلی پردازش
+
+</div>
+
+<div dir="ltr">
 
 ```mermaid
-flowchart TB
-  subgraph INTERFACES["رابط‌های بیرونی"]
-    CLI["رابط خط فرمان Typer (bazaar-radar)"]
-    WEB["وب لینتر رایگان FastAPI (/linter و /api/v1/lint)"]
-    MCP["سرور UCP-over-MCP (/mcp/، /.well-known/ucp و stdio)"]
-  end
-
-  subgraph CORE["هسته قطعی Open-Core (src/bazaar_radar/)"]
-    NORM["normalizer/\nنرمال‌سازی فارسی/انگلیسی + Aho-Corasick + تبدیل دقیق ارز"]
-    RES["research/\nتحقیق ۳۰ روزه چندمنبعی + مسیر هشدار بحران Alert Lane"]
-    EV["evidence/\nSSRFGuard + SafeFetcher + SimHash/MinHashLSH + NetworkX + رسید Ed25519"]
-    LINT["linter/\nخطای ۱۰ برابری ارز + چک‌لیست ویژگی + تطابق زنده مقصد JSON-LD"]
-    MEM["memory/\nSQLite WAL (حذف ۴۸ ساعته + اعتماد بیزین O(1) + سقف ۵۰۰K LRU + DSPy)"]
-    REG["regret/\nکاهش پشیمانی خلاف‌واقع + ایجنت سایه پس از خرید"]
-  end
-
-  subgraph PORTS["پورت‌های تزریق وابستگی (typing.Protocol) و Entry Points"]
-    P1["ISourceProvider"]
-    P2["ICatalogProvider"]
-    P3["IGeoSlaProvider"]
-    P4["ILlmRouter"]
-    P5["ICompactMemoryStore"]
-  end
-
-  CLI --> CORE
-  WEB --> CORE
-  MCP --> CORE
-  CORE --> PORTS
+flowchart LR
+  IN["Query · Feed · Barcode · URLs"] --> NORM["1. Normalizer & Identity\nBiDi · Synonyms · Decimal Money · GS1/GTIN · Spec-Veto ER"]
+  NORM --> EV["2. Evidence & Safety\nSSRFGuard · Anti-Slop · Review Rings · Authenticity · Compatibility"]
+  EV --> VER["3. Verifier & Dual Linter\nGoogle UCP + OpenAI ACP · PROV-O + Ed25519 · AP2 Mandate Draft"]
+  VER --> MEM["4. Learning Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
+  VER --> REG["5. Regret & Value\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price · Shadow Guard"]
+  MEM --> OUT["6. Interfaces\nPython Library · CLI · /linter UI · 8 MCP Tools · WooCommerce v0.5"]
+  REG --> OUT
 ```
 
-## اصول معماری غیرقابل نقض
+</div>
 
-1. **ایزوله‌سازی کامل Open-Core:** هسته عمومی هیچ وابستگی به کدهای خصوصی یا فروشگاه خاص ندارد. آداپتورهای تجاری صرفاً در پکیج‌های مجزا از طریق `[project.entry-points."bazaar_radar.plugins"]` ثبت شده و توسط `discover_plugins()` به شکل خودکار بارگذاری می‌شوند.
-2. **قطعی‌گرایی اول، هوش مصنوعی آخر:** تبدیل ریال/تومان/دلار، تشخیص خطای ۱۰ برابری، به‌روزرسانی اعتماد بیزین (`H = 45` روز)، خوشه‌بندی `SimHash`/`MinHashLSH`، تحلیل حلقه نظرات جعلی، محاسبه پشیمانی و امضای `Ed25519` کاملاً دترمینیستیک و خارج از LLM اجرا می‌شوند.
-3. **امنیت شبکه Fail-Closed:** `SSRFGuard` پیش از هر درخواست و در تک‌تک ریدایرکت‌ها (`max_redirects=3`) تمام IPهای غیرعمومی و محلی را مسدود می‌کند و `SafeFetcher` به `robots.txt` و نرخ درخواست هر دامنه پایبند است.
-4. **چرخه عمر داده‌ها:** رویدادهای خام پس از ۴۸ ساعت پاک می‌شوند؛ قیمت/موجودی دارای TTL کوتاه و بررسی زنده مقصد است؛ و هر ادعا با استاندارد `W3C PROV-O` دارای زمان مشاهده و انقضاست.
-5. **بسته‌های زبانی مستقل:** تمام قواعد بومی در `locales/<lang>/` قرار دارند و هنگام ساخت Wheel در `bazaar_radar/_locales/` بسته‌بندی می‌شوند تا اجرای `uvx` در هر پروژه‌ای بدون کلون کار کند.
+<div dir="rtl">
+
+## نقشه ماژول‌ها (`src/bazaar_radar/`)
+
+| لایه | ماژول‌های کلیدی | وظیفه اصلی | سقف زمان |
+| ---: | :--- | ---: | :---: |
+| **نرمال‌سازی و هویت کالا** | <code dir="ltr">engine.py</code>، <code dir="ltr">currency.py</code>، <code dir="ltr">entity_matcher.py</code>، <code dir="ltr">gs1.py</code>، <code dir="ltr">compatibility.py</code> | اصلاح یونیکد/BiDi، مترادف <code dir="ltr">Aho-Corasick</code>، تبدیل دقیق ارز، **تطبیق با وتوی سخت (`Spec-Veto ER`)**، اعتبارسنجی <code dir="ltr">GS1/GTIN</code> و **قواعد سازگاری الکترونیک و پوستی** | <code dir="ltr">< 0.5 ms</code> |
+| **شواهد و امنیت** | <code dir="ltr">ssrf_guard.py</code>، <code dir="ltr">anti_slop.py</code>، <code dir="ltr">review_ring.py</code>، <code dir="ltr">authenticity.py</code>، <code dir="ltr">prov_receipt.py</code> | گارد <code dir="ltr">SSRF</code>، ضد رپورتاژ، کشف حلقه نظر جعلی، **رادار کالای فیک و تناقض فیزیکی**، رتبه‌بندی <code dir="ltr">Zero-Bias</code> و امضای <code dir="ltr">Ed25519</code> برای رسید و حکم <code dir="ltr">AP2</code> | <code dir="ltr">< 3.0 ms</code> |
+| **معاینه‌فنی دوگانه فید** | <code dir="ltr">rules.py</code>، <code dir="ltr">acp_rules.py</code>، <code dir="ltr">destination_check.py</code> | بررسی **Google UCP + OpenAI ACP 2026**، خطای ۱۰/۱۰۰ برابری قیمت، تطبیق زنده JSON-LD، <code dir="ltr">DomainLayoutDriftGuard</code> و <code dir="ltr">AIMD Recrawl</code> | <code dir="ltr">< 1.1 ms</code> |
+| **پشیمانی و ارزش واقعی** | <code dir="ltr">analyzer.py</code>، <code dir="ltr">unit_price.py</code>، <code dir="ltr">shadow_guard.py</code> | تحلیل خرید یا صبر ۳۰ روزه، کشف تخفیف صوری ۶۰–۹۰ روزه، **قیمت واحد و شکارچی کم‌فروشی (`Shrinkflation`)** و <code dir="ltr">ShadowGuard</code> | <code dir="ltr">< 0.1 ms</code> |
+| **کانکتورها و پلاگین‌ها** | <code dir="ltr">woocommerce_mcp.py</code>، <code dir="ltr">shopify_ucp.py</code>، <code dir="ltr">open_facts.py</code>، <code dir="ltr">external_mcp_bridge.py</code> | آداپتورهای رسمی فروشگاه، پل اختیاری **Open Beauty & Food Facts** (با کش LRU 512 تایی) و پلاگین‌های خصوصی <code dir="ltr">Open-Core</code> | ناهمگام / اختیاری |
+| **مغز یادگیرنده** | <code dir="ltr">sqlite_store.py</code>، <code dir="ltr">bayesian_trust.py</code>، <code dir="ltr">price_sketch.py</code>، <code dir="ltr">rolling_bloom.py</code> | SQLite فشرده (<code dir="ltr">WITHOUT ROWID</code>، زیر ۱۰۰ مگابایت یا بدون سقف)، اعتماد بیزین <code dir="ltr">O(1)</code> و ضدتسمیم <code dir="ltr">Quorum >= 5</code> | <code dir="ltr">< 10 MB</code> RAM |
+
+## دو حالت استقرار
+1. **کتابخانه درون‌فرآیندی تک‌سروره (پیشنهادی برای FastAPI و Taskiq):** با <code dir="ltr">pip install bazaar-radar</code> مستقیم <code dir="ltr">import</code> کنید (صفر تأخیر شبکه، بدون کانتینر اضافه).
+2. **سرور مستقل MCP / وب:** <code dir="ltr">uvx bazaar-radar mcp --transport stdio</code> برای ایجنت‌های دسکتاپ/IDE، یا <code dir="ltr">uvx bazaar-radar serve --port 8088</code> برای HTTP و رابط <code dir="ltr">/linter</code>.
 
 </div>

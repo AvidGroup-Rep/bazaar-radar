@@ -7,7 +7,7 @@
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#چرا-بازار-رادار-را-ساختیم)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#بنچمارک-سرعت-و-حافظه)
 [![Protocols](https://img.shields.io/badge/protocols-UCP_%2B_ACP_%2B_AP2_%2B_MCP-7c3aed?style=flat-square)](#بازار-رادار-دقیقاً-چه-کارهایی-انجام-می‌دهد)
-[![Google Schema Sync](https://img.shields.io/badge/Google_Schema-Auto_Synced_Weekly-ea580c?style=flat-square)](#به‌روزرسانی-خودکار-اسکیماهای-گوگل)
+[![Google Schema Sync](https://img.shields.io/badge/Google_Schema-Auto_Synced_Weekly-ea580c?style=flat-square)](#شخصی‌سازی-دیتاست‌ها-و-به‌روزرسانی-خودکار-اسکیماهای-گوگل)
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
 [![Glama MCP](https://glama.ai/mcp/servers/AvidGroup-Rep/bazaar-radar/badges/score.svg)](https://glama.ai/mcp/servers/AvidGroup-Rep/bazaar-radar)
@@ -26,13 +26,13 @@
 
 ## چرا بازار رادار را ساختیم؟
 
-اگر یک مدل هوش مصنوعی معمولی را مستقیم به کاتالوگ فروشگاه‌ها یا جستجوی خرید وصل کنید، همان ساعت اول با چند مشکل واقعی و پرهزینه روبه‌رو می‌شوید:
+اگر یک مدل هوش مصنوعی معمولی را مستقیم به کاتالوگ فروشگاه‌ها یا جستجوی خرید وصل کنید، همان ساعت اول با چند خطای واقعی و پرهزینه روبه‌رو می‌شوید:
 
-- **یک صفرِ جابه‌جا کل قیمت‌ها را خراب می‌کند:** شارژر ۳۰۰ هزار تومانی به‌خاطر اشتباه ریال و تومان ۳ میلیون ثبت می‌شود، یا یک بسته ۵۰۰ گرمی بی‌سروصدا ۴۲۰ گرم شده ولی قیمتش ثابت مانده و چت‌بات هنوز آن را «خوش‌قیمت» معرفی می‌کند.
-- **رپورتاژهای کپی‌شده و نظرات ساختگی مدل را فریب می‌دهند:** بیست نظر ۵ ستاره که ظرف یک ساعت ثبت شده یا یک متن تبلیغاتی که عیناً در پانزده سایت تکرار شده، از نگاه مدل زبانی شبیه تجربه واقعی خریداران است.
+- **یک صفرِ جابه‌جا کل قیمت‌ها را خراب می‌کند:** شارژر ۳۰۰ هزار تومانی به‌خاطر اشتباه ریال و تومان ۳ میلیون ثبت می‌شود، یا بسته ۵۰۰ گرمی بی‌سروصدا ۴۲۰ گرم شده ولی قیمتش ثابت مانده و چت‌بات هنوز آن را «خوش‌قیمت» معرفی می‌کند.
+- **رپورتاژهای کپی‌شده و نظرات ساختگی مدل را فریب می‌دهند:** بیست نظر ۵ ستاره ظرف یک ساعت یا یک متن تبلیغاتی کپی‌شده در پانزده سایت، از نگاه مدل زبانی شبیه تجربه واقعی خریداران است.
 - **ادغام اشتباه واریانت‌ها و کالاهای فیک اعتماد کاربر را می‌شکند:** کرم ۳۰ میل با ۵۰ میل یا پک ۲ تایی با تکی مقایسه می‌شود، یا پاوربانک ۲۰ هزار میلی‌آمپر با وزن غیرممکن ۱۱۰ گرم بدون هیچ هشداری به کاربر پیشنهاد داده می‌شود.
 
-**بازار رادار تمام این کارها را به‌صورت کاملاً قطعی در پایتون <code dir="ltr">3.12+</code> انجام می‌دهد.** مسیرهای اصلی زیر **۵ میلی‌ثانیه** اجرا می‌شوند، هیچ کوکی مرورگری خوانده نمی‌شود، روی تک‌تک ریدایرکت‌ها گارد <code dir="ltr">SSRF</code> فعال است و حافظه یادگیرنده <code dir="ltr">SQLite</code> آن به‌طور پیش‌فرض زیر **۱۰۰ مگابایت** می‌ماند (یا با <code dir="ltr">StorageLimits.unlimited()</code> همراه با رشد داده‌ها بزرگ می‌شود).
+**بازار رادار تمام این کارها را به‌صورت کاملاً قطعی در پایتون <code dir="ltr">3.12+</code> انجام می‌دهد.** مسیرهای اصلی زیر **۵ میلی‌ثانیه** اجرا می‌شوند، هیچ کوکی مرورگری خوانده نمی‌شود، روی تک‌تک ریدایرکت‌ها گارد <code dir="ltr">SSRF</code> فعال است و حافظه یادگیرنده <code dir="ltr">SQLite</code> آن به‌طور پیش‌فرض زیر **۱۰۰ مگابایت** می‌ماند (یا با <code dir="ltr">StorageLimits.unlimited()</code> بدون سقف همراه با رشد داده‌ها بزرگ می‌شود).
 
 </div>
 
@@ -53,7 +53,7 @@
 
 > [!TIP]
 > **فروشگاه خود را در کمتر از یک دقیقه برای هر دو اکوسیستم <span dir="ltr">Google Gemini (UCP)</span> و <span dir="ltr">ChatGPT Shopping (ACP)</span> خوانا کنید:**
-> 1. **پلاگین ۱-کلیکه ووکامرس (<code dir="ltr">9.8 KB</code>):** فایل <code dir="ltr">bazaar-radar-woocommerce.zip</code> را از [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases) دانلود و در پیشخوان وردپرس نصب کنید. فروشگاه شما فوراً مسیر <code dir="ltr">/.well-known/ucp</code>، سرور <code dir="ltr">MCP</code> فقط‌خواندنی، **فید آماده <span dir="ltr">OpenAI ACP</span> (<code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code>) با کش ۵ دقیقه‌ای <code dir="ltr">Transient</code> و <code dir="ltr">ETag/304</code>**، اسکیمای <code dir="ltr">ProductGroup</code> گوگل و معاینه‌فنی سلامت ادمین را فعال می‌کند. **هیچ کوئری اضافه‌ای روی صفحات مشتری اجرا نمی‌شود و درخواست‌های تکراری ایجنت‌ها صفر فشار روی دیتابیس می‌آورند.**
+> 1. **پلاگین ۱-کلیکه ووکامرس (<code dir="ltr">9.8 KB</code>):** فایل <code dir="ltr">bazaar-radar-woocommerce.zip</code> را از [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases) دانلود و در پیشخوان وردپرس نصب کنید. فروشگاه شما فوراً مسیر <code dir="ltr">/.well-known/ucp</code>، سرور <code dir="ltr">MCP</code> فقط‌خواندنی، **فید آماده <span dir="ltr">OpenAI ACP</span> (<code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code>) با کش ۵ دقیقه‌ای <code dir="ltr">Transient</code> و <code dir="ltr">ETag/304</code>**، اسکیمای <code dir="ltr">ProductGroup</code> گوگل، وب‌هوک لحظه‌ای <code dir="ltr">HMAC-SHA256</code> و معاینه‌فنی سلامت ادمین را فعال می‌کند. **هیچ کوئری اضافه‌ای روی صفحات مشتری اجرا نمی‌شود و درخواست‌های تکراری ایجنت‌ها صفر فشار روی دیتابیس می‌آورند.**
 > 2. **معاینه‌فنی دوگانه فید (<code dir="ltr">UCP + ACP</code>):** خطای ۱۰ و ۱۰۰ برابری ارز، عنوان‌های بالای ۱۵۰ کاراکتر، برندهای نامعتبر (<code dir="ltr">N/A</code>)، بارکدهای غلط و اختلاف قیمت فید با صفحه خرید را قبل از انتشار شکار کنید.
 
 <div dir="ltr">
@@ -74,10 +74,47 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 - **<mark>تطبیق‌دهنده کالا با وتوی سخت مشخصات</mark> (<code dir="ltr">Spec-Veto ER</code> · زیر ۰.۲ میلی‌ثانیه):** محصولات یکسان در سایت‌های مختلف را با <code dir="ltr">GTIN/MPN</code> ادغام می‌کند و با وتوی سخت مانع ادغام اشتباه واریانت‌ها (<code dir="ltr">30ml ≠ 50ml</code>، کد رنگ آرایشی، پک ۲ تایی ≠ ۴ تایی، <code dir="ltr">128GB ≠ 256GB</code>) می‌شود — بدون اینکه شبکه <code dir="ltr">5G</code> گوشی را با ۵ گرم اشتباه بگیرد! فقط ۲ تا ۵ درصد موارد واقعاً مبهم برای بررسی به LLM ارجاع می‌شوند.
 - **<mark>اعتبارسنجی <code dir="ltr">GS1 / GTIN</code> + پل <span dir="ltr">Open Beauty & Food Facts</span></mark>:** چک‌دیجیت بارکدهای <code dir="ltr">GTIN-8/12/13/14</code> را زیر ۰.۰۱ میلی‌ثانیه راستی‌آزمایی می‌کند، لینک‌های <code dir="ltr">GS1 Digital Link</code> را می‌خواند و در صورت نیاز ترکیبات و آلرژن‌های آرایشی/غذایی را با کش محلی از دیتاست‌های آزاد جهانی می‌گیرد.
 - **<mark>نرمال‌ساز قیمت واحد و شکارچی کم‌فروشی (<code dir="ltr">Shrinkflation</code>)</mark>:** حجم و وزن فارسی/انگلیسی (<code dir="ltr">3 x 50ml</code>، <code dir="ltr">1.2 کیلوگرم</code>، <code dir="ltr">بسته ۴ عددی</code>) را به قیمت واحد استاندارد (هر ۱۰۰ گرم / ۱۰۰ میل / عدد / متر) تبدیل می‌کند و کوچک‌شدن پنهان بسته‌بندی را لو می‌دهد.
-- **<mark>رادار کالای فیک، ریپک و تناقض فیزیکی</mark>:** تضاد عنوان «اصلی» با توضیحات «های‌کپی / گرید A / بدون جعبه»، کف قیمت غیرعادی برندها و مشخصات غیرممکن فیزیکی (مثل پاوربانک ۲۰ هزار با وزن ۱۱۰ گرم) را در `< 0.2 ms` مشخص می‌کند.
+- **<mark>رادار کالای فیک، ریپک و تناقض فیزیکی</mark>:** تضاد عنوان «اصلی» با توضیحات «های‌کپی / گرید A / بدون جعبه»، کف قیمت غیرعادی برندها و مشخصات غیرممکن فیزیکی (مثل پاوربانک ۲۰ هزار با وزن ۱۱۰ گرم) را در <code dir="ltr">< 0.2 ms</code> مشخص می‌کند.
 - **<mark>قواعد سازگاری الکترونیک و پوستی (<code dir="ltr">bazaar_check_compatibility</code>)</mark>:** در زیر ۰.۰۵ میلی‌ثانیه تداخل‌های تخصصی مثل نیاز شارژر بالای ۶۰ وات به کابل <code dir="ltr">E-Marker</code>، نیاز سامسونگ ۴۵ وات به <code dir="ltr">PPS</code>، نبود آداپتور در جعبه گوشی و تداخل رتینول با اسیدهای <code dir="ltr">AHA/BHA</code> را هشدار می‌دهد.
-- **<mark>ضد رپورتاژ، حذف نظرات بی‌محتوا و تشخیص تخفیف صوری</mark>:** رپورتاژهای تکراری را با <code dir="ltr">SimHash + MinHashLSH</code> جمع می‌کند، حلقه‌های نظر جعلی را با <code dir="ltr">NetworkX</code> می‌گیرد، نظرات بی‌اطلاعات را پیش از ارسال به LLM حذف می‌کند، قیمت‌سازی ۶۰ تا ۹۰ روزه پیش از حراج را لو می‌دهد و **قیمت تمام‌شده واقعی (`Total Landed Cost`)** را حساب می‌کند.
+- **<mark>پژوهش ۳۰ روزه ضد رپورتاژ + <code dir="ltr">Alert Lane</code> + <span dir="ltr">YouTube</span></mark>:** فیدهای RSS عمومی، صفحات وب و زیرنویس ویدیوهای یوتیوب را می‌خواند، رپورتاژهای تکراری را با <code dir="ltr">SimHash + MinHashLSH</code> جمع می‌کند، حلقه‌های نظر فیک را با <code dir="ltr">NetworkX</code> می‌گیرد، نظرات بی‌محتوا را پیش از LLM حذف می‌کند و هشدارهای فوری (فراخوان کالا، اختلال درگاه، تعرفه) را در <code dir="ltr">Alert Lane</code> جدا نگه می‌دارد.
+- **<mark>تحلیل پشیمانی، تخفیف صوری و <code dir="ltr">Shadow Guard</code> پس از خرید</mark>:** قیمت‌سازی ۶۰ تا ۹۰ روزه پیش از حراج را لو می‌دهد (<code dir="ltr">detect_fake_discount</code>)، **قیمت تمام‌شده واقعی (`Total Landed Cost`)** را محاسبه می‌کند و پس از خرید، در بازه لغو/مرجوعی افت قیمت ناگهانی را رصد می‌کند (<code dir="ltr">ShadowGuard</code>).
+- **<mark>رتبه‌بندی بدون سوگیری (`Zero-Bias`) و گارد کاهش هزینه خزش</mark>:** پرچم تبلیغاتی یا وابستگی فروشنده دقیقاً <code dir="ltr">0.0</code> اثر روی رتبه دارد (تست‌شده با ۵۰ سناریو). ابزارهای <code dir="ltr">DomainLayoutDriftGuard</code>، <code dir="ltr">AIMD Recrawl</code> و <code dir="ltr">build_canonical_cache_key</code> هزینه خزش تکراری و تماس‌های LLM را ۶۰ تا ۸۰ درصد کم می‌کنند.
 - **<mark>رسید امضاشده <code dir="ltr">Ed25519</code> و پیش‌نویس حکم خرید <span dir="ltr">Google AP2</span></mark>:** برای هر پیشنهاد، رسید <code dir="ltr">SignedDecisionReceipt</code> (`W3C PROV-O`) و در صورت نیاز <code dir="ltr">PurchaseMandateDraft</code> (`AP2-Mandate-Draft-v1`) با سقف قیمت، هش SKU و تاریخ انقضا صادر و رمزنگاری می‌کند.
+
+---
+
+## معماری سیستم
+
+</div>
+
+<div dir="ltr">
+
+```mermaid
+flowchart LR
+  IN["Queries · Feeds · Barcodes · URLs"] --> NORM["1. Normalizer & Identity\nBiDi · Synonyms · Decimal Money · GS1/GTIN · Spec-Veto ER"]
+  NORM --> EV["2. Evidence & Safety\nFail-Closed SSRF · Anti-Slop · Review Rings · Authenticity · Compatibility"]
+  EV --> REC["3. Verifier & Dual Linter\nGoogle UCP + OpenAI ACP · PROV-O + Ed25519 · AP2 Mandate Draft"]
+  REC --> MEM["4. Compact / Unlimited Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
+  REC --> REG["5. Regret & Value Math\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price & Shadow Guard"]
+  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 8 MCP Tools · WooCommerce"]
+  REG --> IFACE
+```
+
+</div>
+
+<div dir="rtl">
+
+### جدول مقایسه
+
+| قابلیت | بازار رادار (`Apache-2.0`) | اسکرپرهای کوکی‌خوان | لایه‌های خام روی LLM |
+| ---: | :---: | :---: | :---: |
+| **امنیت (`MIOU-Safe-v1`، صفر کوکی مرورگر)** | **بله (تست CI)** | می‌خوانند | نامشخص |
+| **لینتر دوگانه `Google UCP + OpenAI ACP 2026`** | **بله (CLI + MCP + Woo)** | خیر | خیر |
+| **خطای ۱۰/۱۰۰ برابری ارز و کم‌فروشی (`Shrinkflation`)** | **بله (`< 0.1 ms`)** | خیر | مستعد توهم |
+| **تطبیق `Spec-Veto ER` + `GS1/GTIN` + رادار فیک** | **بله (`< 0.2 ms`)** | خیر | هزینه توکن بالا |
+| **ضد رپورتاژ و حلقه‌های نظر فیک** | **`2.75 ms / 20 docs`** | خیر | هزینه توکن بالا |
+| **رسید `Ed25519` و حکم `Google AP2`** | **`0.19 ms`** | خیر | خیر |
+| **رتبه‌بندی بی‌طرف (`Zero-Bias`)** | **بله (گیت ۵۰ سناریو)** | خیر | آسیب‌پذیر به پرامپت |
 
 ---
 
@@ -93,7 +130,7 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 # اجرای فوری بدون نصب دائمی با uvx
 uvx bazaar-radar normalize "شارژر ۶۵ وات زیر ۲.۵ میلیون تومان" --lang fa
 
-# یا نصب به‌عنوان کتابخانه پایتون و CLI
+# یا نصب به‌عنوان کتابخانه پایتون (حالت درون‌فرآیندی تک‌سروره) و CLI
 pip install bazaar-radar
 
 # یا نصب به‌عنوان Agent Skill (Antigravity, Claude Code, Codex, Cursor, Gemini CLI)
@@ -160,9 +197,38 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 
 ---
 
+## نمونه خروجی واقعی
+
+</div>
+
+<div dir="ltr">
+
+```bash
+uvx bazaar-radar normalize "شارژر فست شارژ تایپ سی زیر ۲.۵ میلیون تومان" --lang fa
+```
+```json
+{
+  "original_query": "شارژر فست شارژ تایپ سی زیر ۲.۵ میلیون تومان",
+  "locale": "fa",
+  "canonical_terms": ["fast_charging", "usb_c", "charger"],
+  "extracted_money": {
+    "amount_minor": 2500000,
+    "currency": "IRT",
+    "was_converted_from_rial": false,
+    "confidence": 0.98
+  }
+}
+```
+
+</div>
+
+<div dir="rtl">
+
+---
+
 ## بنچمارک سرعت و حافظه
 
-اندازه‌گیری‌شده روی پایتون <code dir="ltr">3.12+</code> (فایل <code dir="ltr">scripts/preflight.py --bench-only</code> و <code dir="ltr">test_storage_ceiling.py</code>):
+اندازه‌گیری‌شده روی پایتون <code dir="ltr">3.12+</code> (<code dir="ltr">scripts/preflight.py --bench-only</code> و <code dir="ltr">test_storage_ceiling.py</code>):
 
 | مسیر / شاخص | زمان اندازه‌گیری‌شده | سقف مجاز | نتیجه |
 | ---: | :---: | :---: | :---: |
@@ -174,14 +240,25 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 | تست فشار هم‌زمان ۶۰ درخواست API/MCP | <code dir="ltr">p50 3.33 ms · 0.47 MiB</code> | صفر خطا | **PASS** |
 | حافظه یادگیرنده برای ۱۰ میلیون رویداد سالانه | <code dir="ltr">< 50 MB</code> | <code dir="ltr">< 100 MB</code> | **PASS** |
 
+</div>
+
+> [!NOTE]
+> **حالت تک‌سروره درون‌فرآیندی (بدون نیاز به سرویس اضافه):** اگر پروژه شما با <span dir="ltr">FastAPI</span>، <span dir="ltr">Django</span> یا <span dir="ltr">Taskiq</span> نوشته شده، کافیست <code dir="ltr">bazaar_radar</code> را مستقیم به‌عنوان کتابخانه پایتون <code dir="ltr">import</code> کنید (صفر تأخیر شبکه، زیر ۱۰ مگابایت RAM به ازای هر Worker). دستور <code dir="ltr">bazaar-radar serve</code> فقط زمانی لازم است که رابط وب <code dir="ltr">/linter</code> یا سرور MCP بیرونی بخواهید.
+
+<div dir="rtl">
+
 ---
 
-## شخصی‌سازی دیتاست‌ها و به‌روزرسانی خودکار اسکیماهای گوگل
+## شخصی‌سازی دیتاست‌ها، کانکتورها و به‌روزرسانی خودکار اسکیماهای گوگل
 
-- **تغییر دیتاست بدون کدنویسی:** هر فروشگاه یا تیم فنی می‌تواند فایل‌های متنی داخل <code dir="ltr">locales/fa/</code> (دسته‌بندی‌ها، مترادف‌ها، برندها، الگوهای رپورتاژ و قواعد سازگاری) را ویرایش کند یا دیتاست خصوصی خود را در زمان اجرا با <code dir="ltr">register_locale_overlay()</code> تزریق کند. راهنمای کامل: [آموزش کامل شخصی‌سازی و تکامل دیتاست‌ها](docs/i18n/fa/knowledge-datasets-guide.md).
-- **به‌روزرسانی خودکار اسکیماهای گوگل:** یک ورک‌فلوی هفتگی (<code dir="ltr">.github/workflows/google-schema-sync.yml</code>) تغییرات رسمی **Google Product Taxonomy** و **Schema.org** را پایش می‌کند و هنگام تغییر استانداردها، Issue آماده بررسی باز می‌کند تا معاینه‌فنی فید و پلاگین ووکامرس همیشه به‌روز بمانند.
+- **شخصی‌سازی دیتاست بدون کدنویسی:** فایل‌های <code dir="ltr">locales/fa/</code> (دسته‌بندی‌ها، مترادف‌ها، برندها، الگوهای رپورتاژ و قواعد سازگاری) را ویرایش کنید یا دیتاست خصوصی خود را در زمان اجرا با <code dir="ltr">register_locale_overlay()</code> تزریق کنید. راهنمای کامل: [آموزش شخصی‌سازی دیتاست‌ها](docs/i18n/fa/knowledge-datasets-guide.md).
+- **کانکتورهای رسمی و پلاگین‌های خصوصی (`Open-Core`):**
+  - <code dir="ltr">WooCommerceMcpCatalogAdapter</code>، <code dir="ltr">ShopifyUcpCatalogAdapter</code> و <code dir="ltr">OpenFactsClient</code> برای اتصال مستقیم بدون اسکرپ HTML.
+  - <code dir="ltr">ExternalMcpBridge</code> (غیرفعال به‌صورت پیش‌فرض) برای اتصال امن به سرورهای MCP بیرونی با Allowlist، گارد SSRF و ضدتسمیم متن.
+  - ثبت پلاگین‌های اختصاصی بدون تغییر هسته از طریق <code dir="ltr">[project.entry-points."bazaar_radar.plugins"]</code>.
+- **به‌روزرسانی خودکار اسکیماهای گوگل:** ورک‌فلوی هفتگی <code dir="ltr">.github/workflows/google-schema-sync.yml</code> تغییرات رسمی **Google Product Taxonomy** و **Schema.org** را پایش می‌کند و هنگام تغییر استانداردها Issue آماده بررسی می‌سازد.
 
-### مستندات بیشتر
+### راهنماهای تخصصی
 - **آموزش شخصی‌سازی دیتاست‌ها:** [فارسی](docs/i18n/fa/knowledge-datasets-guide.md) · [English](docs/i18n/en/knowledge-datasets-guide.md)
 - **معماری سیستم:** [فارسی](docs/i18n/fa/architecture.md) · [English](docs/i18n/en/architecture.md)
 - **راهنمای MCP و UCP:** [فارسی](docs/i18n/fa/mcp-guide.md) · [English](docs/i18n/en/mcp-guide.md)

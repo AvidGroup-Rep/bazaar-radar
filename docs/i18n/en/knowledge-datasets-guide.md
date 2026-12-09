@@ -1,6 +1,6 @@
 # Customizing & Evolving Bazaar Radar Datasets
 
-Bazaar Radar's accuracy comes from **7 plain-text, schema-validated dataset files** under `locales/<lang>/`—not hardcoded Python rules. Whether you run a niche WooCommerce store, manage a multi-vendor catalog, or build an AI shopping assistant for a new region, **you can edit and expand these datasets to directly improve normalization, feed linting, brand matching, and fake-review filtering**—with zero changes to Python code.
+Bazaar Radar's accuracy comes from **8 plain-text, schema-validated dataset files** under `locales/<lang>/`—not hardcoded Python rules. Whether you run a niche WooCommerce store, manage a multi-vendor catalog, or build an AI shopping assistant for a new region, **you can edit and expand these datasets to directly improve normalization, feed linting, brand matching, and fake-review filtering**—with zero changes to Python code.
 
 > [!TIP]
 > **Two ways to customize datasets:**
@@ -20,6 +20,7 @@ Bazaar Radar's accuracy comes from **7 plain-text, schema-validated dataset file
 | `messages.yaml` | Yes | Localized CLI, Web Linter UI, and error messages (`ltr` or `rtl`). |
 | `brand_aliases.json` | Optional | Maps multilingual brand names and common misspellings to one canonical slug (improves cross-site product merging in `CanonicalEntityMatcher`). |
 | `category_taxonomy.json` | Optional | Maps hundreds or thousands of leaf category slugs to base archetypes in `category_specs.yaml` in `O(1)` without repeating rules. |
+| `compatibility_rules.yaml` | Optional | Declarative electronics (`PD/PPS/E-Marker`, missing adapter) and skincare (`Retinol + AHA/BHA`, comedogenic/fragrance) conflict rules evaluated in `< 0.05 ms` by `check_compatibility()` and `bazaar_check_compatibility`. |
 
 ---
 
