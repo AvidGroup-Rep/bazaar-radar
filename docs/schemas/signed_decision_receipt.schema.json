@@ -15,28 +15,15 @@
           "title": "Claim Label I18N",
           "type": "object"
         },
-        "confidence": {
-          "maximum": 1.0,
-          "minimum": 0.0,
-          "title": "Confidence",
-          "type": "number"
-        },
-        "expires_at": {
-          "anyOf": [
-            {
-              "format": "date-time",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
+        "status": {
+          "enum": [
+            "verified_by_manufacturer",
+            "seller_claimed",
+            "geo_verified",
+            "conflicting",
+            "unknown"
           ],
-          "default": null,
-          "title": "Expires At"
-        },
-        "observed_at": {
-          "format": "date-time",
-          "title": "Observed At",
+          "title": "Status",
           "type": "string"
         },
         "source_uri": {
@@ -54,16 +41,29 @@
           "default": null,
           "title": "Source Uri"
         },
-        "status": {
-          "enum": [
-            "verified_by_manufacturer",
-            "seller_claimed",
-            "geo_verified",
-            "conflicting",
-            "unknown"
-          ],
-          "title": "Status",
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
           "type": "string"
+        },
+        "expires_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires At"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
         }
       },
       "required": [
@@ -84,12 +84,6 @@
           "title": "Amount Minor",
           "type": "integer"
         },
-        "confidence": {
-          "maximum": 1.0,
-          "minimum": 0.0,
-          "title": "Confidence",
-          "type": "number"
-        },
         "currency": {
           "enum": [
             "IRT",
@@ -109,6 +103,12 @@
           "default": false,
           "title": "Was Converted From Rial",
           "type": "boolean"
+        },
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
         }
       },
       "required": [
@@ -123,16 +123,47 @@
   },
   "description": "Cryptographically signed W3C PROV-O decision receipt.",
   "properties": {
-    "checked_at": {
-      "format": "date-time",
-      "title": "Checked At",
+    "receipt_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Receipt Version",
       "type": "string"
+    },
+    "receipt_id": {
+      "minLength": 1,
+      "title": "Receipt Id",
+      "type": "string"
+    },
+    "locale": {
+      "minLength": 2,
+      "title": "Locale",
+      "type": "string"
+    },
+    "seller_key": {
+      "minLength": 1,
+      "title": "Seller Key",
+      "type": "string"
+    },
+    "variant_id": {
+      "minLength": 1,
+      "title": "Variant Id",
+      "type": "string"
+    },
+    "price": {
+      "$ref": "#/$defs/NormalizedMoney"
     },
     "claims": {
       "items": {
         "$ref": "#/$defs/EvidenceClaim"
       },
       "title": "Claims",
+      "type": "array"
+    },
+    "why_not": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Why Not",
       "type": "array"
     },
     "commercial_disclosure": {
@@ -149,28 +180,9 @@
       "title": "Commercial Disclosure",
       "type": "object"
     },
-    "locale": {
-      "minLength": 2,
-      "title": "Locale",
-      "type": "string"
-    },
-    "price": {
-      "$ref": "#/$defs/NormalizedMoney"
-    },
-    "receipt_id": {
-      "minLength": 1,
-      "title": "Receipt Id",
-      "type": "string"
-    },
-    "receipt_version": {
-      "const": "1.0.0",
-      "default": "1.0.0",
-      "title": "Receipt Version",
-      "type": "string"
-    },
-    "seller_key": {
-      "minLength": 1,
-      "title": "Seller Key",
+    "checked_at": {
+      "format": "date-time",
+      "title": "Checked At",
       "type": "string"
     },
     "signature_alg": {
@@ -183,18 +195,6 @@
       "minLength": 1,
       "title": "Signature B64",
       "type": "string"
-    },
-    "variant_id": {
-      "minLength": 1,
-      "title": "Variant Id",
-      "type": "string"
-    },
-    "why_not": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Why Not",
-      "type": "array"
     }
   },
   "required": [

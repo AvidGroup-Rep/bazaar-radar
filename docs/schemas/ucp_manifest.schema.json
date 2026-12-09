@@ -7,17 +7,17 @@
           "title": "Endpoint",
           "type": "string"
         },
-        "security_profile": {
-          "const": "MIOU-Safe-v1",
-          "default": "MIOU-Safe-v1",
-          "title": "Security Profile",
-          "type": "string"
-        },
         "stateless_json": {
           "const": true,
           "default": true,
           "title": "Stateless Json",
           "type": "boolean"
+        },
+        "security_profile": {
+          "const": "MIOU-Safe-v1",
+          "default": "MIOU-Safe-v1",
+          "title": "Security Profile",
+          "type": "string"
         }
       },
       "required": [
@@ -29,10 +29,10 @@
     "UcpSecurityInvariants": {
       "description": "Declared MIOU-Safe and deterministic invariants.",
       "properties": {
-        "deterministic_financial_math": {
-          "const": true,
-          "default": true,
-          "title": "Deterministic Financial Math",
+        "reads_browser_cookies": {
+          "const": false,
+          "default": false,
+          "title": "Reads Browser Cookies",
           "type": "boolean"
         },
         "persists_uploaded_media": {
@@ -41,16 +41,16 @@
           "title": "Persists Uploaded Media",
           "type": "boolean"
         },
-        "reads_browser_cookies": {
-          "const": false,
-          "default": false,
-          "title": "Reads Browser Cookies",
-          "type": "boolean"
-        },
         "ssrf_fail_closed": {
           "const": true,
           "default": true,
           "title": "Ssrf Fail Closed",
+          "type": "boolean"
+        },
+        "deterministic_financial_math": {
+          "const": true,
+          "default": true,
+          "title": "Deterministic Financial Math",
           "type": "boolean"
         }
       },
@@ -60,29 +60,22 @@
   },
   "description": "Canonical schema for GET /.well-known/ucp.",
   "properties": {
-    "capabilities": {
-      "items": {
-        "type": "string"
-      },
-      "title": "Capabilities",
-      "type": "array"
-    },
-    "license": {
-      "const": "Apache-2.0",
-      "default": "Apache-2.0",
-      "title": "License",
+    "ucp_version": {
+      "const": "2026-01",
+      "default": "2026-01",
+      "title": "Ucp Version",
       "type": "string"
-    },
-    "mcp_streamable_http": {
-      "$ref": "#/$defs/McpStreamableHttpDescriptor"
-    },
-    "security_invariants": {
-      "$ref": "#/$defs/UcpSecurityInvariants"
     },
     "service": {
       "const": "bazaar-radar",
       "default": "bazaar-radar",
       "title": "Service",
+      "type": "string"
+    },
+    "license": {
+      "const": "Apache-2.0",
+      "default": "Apache-2.0",
+      "title": "License",
       "type": "string"
     },
     "supported_locales": {
@@ -92,11 +85,18 @@
       "title": "Supported Locales",
       "type": "array"
     },
-    "ucp_version": {
-      "const": "2026-01",
-      "default": "2026-01",
-      "title": "Ucp Version",
-      "type": "string"
+    "mcp_streamable_http": {
+      "$ref": "#/$defs/McpStreamableHttpDescriptor"
+    },
+    "capabilities": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "security_invariants": {
+      "$ref": "#/$defs/UcpSecurityInvariants"
     }
   },
   "required": [

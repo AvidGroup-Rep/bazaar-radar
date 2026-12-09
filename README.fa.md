@@ -1,10 +1,13 @@
 <div align="center" dir="ltr">
 
-[![Version](https://img.shields.io/badge/release-v0.3.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+![بنر بازار رادار](docs/assets/banner-fa.jpg)
+
+[![Version](https://img.shields.io/badge/release-v0.4.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#بازار-رادار-چه-مشکلی-را-حل-میکند)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
 [![Memory](https://img.shields.io/badge/storage-Compact_%7C_Unlimited-7c3aed?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
+[![Google Schema Sync](https://img.shields.io/badge/Google_Schema-Auto_Synced_Weekly-ea580c?style=flat-square)](#به‌روزرسانی-خودکار-اسکیماها-بر-اساس-مستندات-روز-گوگل)
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
 
@@ -331,6 +334,19 @@ uv run bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.
 
 > [!TIP]
 > **راهنمای گام‌به‌گام با مثال‌های آماده (ویرایش مستقیم فایل‌ها، تزریق دیتاست خصوصی با <code dir="ltr">register_locale_overlay()</code> و تکامل خودکار با <code dir="ltr">Quorum &gt;= 5</code> و <code dir="ltr">LogQuantileSketch</code>):** [راهنمای افزودن دسته‌بندی، مترادف و تکامل دیتاست‌ها](docs/i18n/fa/knowledge-datasets-guide.md) را ببینید.
+
+<div dir="rtl">
+
+---
+
+## به‌روزرسانی خودکار اسکیماها بر اساس مستندات روز گوگل
+
+</div>
+
+> [!IMPORTANT]
+> **همگام‌سازی خودکار هفتگی با آخرین استانداردهای <span dir="ltr">Google Merchant</span> و <span dir="ltr">Schema.org</span> — <mark>پایش خودکار تغییرات اسکیما</mark>**
+>
+> استانداردهای دادهٔ ساختاریافتهٔ گوگل دائماً به‌روز می‌شوند (از جمله فیلد جدید <code dir="ltr">Product.category</code> و <code dir="ltr">CategoryCode</code>، سخت‌گیری روی منقضی نبودن <code dir="ltr">Offer.priceValidUntil</code>، واریانت‌های <code dir="ltr">ProductGroup</code>، و سیاست‌های <code dir="ltr">MerchantReturnPolicy</code> و <code dir="ltr">OfferShippingDetails</code>). بازار رادار دارای یک ورک‌فلو خودکار هفتگی در [<code dir="ltr">.github/workflows/google-schema-sync.yml</code>](.github/workflows/google-schema-sync.yml) و اسکریپت [<code dir="ltr">scripts/sync_google_schemas.py</code>](scripts/sync_google_schemas.py) است که هر هفته **Google Product Taxonomy** و آخرین نسخهٔ رسمی **Schema.org** را با خط پایهٔ [<code dir="ltr">docs/schemas/google_schema_baseline.json</code>](docs/schemas/google_schema_baseline.json) مقایسه می‌کند و در صورت هرگونه تغییر، یک <span dir="ltr">Issue</span> دقیق با گزارش اختلاف فیلدها باز می‌کند تا فید لینتر (از جمله هشدار <code dir="ltr">EXPIRED_PRICE_VALID_UNTIL</code>) و افزونهٔ ۱-کلیکی ووکامرس همیشه با آخرین قوانین گوگل همگام بمانند.
 
 <div dir="rtl">
 

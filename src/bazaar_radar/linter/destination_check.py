@@ -1,9 +1,10 @@
-"""JIT live destination truth check parsing JSON-LD schema.org/Product & Offer."""
+"""JIT live destination truth check parsing Google 2026 JSON-LD Product/ProductGroup & Offer."""
 
 from __future__ import annotations
 
 import json
 import re
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,13 @@ _JSONLD_RE = re.compile(
 )
 
 
+def _node_types(node: dict[str, Any]) -> set[str]:
+    raw = node.get("@type", "")
+    if isinstance(raw, list):
+        return {str(t).strip().lower() for t in raw}
+    return {str(raw).strip().lower()}
+
+
 def _walk_offers(node: Any) -> list[dict[str, Any]]:
     offers: list[dict[str, Any]] = []
     if isinstance(node, list):
@@ -27,23 +35,42 @@ def _walk_offers(node: Any) -> list[dict[str, Any]]:
     if not isinstance(node, dict):
         return offers
 
-    node_type = str(node.get("@type", "")).lower()
-    if node_type == "offer":
+    types = _node_types(node)
+    if "offer" in types or "aggregateoffer" in types:
         offers.append(node)
-    elif node_type == "product" and "offers" in node:
+    if ("product" in types or "productgroup" in types) and "offers" in node:
         raw_offers = node["offers"]
         if isinstance(raw_offers, dict):
             offers.append(raw_offers)
         elif isinstance(raw_offers, list):
             offers.extend(o for o in raw_offers if isinstance(o, dict))
-
+    if "productgroup" in types and "hasVariant" in node:
+        offers.extend(_walk_offers(node["hasVariant"]))
     if "@graph" in node:
         offers.extend(_walk_offers(node["@graph"]))
     return offers
 
 
+def _walk_products(node: Any) -> list[dict[str, Any]]:
+    products: list[dict[str, Any]] = []
+    if isinstance(node, list):
+        for item in node:
+            products.extend(_walk_products(item))
+        return products
+    if not isinstance(node, dict):
+        return products
+    types = _node_types(node)
+    if "product" in types or "productgroup" in types:
+        products.append(node)
+    if "hasVariant" in node:
+        products.extend(_walk_products(node["hasVariant"]))
+    if "@graph" in node:
+        products.extend(_walk_products(node["@graph"]))
+    return products
+
+
 def extract_jsonld_offers(html: str) -> list[dict[str, Any]]:
-    """Extract schema.org Offer dicts from JSON-LD script blocks in an HTML page."""
+    """Extract schema.org Offer dicts from JSON-LD (Product, ProductGroup, @graph)."""
     offers: list[dict[str, Any]] = []
     for match in _JSONLD_RE.finditer(html):
         raw = match.group(1).strip()
@@ -57,6 +84,51 @@ def extract_jsonld_offers(html: str) -> list[dict[str, Any]]:
     return offers
 
 
+def extract_jsonld_products(html: str) -> list[dict[str, Any]]:
+    """Extract schema.org Product/ProductGroup dicts from JSON-LD script blocks."""
+    products: list[dict[str, Any]] = []
+    for match in _JSONLD_RE.finditer(html):
+        raw = match.group(1).strip()
+        if not raw:
+            continue
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        products.extend(_walk_products(parsed))
+    return products
+
+
+def extract_product_categories(product: dict[str, Any]) -> list[str]:
+    """Extract Google July 2026 `Product.category` labels and `CategoryCode` values."""
+    raw = product.get("category")
+    if raw is None:
+        return []
+    entries = raw if isinstance(raw, list) else [raw]
+    out: list[str] = []
+    for entry in entries:
+        if isinstance(entry, str) and entry.strip():
+            out.append(entry.strip())
+        elif isinstance(entry, dict):
+            code_val = str(entry.get("codeValue") or entry.get("name") or "").strip()
+            if code_val:
+                out.append(code_val)
+    return out
+
+
+def _parse_iso_date(raw: Any) -> date | None:
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    text = raw.strip().replace("Z", "+00:00")
+    try:
+        return datetime.fromisoformat(text).date()
+    except ValueError:
+        try:
+            return date.fromisoformat(text[:10])
+        except ValueError:
+            return None
+
+
 async def check_destination_truth(
     item: FeedItemInput,
     *,
@@ -64,13 +136,15 @@ async def check_destination_truth(
     locale: str = "en",
     price_tolerance_ratio: float = 0.01,
     locales_dir: Path | None = None,
+    now: datetime | None = None,
 ) -> list[LintIssue]:
-    """Fetch live item URL via SafeFetcher and compare JSON-LD Offer price & stock against feed."""
+    """Fetch live item URL via SafeFetcher and check price, stock & Google 2026 JSON-LD rules."""
     if not item.url:
         return []
 
     pack = load_locale(locale, locales_dir)
     msgs = pack.messages
+    check_today = (now or datetime.now(UTC)).date()
     doc = await fetcher.fetch(item.url)
     offers = extract_jsonld_offers(doc.raw_html)
     if not offers:
@@ -121,6 +195,22 @@ async def check_destination_truth(
                 severity="error",
                 message=msgs["issue_out_of_stock_mismatch"],
                 field="in_stock",
+            )
+        )
+
+    # Google 2026 strict Offer.priceValidUntil expiry guard (past dates risk listing drop)
+    valid_until = _parse_iso_date(live_offer.get("priceValidUntil"))
+    if valid_until is not None and valid_until < check_today:
+        issues.append(
+            LintIssue(
+                item_id=item.item_id,
+                code="EXPIRED_PRICE_VALID_UNTIL",
+                severity="warning",
+                message=(
+                    f"JSON-LD Offer.priceValidUntil ({valid_until.isoformat()}) is in the past; "
+                    "Google Merchant listings may drop expired sale offers."
+                ),
+                field="priceValidUntil",
             )
         )
 

@@ -4,7 +4,7 @@
 
 **Moteur e-commerce déterministe, filtre anti-faux avis et publireportages, validateur de flux marchand, mémoire compacte évolutive (`<= 100 Mo` par défaut) et serveur `UCP-over-MCP`.**
 
-[![Version](https://img.shields.io/badge/release-v0.3.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+[![Version](https://img.shields.io/badge/release-v0.4.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](../../../LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#quel-problème-résout-bazaar-radar)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#performances-et-mémoire)

@@ -1,14 +1,17 @@
 <div align="center">
 
+![Bazaar Radar Banner](docs/assets/banner-en.jpg)
+
 # Bazaar Radar
 
-**Deterministic commerce intelligence, anti-slop review filtering, merchant feed linter, bounded learning memory (`<= 100 MB`), and `UCP-over-MCP` server.**
+**Deterministic commerce intelligence, anti-slop review filtering, merchant feed linter, scalable compact learning memory, and `UCP-over-MCP` server.**
 
-[![Version](https://img.shields.io/badge/release-v0.3.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+[![Version](https://img.shields.io/badge/release-v0.4.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#why-bazaar-radar-exists)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#benchmarks)
 [![Memory](https://img.shields.io/badge/storage-Compact_%7C_Unlimited-7c3aed?style=flat-square)](#benchmarks)
+[![Google Schema Sync](https://img.shields.io/badge/Google_Schema-Auto_Synced_Weekly-ea580c?style=flat-square)](#automated-google--schemaorg-commerce-spec-sync)
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
 
@@ -261,6 +264,15 @@ Every store owner, catalog team, or developer can directly improve Bazaar Radar'
 
 > [!TIP]
 > **Full step-by-step guide with copy-paste examples (manual edits, private `register_locale_overlay()` hooks, and automatic `Quorum >= 5` + `LogQuantileSketch` self-evolution):** see [Customizing & Evolving Datasets](docs/i18n/en/knowledge-datasets-guide.md).
+
+---
+
+## Automated Google & Schema.org Commerce Spec Sync
+
+> [!IMPORTANT]
+> **Always Aligned With Latest Google Merchant & Structured Data Specs — <mark>Automated Weekly Drift Monitor</mark>**
+>
+> E-commerce structured data rules evolve constantly (`Product.category` / `CategoryCode`, strict `Offer.priceValidUntil` expiry enforcement, `ProductGroup` variants, `MerchantReturnPolicy`, `OfferShippingDetails`). Bazaar Radar ships with a weekly GitHub Actions workflow ([`.github/workflows/google-schema-sync.yml`](.github/workflows/google-schema-sync.yml)) powered by [`scripts/sync_google_schemas.py`](scripts/sync_google_schemas.py) that checks the official **Google Product Taxonomy** and **Schema.org** commerce definitions against [`docs/schemas/google_schema_baseline.json`](docs/schemas/google_schema_baseline.json) and opens a **Human-in-the-Loop Issue** with an exact property diff whenever upstream specs change—keeping the Feed Linter (`EXPIRED_PRICE_VALID_UNTIL`, `ProductGroup`, `CategoryCode`) and the 1-click WooCommerce JSON-LD plugin permanently up to date without blind breaking commits.
 
 ---
 

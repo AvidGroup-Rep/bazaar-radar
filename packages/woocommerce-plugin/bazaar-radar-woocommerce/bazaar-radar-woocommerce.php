@@ -3,7 +3,7 @@
  * Plugin Name: Bazaar Radar — Agentic Commerce & AI-Readiness for WooCommerce
  * Plugin URI:  https://github.com/AvidGroup-Rep/bazaar-radar
  * Description: Exposes read-only UCP-over-MCP endpoints (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp) with ETag/304, built-in 10x currency & spec health linter, JSON-LD ProductGroup, and opt-in HMAC price-change webhooks.
- * Version:     0.3.1
+ * Version:     0.4.0
  * Author:      Bazaar Radar Contributors
  * License:     Apache-2.0
  * License URI: https://www.apache.org/licenses/LICENSE-2.0
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Bazaar_Radar_WooCommerce_Bridge {
-	const VERSION       = '0.3.1';
+	const VERSION       = '0.4.0';
 	const OPTION_KEY    = 'bazaar_radar_woo_settings';
 	const REST_NS       = 'bazaar-radar/v1';
 
@@ -421,7 +421,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		);
 	}
 
-	/** Lightweight schema.org ProductGroup + Offer JSON-LD for variable products. */
+	/** Google 2026 compliant schema.org ProductGroup + Offer JSON-LD (category, CategoryCode, dynamic priceValidUntil). */
 	public static function render_product_group_jsonld() {
 		$opts = self::get_settings();
 		if ( empty( $opts['enable_jsonld'] ) || ! function_exists( 'is_product' ) || ! is_product() ) {
@@ -431,35 +431,72 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		if ( ! $product || ! $product->is_type( 'variable' ) ) {
 			return;
 		}
+		$cat_terms  = wp_get_post_terms( $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
+		$categories = ( is_array( $cat_terms ) && ! is_wp_error( $cat_terms ) ) ? array_values( array_filter( array_map( 'wp_strip_all_tags', $cat_terms ) ) ) : array();
+		$gpc_code   = sanitize_text_field( (string) get_post_meta( $product->get_id(), '_google_product_category', true ) );
+		if ( '' !== $gpc_code ) {
+			$categories[] = array(
+				'@type'     => 'CategoryCode',
+				'inCodeSet' => 'https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt',
+				'codeValue' => $gpc_code,
+			);
+		}
+		$default_valid_until = gmdate( 'Y-m-d', time() + ( 30 * DAY_IN_SECONDS ) );
+		$varies_by           = array();
+		foreach ( array_keys( $product->get_variation_attributes() ) as $attr_key ) {
+			$clean_attr = strtolower( str_replace( 'pa_', '', (string) $attr_key ) );
+			if ( false !== strpos( $clean_attr, 'color' ) || false !== strpos( $clean_attr, 'rang' ) ) {
+				$varies_by[] = 'https://schema.org/color';
+			} elseif ( false !== strpos( $clean_attr, 'size' ) ) {
+				$varies_by[] = 'https://schema.org/size';
+			}
+		}
 		$variants = array();
 		foreach ( array_slice( $product->get_children(), 0, 20 ) as $vid ) {
 			$v = wc_get_product( $vid );
 			if ( ! $v ) {
 				continue;
 			}
-			$variants[] = array(
+			$sale_end    = $v->get_date_on_sale_to();
+			$valid_until = ( $sale_end && $sale_end->getTimestamp() > time() )
+				? gmdate( 'Y-m-d', $sale_end->getTimestamp() )
+				: $default_valid_until;
+			$variant_node = array(
 				'@type'  => 'Product',
 				'name'   => wp_strip_all_tags( $v->get_name() ),
 				'sku'    => (string) ( $v->get_sku() ?: $v->get_id() ),
 				'offers' => array(
-					'@type'         => 'Offer',
-					'price'         => (string) self::normalize_price_minor( $v->get_price() ),
-					'priceCurrency' => self::normalized_store_currency(),
-					'availability'  => $v->is_in_stock() ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-					'url'           => get_permalink( $v->get_id() ),
+					'@type'           => 'Offer',
+					'price'           => (string) self::normalize_price_minor( $v->get_price() ),
+					'priceCurrency'   => self::normalized_store_currency(),
+					'priceValidUntil' => $valid_until,
+					'itemCondition'   => 'https://schema.org/NewCondition',
+					'availability'    => $v->is_in_stock() ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+					'url'             => get_permalink( $v->get_id() ),
 				),
 			);
+			if ( ! empty( $categories ) ) {
+				$variant_node['category'] = 1 === count( $categories ) ? $categories[0] : $categories;
+			}
+			$variants[] = $variant_node;
 		}
 		if ( empty( $variants ) ) {
 			return;
 		}
 		$graph = array(
-			'@context'   => 'https://schema.org',
-			'@type'      => 'ProductGroup',
-			'name'       => wp_strip_all_tags( $product->get_name() ),
-			'url'        => get_permalink( $product->get_id() ),
-			'hasVariant' => $variants,
+			'@context'       => 'https://schema.org',
+			'@type'          => 'ProductGroup',
+			'productGroupID' => (string) ( $product->get_sku() ?: $product->get_id() ),
+			'name'           => wp_strip_all_tags( $product->get_name() ),
+			'url'            => get_permalink( $product->get_id() ),
+			'hasVariant'     => $variants,
 		);
+		if ( ! empty( $varies_by ) ) {
+			$graph['variesBy'] = array_values( array_unique( $varies_by ) );
+		}
+		if ( ! empty( $categories ) ) {
+			$graph['category'] = 1 === count( $categories ) ? $categories[0] : $categories;
+		}
 		echo "\n<script type=\"application/ld+json\">" . wp_json_encode( $graph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
 	}
 

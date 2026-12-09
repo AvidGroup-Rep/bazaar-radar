@@ -3,8 +3,25 @@
     "LintIssue": {
       "description": "Single actionable merchant feed lint finding.",
       "properties": {
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
         "code": {
           "title": "Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "info"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
           "type": "string"
         },
         "field": {
@@ -18,23 +35,6 @@
           ],
           "default": null,
           "title": "Field"
-        },
-        "item_id": {
-          "title": "Item Id",
-          "type": "string"
-        },
-        "message": {
-          "title": "Message",
-          "type": "string"
-        },
-        "severity": {
-          "enum": [
-            "error",
-            "warning",
-            "info"
-          ],
-          "title": "Severity",
-          "type": "string"
         }
       },
       "required": [
@@ -49,9 +49,25 @@
   },
   "description": "Aggregated merchant feed lint report.",
   "properties": {
+    "locale": {
+      "title": "Locale",
+      "type": "string"
+    },
+    "total_items": {
+      "title": "Total Items",
+      "type": "integer"
+    },
     "error_count": {
       "title": "Error Count",
       "type": "integer"
+    },
+    "warning_count": {
+      "title": "Warning Count",
+      "type": "integer"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
     },
     "issues": {
       "items": {
@@ -59,22 +75,6 @@
       },
       "title": "Issues",
       "type": "array"
-    },
-    "locale": {
-      "title": "Locale",
-      "type": "string"
-    },
-    "passed": {
-      "title": "Passed",
-      "type": "boolean"
-    },
-    "total_items": {
-      "title": "Total Items",
-      "type": "integer"
-    },
-    "warning_count": {
-      "title": "Warning Count",
-      "type": "integer"
     }
   },
   "required": [
