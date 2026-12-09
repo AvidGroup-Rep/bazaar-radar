@@ -5,6 +5,7 @@ messages:
   cli_lint_passed: "Feed passed all checks with zero errors."
   cli_lint_failed: "Feed lint found issues requiring merchant attention."
   issue_currency_scale_10x: "Price is ~10x off category median (likely currency scale mismatch)."
+  issue_currency_scale_100x: "Price is ~100x off category median (likely major/minor currency unit mismatch, e.g. dollars vs cents)."
   issue_missing_required_spec: "Missing required category specification: {spec_key}."
   issue_vague_claim: "Vague marketing claim '{phrase}' requires explicit spec '{spec_key}'."
   issue_stale_price: "Offer price observation is older than {max_hours}h freshness TTL."

@@ -92,7 +92,7 @@ flowchart LR
 | **Security (`MIOU-Safe-v1`, zero browser cookies)** | $\color{#16a34a}{\textsf{Yes (CI-enforced)}}$ | $\color{#dc2626}{\textsf{Reads local cookies}}$ | $\color{#64748b}{\textsf{N/A}}$ |
 | **Fail-closed SSRF guard across every redirect** | $\color{#16a34a}{\textsf{Yes}}$ | $\color{#d97706}{\textsf{Rarely}}$ | $\color{#dc2626}{\textsf{No}}$ |
 | **Exact `IRT`/`IRR`/`USD`/`EUR` math (`Decimal`)** | $\color{#16a34a}{\textsf{Yes (Hypothesis-tested)}}$ | $\color{#d97706}{\textsf{Brittle regex}}$ | $\color{#dc2626}{\textsf{Hallucination-prone}}$ |
-| **10x currency-scale outlier detection** | $\color{#16a34a}{\textsf{Yes (category median)}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{Unreliable}}$ |
+| **10x / 100x currency-scale outlier detection** | $\color{#16a34a}{\textsf{Yes (Rial/Toman & USD/cents)}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{Unreliable}}$ |
 | **Anti-slop `SimHash` + `MinHashLSH` + review rings** | $\color{#16a34a}{\textsf{2.75 ms / 20 docs}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#d97706}{\textsf{High token cost}}$ |
 | **Signed `W3C PROV-O` `Ed25519` receipts** | $\color{#16a34a}{\textsf{0.19 ms sign+verify}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{No}}$ |
 | **Self-improving memory capped under `100 MB`** | $\color{#16a34a}{\textsf{Yes (48h TTL + Quorum)}}$ | $\color{#dc2626}{\textsf{Unbounded}}$ | $\color{#64748b}{\textsf{Stateless}}$ |

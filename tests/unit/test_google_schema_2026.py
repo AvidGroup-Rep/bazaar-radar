@@ -117,3 +117,49 @@ def test_google_schema_baseline_diff_helper() -> None:
     assert len(diffs) == 2
     assert any("5600" in d for d in diffs)
     assert any("category" in d for d in diffs)
+
+
+def test_currency_scale_100x_dollars_vs_cents_in_feed_and_single_offer() -> None:
+    from bazaar_radar.linter.rules import lint_feed, lint_single_offer
+
+    # Batch feed: 5 normal $49.99 items (4999 cents) + 1 item accidentally entered in dollars (50)
+    # + 1 item accidentally multiplied by 100 (499900)
+    items = [
+        FeedItemInput(
+            item_id=f"ok-{i}",
+            title="Anker 65W USB-C Charger",
+            category="charger",
+            price=4999,
+            attributes={"wattage_w": 65, "port_type": "usb_c"},
+        )
+        for i in range(5)
+    ]
+    items.append(
+        FeedItemInput(
+            item_id="err-dollars-as-cents",
+            title="Anker 65W USB-C Charger",
+            category="charger",
+            price=50,
+            attributes={"wattage_w": 65, "port_type": "usb_c"},
+        )
+    )
+    items.append(
+        FeedItemInput(
+            item_id="err-100x-high",
+            title="Anker 65W USB-C Charger",
+            category="charger",
+            price=499_900,
+            attributes={"wattage_w": 65, "port_type": "usb_c"},
+        )
+    )
+
+    report = lint_feed(items, locale="en")
+    flagged = {i.item_id: i.code for i in report.issues}
+    assert flagged["err-dollars-as-cents"] == "CURRENCY_SCALE_MISMATCH_100X"
+    assert flagged["err-100x-high"] == "CURRENCY_SCALE_MISMATCH_100X"
+
+    # Single-offer streaming gate
+    v_low = lint_single_offer(items[-2], category_median_price=4999, locale="en")
+    v_high = lint_single_offer(items[-1], category_median_price=4999, locale="en")
+    assert v_low.quarantine and v_low.quarantine_reason == "CURRENCY_SCALE_MISMATCH_100X"
+    assert v_high.quarantine and v_high.quarantine_reason == "CURRENCY_SCALE_MISMATCH_100X"

@@ -539,7 +539,12 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			if ( $med > 0 ) {
 				foreach ( $prices as $row ) {
 					$v = (float) $row['price'];
-					if ( ( $v >= 0.08 * $med && $v <= 0.13 * $med ) || ( $v >= 8.0 * $med && $v <= 13.0 * $med ) ) {
+					if (
+						( $v >= 0.08 * $med && $v <= 0.13 * $med ) ||
+						( $v >= 8.0 * $med && $v <= 13.0 * $med ) ||
+						( $v >= 0.008 * $med && $v <= 0.013 * $med ) ||
+						( $v >= 80.0 * $med && $v <= 130.0 * $med )
+					) {
 						$scale_10x[] = $row;
 					}
 				}
@@ -592,7 +597,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				<?php if ( is_array( $report ) ) : ?>
 					<ul style="margin-top:12px;">
 						<li><strong><?php echo $is_rtl ? 'محصولات بررسی‌شده:' : 'Scanned:'; ?></strong> <?php echo absint( $report['scanned'] ); ?></li>
-						<li><strong><?php echo $is_rtl ? 'احتمال خطای ۱۰ برابری ریال/تومان:' : '10x Currency Scale Outliers:'; ?></strong> <?php echo count( $report['scale_10x'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'احتمال خطای ۱۰ یا ۱۰۰ برابری قیمت (ریال/تومان یا دلار/سنت):' : '10x / 100x Currency Scale Outliers:'; ?></strong> <?php echo count( $report['scale_10x'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'محصولات بدون قیمت/صفر:' : 'Zero/Missing Price:'; ?></strong> <?php echo count( $report['zero_price'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'محصولات بدون ویژگی فنی:' : 'Missing Technical Attributes:'; ?></strong> <?php echo count( $report['no_specs'] ); ?></li>
 					</ul>

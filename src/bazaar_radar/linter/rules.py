@@ -110,6 +110,8 @@ def lint_feed(
         for item_id, price_val in entries:
             is_tenth = 0.08 * med <= price_val <= 0.13 * med
             is_tenfold = 8.0 * med <= price_val <= 13.0 * med
+            is_hundredth = 0.008 * med <= price_val <= 0.013 * med
+            is_hundredfold = 80.0 * med <= price_val <= 130.0 * med
             if is_tenth or is_tenfold:
                 issues.append(
                     LintIssue(
@@ -117,6 +119,19 @@ def lint_feed(
                         code="CURRENCY_SCALE_MISMATCH_10X",
                         severity="error",
                         message=msgs["issue_currency_scale_10x"],
+                        field="price",
+                    )
+                )
+            elif is_hundredth or is_hundredfold:
+                issues.append(
+                    LintIssue(
+                        item_id=item_id,
+                        code="CURRENCY_SCALE_MISMATCH_100X",
+                        severity="error",
+                        message=msgs.get(
+                            "issue_currency_scale_100x",
+                            "Price is ~100x off category median (likely major/minor mismatch).",
+                        ),
                         field="price",
                     )
                 )
@@ -312,10 +327,12 @@ def lint_single_offer(
                     )
                 )
 
-        # 2. 10x Rial/Toman currency scale mismatch check
+        # 2. 10x (Rial/Toman) & 100x (dollars/cents) currency scale mismatch check
         if quarantine_reason is None:
             is_tenth = 0.08 * med <= price_val <= 0.13 * med
             is_tenfold = 8.0 * med <= price_val <= 13.0 * med
+            is_hundredth = 0.008 * med <= price_val <= 0.013 * med
+            is_hundredfold = 80.0 * med <= price_val <= 130.0 * med
             if is_tenth or is_tenfold:
                 quarantine_reason = "CURRENCY_SCALE_MISMATCH_10X"
                 issues.append(
@@ -324,6 +341,20 @@ def lint_single_offer(
                         code="CURRENCY_SCALE_MISMATCH_10X",
                         severity="error",
                         message=msgs["issue_currency_scale_10x"],
+                        field="price",
+                    )
+                )
+            elif is_hundredth or is_hundredfold:
+                quarantine_reason = "CURRENCY_SCALE_MISMATCH_100X"
+                issues.append(
+                    LintIssue(
+                        item_id=item.item_id,
+                        code="CURRENCY_SCALE_MISMATCH_100X",
+                        severity="error",
+                        message=msgs.get(
+                            "issue_currency_scale_100x",
+                            "Price is ~100x off category median (likely major/minor mismatch).",
+                        ),
                         field="price",
                     )
                 )
