@@ -59,6 +59,12 @@ dev = [
 [project.scripts]
 bazaar-radar = "bazaar_radar.cli.main:app"
 
+[project.urls]
+Homepage = "https://github.com/AvidGroup-Rep/bazaar-radar"
+Repository = "https://github.com/AvidGroup-Rep/bazaar-radar"
+Issues = "https://github.com/AvidGroup-Rep/bazaar-radar/issues"
+Changelog = "https://github.com/AvidGroup-Rep/bazaar-radar/releases"
+
 [project.entry-points."bazaar_radar.plugins"]
 
 [tool.hatch.build.targets.wheel]

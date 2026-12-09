@@ -1,0 +1,27 @@
+# Smithery configuration for Bazaar Radar MCP Server
+# Zero LLM API keys or secrets required — runs 100% locally via uvx.
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      lang:
+        type: string
+        default: en
+        description: Default locale for commerce normalization and feed linting (e.g., en, fa).
+    additionalProperties: false
+  commandFunction: |-
+    (config) => ({
+      command: "uvx",
+      args: [
+        "--from",
+        "git+https://github.com/AvidGroup-Rep/bazaar-radar.git",
+        "bazaar-radar",
+        "mcp",
+        "--transport",
+        "stdio",
+      ],
+      env: config && config.lang ? { BAZAAR_RADAR_DEFAULT_LANG: config.lang } : {},
+    })
+  exampleConfig:
+    lang: en

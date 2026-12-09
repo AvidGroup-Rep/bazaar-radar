@@ -14,6 +14,7 @@
 [![Google Schema Sync](https://img.shields.io/badge/Google_Schema-Auto_Synced_Weekly-ea580c?style=flat-square)](#automated-google--schemaorg-commerce-spec-sync)
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
+[![Glama MCP](https://glama.ai/mcp/servers/AvidGroup-Rep/bazaar-radar/badges/score.svg)](https://glama.ai/mcp/servers/AvidGroup-Rep/bazaar-radar)
 
 **English** · [Persian](README.fa.md) · [Arabic](docs/i18n/ar/README.md) · [Turkish](docs/i18n/tr/README.md) · [Russian](docs/i18n/ru/README.md) · [Hindi](docs/i18n/hi/README.md) · [Spanish](docs/i18n/es/README.md) · [Portuguese (BR)](docs/i18n/pt-BR/README.md) · [Indonesian](docs/i18n/id/README.md) · [Chinese](docs/i18n/zh-CN/README.md) · [German](docs/i18n/de/README.md) · [French](docs/i18n/fr/README.md)
 
