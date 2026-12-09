@@ -12,6 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
+from bazaar_radar import __version__
 from bazaar_radar.config import get_settings
 from bazaar_radar.evidence.prov_receipt import (
     generate_ed25519_keypair,
@@ -115,7 +116,7 @@ def create_mcp_server(
     mcp = MCPServer(
         name="bazaar-radar",
         title="Bazaar Radar — Multilingual Commerce Intelligence & Anti-Slop MCP Server",
-        version="0.1.0",
+        version=__version__,
         instructions=(
             "Deterministic multilingual commerce normalizer, merchant feed linter, "
             "anti-slop researcher, W3C PROV-O evidence verifier, and counterfactual regret engine."

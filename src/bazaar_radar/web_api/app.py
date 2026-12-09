@@ -14,6 +14,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, ConfigDict, Field
 
+from bazaar_radar import __version__
 from bazaar_radar.errors import BazaarRadarError
 from bazaar_radar.evidence.fetcher import SafeFetcher
 from bazaar_radar.linter.destination_check import check_destination_truth
@@ -96,7 +97,7 @@ def create_app(
 
     app = FastAPI(
         title="Bazaar Radar API",
-        version="0.1.0",
+        version=__version__,
         description="Multilingual commerce intelligence, anti-slop & merchant feed linter API.",
         lifespan=lifespan,
     )
