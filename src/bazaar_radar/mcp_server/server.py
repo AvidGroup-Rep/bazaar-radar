@@ -10,7 +10,7 @@ from typing import Any
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from bazaar_radar import __version__
 from bazaar_radar.config import get_settings
@@ -22,7 +22,12 @@ from bazaar_radar.evidence.prov_receipt import (
 from bazaar_radar.evidence.truth_verifier import TruthVerifier
 from bazaar_radar.linter.models import FeedItemInput, LintReport
 from bazaar_radar.linter.rules import lint_feed
-from bazaar_radar.models import EvidenceClaim, NormalizedMoney, SignedDecisionReceipt
+from bazaar_radar.models import (
+    ClaimStatus,
+    EvidenceClaim,
+    NormalizedMoney,
+    SignedDecisionReceipt,
+)
 from bazaar_radar.normalizer.currency import parse_money
 from bazaar_radar.normalizer.engine import NormalizedQuery, normalize_query
 from bazaar_radar.plugins import discover_plugins
@@ -41,6 +46,20 @@ TOOL_NAMES: tuple[str, ...] = (
     "bazaar_catalog_search",
     "bazaar_create_checkout_link",
 )
+
+
+class EvidenceClaimInput(BaseModel):
+    """MCP-friendly W3C PROV-O claim payload exposing full field schema to AI hosts."""
+
+    model_config = ConfigDict(strict=False, frozen=True)
+
+    claim_key: str = Field(min_length=1)
+    status: ClaimStatus
+    claim_label_i18n: dict[str, str] = Field(default_factory=dict)
+    source_uri: HttpUrl | None = None
+    observed_at: datetime | None = None
+    expires_at: datetime | None = None
+    confidence: float = Field(default=0.85, ge=0.0, le=1.0)
 
 
 class OfferVerificationReceiptOutput(BaseModel):
@@ -184,12 +203,11 @@ def create_mcp_server(
         structured_output=True,
     )
     def tool_lint_feed(
-        items: list[dict[str, Any]],
+        items: list[FeedItemInput],
         locale: str = "en",
         max_price_age_hours: int = 24,
     ) -> LintReport:
-        parsed_items = [FeedItemInput.model_validate(item, strict=False) for item in items]
-        return lint_feed(parsed_items, locale=locale, max_price_age_hours=max_price_age_hours)
+        return lint_feed(items, locale=locale, max_price_age_hours=max_price_age_hours)
 
     @mcp.tool(
         name="bazaar_verify_offer_evidence",
@@ -207,7 +225,7 @@ def create_mcp_server(
         structured_output=True,
     )
     def tool_verify_offer_evidence(
-        claims: list[dict[str, Any]],
+        claims: list[EvidenceClaimInput],
         seller_key: str = "unknown-seller",
         variant_id: str = "unknown-variant",
         price_text: str = "$0",
@@ -217,7 +235,19 @@ def create_mcp_server(
         commercial_disclosure: dict[str, bool | str] | None = None,
     ) -> OfferVerificationReceiptOutput:
         now = datetime.now(UTC)
-        parsed = [EvidenceClaim.model_validate(c, strict=False) for c in claims]
+        loc = locale.strip().lower()
+        parsed = [
+            EvidenceClaim(
+                claim_key=c.claim_key,
+                claim_label_i18n=c.claim_label_i18n or {loc: c.claim_key},
+                status=c.status,
+                source_uri=c.source_uri,
+                observed_at=c.observed_at or now,
+                expires_at=c.expires_at,
+                confidence=c.confidence,
+            )
+            for c in claims
+        ]
         report = TruthVerifier().reconcile(parsed, now=now)
 
         parsed_money = parse_money(price_text, locale=locale) or NormalizedMoney(

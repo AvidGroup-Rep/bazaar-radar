@@ -40,8 +40,10 @@ def test_public_fa_pack_breadth_and_zero_private_leaks() -> None:
     assert len(pack.slop_patterns["promotional_phrases"]) >= 25
     assert len(pack.slop_patterns["caveat_signals"]) >= 30
 
-    # Strict Open-Core boundary: zero proprietary names in public locales/
-    leak_re = re.compile(r"pasajno|yaardo|mappino|pasajos|atelier|sh_api_hub", re.IGNORECASE)
+    # Strict Open-Core boundary: zero proprietary module coupling or internal domains in locales/
+    leak_re = re.compile(
+        r"commerce_brain|private_plugins|internal_marketplace_db|\.internal", re.IGNORECASE
+    )
     for file_path in (REPO_ROOT / "locales").rglob("*"):
         if file_path.is_file():
             content = file_path.read_text(encoding="utf-8")

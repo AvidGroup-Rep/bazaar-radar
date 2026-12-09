@@ -9,11 +9,12 @@ from typing import Annotated
 
 import typer
 import uvicorn
+from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 
 from bazaar_radar.config import get_settings
-from bazaar_radar.errors import BazaarRadarError
+from bazaar_radar.errors import BazaarRadarError, make_problem
 from bazaar_radar.evidence.fetcher import SafeFetcher
 from bazaar_radar.evidence.prov_receipt import verify_decision_receipt
 from bazaar_radar.linter.destination_check import check_destination_truth
@@ -94,6 +95,19 @@ def lint(
     except BazaarRadarError as exc:
         _handle_error(exc)
         return
+    except (OSError, json.JSONDecodeError, ValidationError) as exc:
+        _handle_error(
+            BazaarRadarError(
+                make_problem(
+                    error_code="invalid_feed_input",
+                    title="Failed to read or validate merchant feed",
+                    status=400,
+                    detail=str(exc),
+                    next_step="Verify the feed file path exists and contains valid JSON items.",
+                )
+            )
+        )
+        return
 
     if as_json:
         console.print_json(report.model_dump_json())
@@ -167,9 +181,23 @@ def verify(
     public_key_b64: Annotated[str, typer.Option("--public-key", help="Base64 Ed25519 public key.")],
 ) -> None:
     """Verify the Ed25519 cryptographic signature of a W3C PROV-O decision receipt."""
-    data = json.loads(receipt_path.read_text(encoding="utf-8"))
-    receipt = SignedDecisionReceipt.model_validate(data, strict=False)
-    valid = verify_decision_receipt(receipt, public_key_b64)
+    try:
+        data = json.loads(receipt_path.read_text(encoding="utf-8"))
+        receipt = SignedDecisionReceipt.model_validate(data, strict=False)
+        valid = verify_decision_receipt(receipt, public_key_b64)
+    except (OSError, json.JSONDecodeError, ValidationError, ValueError) as exc:
+        _handle_error(
+            BazaarRadarError(
+                make_problem(
+                    error_code="invalid_receipt_input",
+                    title="Failed to read or validate decision receipt",
+                    status=400,
+                    detail=str(exc),
+                    next_step="Verify the receipt JSON file path and Base64 Ed25519 public key.",
+                )
+            )
+        )
+        return
     console.print_json(json.dumps({"receipt_id": receipt.receipt_id, "valid": valid}))
     if not valid:
         raise typer.Exit(code=1)
