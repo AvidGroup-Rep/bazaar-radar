@@ -16,7 +16,7 @@
 
 هسته متن‌باز و چندزبانه برای هوش خرید، فیلتر ضد رپورتاژ و نظرات فیک، معاینه‌فنی فید فروشندگان، حافظه یادگیرنده زیر صد مگابایت و سرور استاندارد <code dir="ltr">UCP-over-MCP</code> با لایسنس <span dir="ltr">Apache-2.0</span>.
 
-زبان‌ها: [English](README.md) · **فارسی** · [العربية](docs/i18n/ar/README.md) · [Türkçe](docs/i18n/tr/README.md)
+زبان‌ها: [English](README.md) · **فارسی** · [العربية](docs/i18n/ar/README.md) · [Türkçe](docs/i18n/tr/README.md) · [Русский](docs/i18n/ru/README.md) · [हिन्दी](docs/i18n/hi/README.md)
 
 ---
 

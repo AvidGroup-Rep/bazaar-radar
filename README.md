@@ -12,7 +12,7 @@
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
 
-**English** · [فارسی (Persian)](README.fa.md) · [العربية (Arabic)](docs/i18n/ar/README.md) · [Türkçe (Turkish)](docs/i18n/tr/README.md)
+**English** · [Persian](README.fa.md) · [Arabic](docs/i18n/ar/README.md) · [Turkish](docs/i18n/tr/README.md) · [Russian](docs/i18n/ru/README.md) · [Hindi](docs/i18n/hi/README.md)
 
 </div>
 
@@ -22,7 +22,7 @@
 
 Hook a general-purpose LLM up to live shopping queries or raw merchant catalogs and three bugs show up on day one:
 
-1. **Broken prices and colloquial specs:** Real shoppers write *"fast charge Type-C powerbank under $49"* or *"شارژر فست شارژ زیر ۱.۵ تومن"*. Raw prompts routinely drop a zero between Rial and Toman, confuse watts with capacity, or misparse currencies.
+1. **Broken prices and colloquial specs:** Real shoppers write *"fast charge Type-C powerbank under $49"* or *"65W GaN brick around 40 bucks"*. Raw prompts routinely misparse currency units, confuse watts with battery capacity, or miss regional 10x scale errors.
 2. **Advertorials and fake reviews:** The same paid review pasted across fifteen blogs, or twenty 5-star reviews posted in the same hour, looks like genuine consensus to an LLM.
 3. **Broken merchant feeds:** Prices drift from the live checkout page, required specs are missing, and a single misplaced zero can list a $30 charger at $300.
 
@@ -202,17 +202,24 @@ uv run bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang
 ```
 
 ```bash
-uv run bazaar-radar lint tests/fixtures/sample_feed_fa.json --lang fa
+uv run bazaar-radar lint tests/fixtures/sample_feed_en.json --lang en
 ```
 ```text
-                  گزارش بررسی کیفیت فید فروشنده — بازار رادار
-┌──────────┬──────────┬───────────────────────────┬────────────────────────────────────────┐
-│ Item ID  │ Severity │ Code                      │ Message                                │
-├──────────┼──────────┼───────────────────────────┼────────────────────────────────────────┤
-│ fa-chg-2 │ error    │ CURRENCY_SCALE_MISMATCH_… │ قیمت حدود ۱۰ برابر با میانه دسته‌بندی… │
-│ fa-chg-2 │ error    │ MISSING_REQUIRED_SPEC     │ مشخصه فنی الزامی دسته‌بندی وارد نشده…  │
-│ fa-chg-2 │ warning  │ VAGUE_CLAIM_WITHOUT_SPEC  │ عبارت مبهم «فست شارژ» بدون ذکر wattage │
-└──────────┴──────────┴───────────────────────────┴────────────────────────────────────────┘
+                    Bazaar Radar Merchant Feed Lint Report
+┌──────────┬──────────┬───────────────────────────┬───────────────────────────┐
+│ Item ID  │ Severity │ Code                      │ Message                   │
+├──────────┼──────────┼───────────────────────────┼───────────────────────────┤
+│ en-chg-2 │ error    │ CURRENCY_SCALE_MISMATCH_… │ Price is ~10x off         │
+│          │          │                           │ category median (likely   │
+│          │          │                           │ currency scale mismatch). │
+│ en-chg-2 │ error    │ MISSING_REQUIRED_SPEC     │ Missing required category │
+│          │          │                           │ specification: wattage_w. │
+│ en-chg-2 │ warning  │ VAGUE_CLAIM_WITHOUT_SPEC  │ Vague marketing claim     │
+│          │          │                           │ 'fast charge' requires    │
+│          │          │                           │ explicit spec             │
+│          │          │                           │ 'wattage_w'.              │
+└──────────┴──────────┴───────────────────────────┴───────────────────────────┘
+Feed lint found issues requiring merchant attention. (items=5, errors=2, warnings=1)
 ```
 
 ---
@@ -264,8 +271,8 @@ uv run pytest -v
 ```
 
 ### Docs & Schemas
-- **Architecture:** [English](docs/i18n/en/architecture.md) · [فارسی](docs/i18n/fa/architecture.md)
-- **MCP & UCP Guide:** [English](docs/i18n/en/mcp-guide.md) · [فارسی](docs/i18n/fa/mcp-guide.md)
-- **Merchant Feed Linter:** [English](docs/i18n/en/linter-guide.md) · [فارسی](docs/i18n/fa/linter-guide.md)
-- **Bounded Learning Brain:** [English](docs/i18n/en/learning-brain.md) · [فارسی](docs/i18n/fa/learning-brain.md)
+- **Architecture:** [English](docs/i18n/en/architecture.md) · [Persian](docs/i18n/fa/architecture.md)
+- **MCP & UCP Guide:** [English](docs/i18n/en/mcp-guide.md) · [Persian](docs/i18n/fa/mcp-guide.md)
+- **Merchant Feed Linter:** [English](docs/i18n/en/linter-guide.md) · [Persian](docs/i18n/fa/linter-guide.md)
+- **Bounded Learning Brain:** [English](docs/i18n/en/learning-brain.md) · [Persian](docs/i18n/fa/learning-brain.md)
 - **JSON Schemas:** [`docs/schemas/`](docs/schemas/) · [SECURITY.md](SECURITY.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [LICENSE](LICENSE)
