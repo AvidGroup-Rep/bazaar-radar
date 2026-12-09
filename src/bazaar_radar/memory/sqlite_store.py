@@ -5,7 +5,8 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from pathlib import Path
-from typing import Any
+from types import TracebackType
+from typing import Any, Self
 
 import aiosqlite
 
@@ -86,6 +87,19 @@ class SqliteCompactMemoryStore:
         if self._conn is not None:
             await self._conn.close()
             self._conn = None
+
+    async def __aenter__(self) -> Self:
+        await self.initialize()
+        return self
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
+        _ = (exc_type, exc_val, exc_tb)
+        await self.close()
 
     def _require_conn(self) -> aiosqlite.Connection:
         if self._conn is None:

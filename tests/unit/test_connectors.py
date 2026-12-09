@@ -34,6 +34,27 @@ def _mock_transport() -> httpx.MockTransport:
         if request.method == "GET" and path == "/redirect-ssrf":
             return httpx.Response(302, headers={"Location": "http://169.254.169.254/latest/meta-data"})
         body = json.loads(request.content.decode("utf-8")) if request.content else {}
+        if path == "/wp-json/bazaar-radar/v1/mcp":
+            assert request.headers.get("x-bazaar-radar-token") == "ro-token-123"
+            return httpx.Response(
+                200,
+                json={
+                    "jsonrpc": "2.0",
+                    "id": body.get("id"),
+                    "result": {
+                        "products": [
+                            {
+                                "id": 501,
+                                "name": "شارژر ۴۵ وات سامسونگ",
+                                "price": 1250000,
+                                "currency": "IRT",
+                                "in_stock": True,
+                                "permalink": "https://shop.example.ir/p/501",
+                            }
+                        ]
+                    },
+                },
+            )
         if path == "/wp-json/mcp":
             assert request.headers.get("authorization", "").startswith("Basic ")
             return httpx.Response(
@@ -224,3 +245,33 @@ async def test_ssrf_blocks_redirect_hop_to_metadata_ip() -> None:
             method="GET",
             transport=_mock_transport(),
         )
+
+
+@pytest.mark.asyncio
+async def test_woocommerce_plugin_endpoint_and_sqlite_async_context_manager(
+    tmp_path: object,
+) -> None:
+    from pathlib import Path
+
+    from bazaar_radar.memory import SqliteCompactMemoryStore
+
+    ssrf = SSRFGuard(resolver=_public_resolver)
+    woo = WooCommerceMcpCatalogAdapter(
+        "https://shop.example.ir",
+        endpoint_path="/wp-json/bazaar-radar/v1/mcp",
+        bearer_token="ro-token-123",
+        marketplace_id="woo_plugin_shop",
+        ssrf=ssrf,
+        transport=_mock_transport(),
+    )
+    offers = await woo.search_offers("شارژر ۴۵ وات", None)
+    assert len(offers) == 1
+    assert offers[0]["variant_id"] == "501"
+
+    db_file = Path(str(tmp_path)) / "ctx_test.db"
+    store = SqliteCompactMemoryStore(db_file)
+    with pytest.raises(RuntimeError, match="boom"):
+        async with store:
+            assert store._conn is not None
+            raise RuntimeError("boom")
+    assert store._conn is None

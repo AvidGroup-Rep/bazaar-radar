@@ -14,7 +14,9 @@ AI shopping assistants are replacing traditional search bars—yet most commerce
 2. **SEO slop & fake reviews:** Paid advertorials duplicated across dozens of blogs and coordinated 5-star review bursts trick ordinary chatbots into recommending poor products.
 3. **Unverified claims & broken merchant feeds:** Offers look great in chat until the buyer clicks through and finds an out-of-stock item, a drifted price, or missing technical specs.
 
-**Bazaar Radar** is a deterministic-first, multilingual, open-source toolkit that solves all three—with **zero browser-cookie reading**, **fail-closed SSRF safety**, **sub-5ms hot paths**, and a **self-improving memory engine strictly capped under 100 MB**.
+**Bazaar Radar** is a deterministic-first, multilingual, open-source toolkit that solves all three—with **zero LLM API keys required**, **zero browser-cookie reading**, **fail-closed SSRF safety**, **sub-5ms hot paths**, and a **self-improving memory engine strictly capped under 100 MB**.
+
+> **Why Zero Internal LLM Calls Matters (Host-LLM Native):** When used as an MCP Server or Agent Skill in Antigravity, Claude, Codex, or Cursor, **your host model is already the reasoning brain**. Calling a second LLM inside MCP tools would double token bills, add seconds of latency, and break zero-config `uvx` installs. Bazaar Radar stays 100% deterministic, instant, and free of API keys—while still offering an optional `ILlmRouter` port if you ever want standalone CLI summarization.
 
 ---
 
@@ -247,8 +249,9 @@ Measured offline on Python 3.12 (`uv run pytest tests/benchmarks/test_storage_ce
 ## Extending Without Forking (Locale Packs, Official Connectors & Private Plugins)
 
 1. **Add a New Language Pack in < 30 Minutes:** Add 5 schema-validated files under `locales/<lang>/` (`messages.yaml`, `synonyms.json`, `currency_rules.yaml`, `slop_patterns.yaml`, `category_specs.yaml`) and run `uv run pytest tests/unit/test_locale_packs.py`. See [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
-2. **Official Opt-In Commerce Connectors & External MCP Bridge (`bazaar_radar.connectors`):**
-   - **`WooCommerceMcpCatalogAdapter`** (`ICatalogProvider` over WordPress's official `/wp-json/mcp` `mcp-adapter`) and **`ShopifyUcpCatalogAdapter`** (`ICatalogProvider` over `/.well-known/ucp` + `/api/ucp/mcp`) let independent stores connect in minutes without brittle scrapers.
+2. **Official Opt-In Commerce Connectors, 1-Click WooCommerce Plugin & External MCP Bridge (`bazaar_radar.connectors`):**
+   - **1-Click WordPress Plugin (`packages/woocommerce-plugin/`):** Drop-in `< 20 KB` zero-Composer WooCommerce plugin (HPOS-ready) exposing `/.well-known/ucp`, `/wp-json/bazaar-radar/v1/mcp`, `ETag/304` catalog, built-in 10x currency health check, `ProductGroup` JSON-LD, and opt-in `HMAC-SHA256` price/stock webhooks.
+   - **`WooCommerceMcpCatalogAdapter`** (`ICatalogProvider` over `/wp-json/mcp` or `/wp-json/bazaar-radar/v1/mcp`) and **`ShopifyUcpCatalogAdapter`** (`ICatalogProvider` over `/.well-known/ucp` + `/api/ucp/mcp`) let independent stores connect in minutes without brittle scrapers.
    - **`ExternalMcpBridge`** (`ISourceProvider`, **disabled by default**) lets you connect vetted third-party MCP servers (e.g., Exa, Tavily, Firecrawl, Meilisearch) behind **4 fail-closed gates**: explicit `allowed_servers`/`allowed_tools` allowlist, `SSRFGuard` across every redirect hop, `MIOU-Safe` (`readOnlyHint=true`, `destructiveHint=false`), and anti-poisoning text sanitization—keeping the LLM's own tool surface strictly limited to Bazaar Radar's 7 tools (zero tool bloat).
 3. **Connect Your Own Marketplace / Geo-SLA / Source Plugins (Open-Core Pattern):** Keep proprietary code in a separate package and register entry points under `[project.entry-points."bazaar_radar.plugins"]`. `bazaar_radar.plugins.discover_plugins()` auto-loads them into FastAPI and MCP with zero edits to core.
 

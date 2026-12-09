@@ -19,21 +19,28 @@ class WooCommerceMcpCatalogAdapter:
     def __init__(
         self,
         base_url: str,
-        username: str,
-        app_password: str,
+        username: str | None = None,
+        app_password: str | None = None,
         *,
+        endpoint_path: str = "/wp-json/mcp",
+        bearer_token: str | None = None,
         marketplace_id: str = "woocommerce",
         timeout_s: float = 8.0,
         ssrf: SSRFGuard | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
+        self._endpoint_path = "/" + endpoint_path.lstrip("/")
         self._marketplace_id = marketplace_id
         self._timeout_s = timeout_s
         self._ssrf = ssrf or SSRFGuard()
         self._transport = transport
-        token = base64.b64encode(f"{username}:{app_password}".encode()).decode("ascii")
-        self._headers = {"Authorization": f"Basic {token}"}
+        self._headers: dict[str, str] = {}
+        if bearer_token:
+            self._headers["X-Bazaar-Radar-Token"] = bearer_token
+        elif username and app_password:
+            token = base64.b64encode(f"{username}:{app_password}".encode()).decode("ascii")
+            self._headers["Authorization"] = f"Basic {token}"
 
     @property
     def marketplace_id(self) -> str:
@@ -55,7 +62,7 @@ class WooCommerceMcpCatalogAdapter:
             },
         }
         res = await request_json_safe(
-            f"{self._base_url}/wp-json/mcp",
+            f"{self._base_url}{self._endpoint_path}",
             ssrf=self._ssrf,
             payload=rpc,
             headers=self._headers,
@@ -91,7 +98,7 @@ class WooCommerceMcpCatalogAdapter:
             "params": {"name": "woocommerce/get-product", "arguments": {"id": variant_id}},
         }
         res = await request_json_safe(
-            f"{self._base_url}/wp-json/mcp",
+            f"{self._base_url}{self._endpoint_path}",
             ssrf=self._ssrf,
             payload=rpc,
             headers=self._headers,
