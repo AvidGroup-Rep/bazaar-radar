@@ -19,7 +19,12 @@ from bazaar_radar.linter.models import (
 )
 from bazaar_radar.normalizer.currency import parse_money
 from bazaar_radar.normalizer.engine import normalize_text
-from bazaar_radar.normalizer.locale_loader import LocalePack, load_locale
+from bazaar_radar.normalizer.locale_loader import (
+    LocalePack,
+    get_locale_overlay_version,
+    load_locale,
+    resolve_category_spec,
+)
 
 _DEVICE_CATEGORIES_WITH_ACCESSORY_RISK: frozenset[str] = frozenset(
     {
@@ -127,8 +132,9 @@ def lint_feed(
 
     # 3. Per-item spec completeness, vague claims, and freshness TTL
     for item in items:
-        cat_key = item.category.strip().lower()
-        cat_spec: dict[str, Any] | None = pack.category_specs.get(cat_key)
+        resolved = resolve_category_spec(pack, item.category)
+        spec_key_name = resolved[0] if resolved is not None else item.category.strip().lower()
+        cat_spec: dict[str, Any] | None = resolved[1] if resolved is not None else None
 
         if cat_spec is not None:
             for spec in cat_spec["required_specs"]:
@@ -171,7 +177,7 @@ def lint_feed(
                         )
                     )
 
-            vague_entries = compiled_vague.get(cat_key, [])
+            vague_entries = compiled_vague.get(spec_key_name, [])
             if vague_entries:
                 norm_title = normalize_text(item.title)
                 for phrase, norm_phrase, req_spec in vague_entries:
@@ -219,8 +225,9 @@ def lint_feed(
 
 @lru_cache(maxsize=32)
 def _cached_gate_context(
-    locale: str, locales_dir_str: str
+    locale: str, locales_dir_str: str, overlay_version: int
 ) -> tuple[LocalePack, dict[str, list[tuple[str, str, str]]], tuple[str, ...]]:
+    _ = overlay_version
     l_dir = Path(locales_dir_str) if locales_dir_str else None
     pack = load_locale(locale, l_dir)
     compiled_vague: dict[str, list[tuple[str, str, str]]] = {
@@ -258,7 +265,9 @@ def lint_single_offer(
 ) -> SingleOfferGateVerdict:
     """Streaming single-offer ingestion gate (< 0.05 ms) catching 10x Rial/Toman & accessories."""
     dir_key = str(locales_dir.resolve()) if locales_dir is not None else ""
-    pack, compiled_vague, default_acc = _cached_gate_context(locale.strip().lower(), dir_key)
+    pack, compiled_vague, default_acc = _cached_gate_context(
+        locale.strip().lower(), dir_key, get_locale_overlay_version()
+    )
     msgs = pack.messages
     cat_key = item.category.strip().lower()
     price_val = _resolve_numeric_price(item, locale=pack.locale, locales_dir=locales_dir)
@@ -331,7 +340,9 @@ def lint_single_offer(
                 )
 
     if check_specs:
-        cat_spec: dict[str, Any] | None = pack.category_specs.get(cat_key)
+        resolved = resolve_category_spec(pack, item.category)
+        spec_key_name = resolved[0] if resolved is not None else cat_key
+        cat_spec: dict[str, Any] | None = resolved[1] if resolved is not None else None
         if cat_spec is not None:
             for spec in cat_spec["required_specs"]:
                 spec_key = str(spec["key"])
@@ -346,7 +357,7 @@ def lint_single_offer(
                             field=f"attributes.{spec_key}",
                         )
                     )
-            vague_entries = compiled_vague.get(cat_key, [])
+            vague_entries = compiled_vague.get(spec_key_name, [])
             if vague_entries:
                 if norm_title is None:
                     norm_title = normalize_text(item.title)

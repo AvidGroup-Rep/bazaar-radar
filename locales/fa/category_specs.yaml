@@ -1,5 +1,6 @@
 locale: fa
 categories:
+  # --- Digital Goods & Electronics ---
   charger:
     required_specs:
       - key: wattage_w
@@ -72,3 +73,664 @@ categories:
       currency: IRT
       min: 300000
       max: 35000000
+  laptop:
+    required_specs:
+      - key: cpu_model
+        type: string
+      - key: ram_gb
+        type: number
+        unit: GB
+      - key: storage_gb
+        type: number
+        unit: GB
+      - key: screen_inch
+        type: number
+        unit: inch
+    vague_terms:
+      - phrase: "گیمینگ"
+        requires_spec: cpu_model
+      - phrase: "سرعت بالا"
+        requires_spec: ram_gb
+    expected_price_band:
+      currency: IRT
+      min: 15000000
+      max: 350000000
+  tablet:
+    required_specs:
+      - key: storage_gb
+        type: number
+        unit: GB
+      - key: ram_gb
+        type: number
+        unit: GB
+      - key: screen_inch
+        type: number
+        unit: inch
+    vague_terms:
+      - phrase: "صفحه نمایش بزرگ"
+        requires_spec: screen_inch
+      - phrase: "حافظه زیاد"
+        requires_spec: storage_gb
+    expected_price_band:
+      currency: IRT
+      min: 5000000
+      max: 160000000
+  smartwatch:
+    required_specs:
+      - key: case_size_mm
+        type: number
+        unit: mm
+      - key: battery_days
+        type: number
+        unit: days
+    vague_terms:
+      - phrase: "شارژدهی بالا"
+        requires_spec: battery_days
+      - phrase: "ضد آب"
+        requires_spec: case_size_mm
+    expected_price_band:
+      currency: IRT
+      min: 600000
+      max: 90000000
+  monitor_tv:
+    required_specs:
+      - key: screen_inch
+        type: number
+        unit: inch
+      - key: resolution
+        type: string
+      - key: refresh_rate_hz
+        type: number
+        unit: Hz
+    vague_terms:
+      - phrase: "کیفیت تصویر فوق‌العاده"
+        requires_spec: resolution
+      - phrase: "گیمینگ"
+        requires_spec: refresh_rate_hz
+    expected_price_band:
+      currency: IRT
+      min: 4000000
+      max: 350000000
+  storage_drive:
+    required_specs:
+      - key: capacity_gb
+        type: number
+        unit: GB
+      - key: interface
+        type: string
+    vague_terms:
+      - phrase: "سرعت فوق‌العاده"
+        requires_spec: interface
+      - phrase: "ظرفیت بالا"
+        requires_spec: capacity_gb
+    expected_price_band:
+      currency: IRT
+      min: 200000
+      max: 45000000
+  network_router:
+    required_specs:
+      - key: wifi_standard
+        type: string
+      - key: speed_mbps
+        type: number
+        unit: Mbps
+    vague_terms:
+      - phrase: "آنتن‌دهی عالی"
+        requires_spec: wifi_standard
+      - phrase: "پر سرعت"
+        requires_spec: speed_mbps
+    expected_price_band:
+      currency: IRT
+      min: 600000
+      max: 40000000
+  camera_photo:
+    required_specs:
+      - key: sensor_mp
+        type: number
+        unit: MP
+      - key: lens_mount
+        type: string
+    vague_terms:
+      - phrase: "عکاسی حرفه‌ای"
+        requires_spec: sensor_mp
+    expected_price_band:
+      currency: IRT
+      min: 3000000
+      max: 400000000
+  gaming_console:
+    required_specs:
+      - key: storage_gb
+        type: number
+        unit: GB
+      - key: region_edition
+        type: string
+    vague_terms:
+      - phrase: "ریجن اصلی"
+        requires_spec: region_edition
+    expected_price_band:
+      currency: IRT
+      min: 10000000
+      max: 120000000
+  audio_speaker:
+    required_specs:
+      - key: power_watt
+        type: number
+        unit: W
+      - key: connectivity
+        type: string
+    vague_terms:
+      - phrase: "صدای قدرتمند"
+        requires_spec: power_watt
+    expected_price_band:
+      currency: IRT
+      min: 350000
+      max: 80000000
+  pc_component:
+    required_specs:
+      - key: model_code
+        type: string
+      - key: warranty_months
+        type: number
+        unit: months
+    vague_terms:
+      - phrase: "حرفه‌ای"
+        requires_spec: model_code
+    expected_price_band:
+      currency: IRT
+      min: 500000
+      max: 250000000
+  digital_accessory:
+    required_specs:
+      - key: compatibility
+        type: string
+      - key: material
+        type: string
+    vague_terms:
+      - phrase: "ضد ضربه"
+        requires_spec: material
+    expected_price_band:
+      currency: IRT
+      min: 40000
+      max: 8000000
+
+  # --- Beauty & Personal Care ---
+  sunscreen:
+    required_specs:
+      - key: spf
+        type: number
+      - key: volume_ml
+        type: number
+        unit: ml
+      - key: skin_type
+        type: string
+    vague_terms:
+      - phrase: "محافظت بالا"
+        requires_spec: spf
+      - phrase: "مناسب همه پوست‌ها"
+        requires_spec: skin_type
+    expected_price_band:
+      currency: IRT
+      min: 120000
+      max: 6000000
+  skincare_cream_serum:
+    required_specs:
+      - key: volume_ml
+        type: number
+        unit: ml
+      - key: skin_type
+        type: string
+    vague_terms:
+      - phrase: "آبرسانی قوی"
+        requires_spec: volume_ml
+      - phrase: "ضد چروک فوری"
+        requires_spec: skin_type
+    expected_price_band:
+      currency: IRT
+      min: 80000
+      max: 15000000
+  cleanser_wash:
+    required_specs:
+      - key: volume_ml
+        type: number
+        unit: ml
+      - key: skin_type
+        type: string
+    vague_terms:
+      - phrase: "پاکسازی عمیق"
+        requires_spec: skin_type
+    expected_price_band:
+      currency: IRT
+      min: 70000
+      max: 5000000
+  makeup_shade:
+    required_specs:
+      - key: shade_number
+        type: string
+      - key: finish
+        type: string
+    vague_terms:
+      - phrase: "پوشش‌دهی بالا"
+        requires_spec: finish
+      - phrase: "ماندگاری ۲۴ ساعته"
+        requires_spec: shade_number
+    expected_price_band:
+      currency: IRT
+      min: 60000
+      max: 12000000
+  perfume_cologne:
+    required_specs:
+      - key: volume_ml
+        type: number
+        unit: ml
+      - key: concentration
+        type: string
+    vague_terms:
+      - phrase: "ماندگاری بالا"
+        requires_spec: concentration
+      - phrase: "پخش بوی عالی"
+        requires_spec: concentration
+    expected_price_band:
+      currency: IRT
+      min: 150000
+      max: 45000000
+  hair_care:
+    required_specs:
+      - key: volume_ml
+        type: number
+        unit: ml
+      - key: hair_type
+        type: string
+    vague_terms:
+      - phrase: "ضد ریزش قطعی"
+        requires_spec: hair_type
+      - phrase: "بدون سولفات"
+        requires_spec: volume_ml
+    expected_price_band:
+      currency: IRT
+      min: 60000
+      max: 8000000
+  hair_color:
+    required_specs:
+      - key: shade_number
+        type: string
+      - key: volume_ml
+        type: number
+        unit: ml
+    vague_terms:
+      - phrase: "پوشش کامل سفیدی"
+        requires_spec: shade_number
+    expected_price_band:
+      currency: IRT
+      min: 50000
+      max: 3500000
+  personal_electrical:
+    required_specs:
+      - key: power_watt
+        type: number
+        unit: W
+      - key: power_source
+        type: string
+    vague_terms:
+      - phrase: "موتور قدرتمند"
+        requires_spec: power_watt
+      - phrase: "حرفه‌ای سالنی"
+        requires_spec: power_watt
+    expected_price_band:
+      currency: IRT
+      min: 350000
+      max: 60000000
+  oral_care:
+    required_specs:
+      - key: volume_or_count
+        type: string
+    vague_terms:
+      - phrase: "سفیدکننده قوی"
+        requires_spec: volume_or_count
+    expected_price_band:
+      currency: IRT
+      min: 30000
+      max: 12000000
+  deodorant_hygiene:
+    required_specs:
+      - key: volume_ml
+        type: number
+        unit: ml
+      - key: format
+        type: string
+    vague_terms:
+      - phrase: "ضد تعریق ۴۸ ساعته"
+        requires_spec: format
+    expected_price_band:
+      currency: IRT
+      min: 40000
+      max: 4000000
+  nail_care:
+    required_specs:
+      - key: shade_or_type
+        type: string
+      - key: volume_ml
+        type: number
+        unit: ml
+    vague_terms:
+      - phrase: "ماندگاری بالا"
+        requires_spec: shade_or_type
+    expected_price_band:
+      currency: IRT
+      min: 35000
+      max: 8000000
+  beauty_tool_salon:
+    required_specs:
+      - key: material
+        type: string
+    vague_terms:
+      - phrase: "کیفیت سالنی"
+        requires_spec: material
+    expected_price_band:
+      currency: IRT
+      min: 30000
+      max: 50000000
+
+  # --- Home & Kitchen ---
+  large_home_appliance:
+    required_specs:
+      - key: capacity
+        type: string
+      - key: energy_grade
+        type: string
+      - key: warranty_months
+        type: number
+        unit: months
+    vague_terms:
+      - phrase: "کم مصرف"
+        requires_spec: energy_grade
+      - phrase: "ظرفیت بالا"
+        requires_spec: capacity
+    expected_price_band:
+      currency: IRT
+      min: 8000000
+      max: 350000000
+  small_kitchen_appliance:
+    required_specs:
+      - key: power_watt
+        type: number
+        unit: W
+      - key: capacity_liter
+        type: number
+        unit: L
+    vague_terms:
+      - phrase: "پرقدرت"
+        requires_spec: power_watt
+      - phrase: "خانوادگی بزرگ"
+        requires_spec: capacity_liter
+    expected_price_band:
+      currency: IRT
+      min: 500000
+      max: 90000000
+  cookware_tableware:
+    required_specs:
+      - key: material
+        type: string
+      - key: piece_count
+        type: number
+    vague_terms:
+      - phrase: "نچسب عالی"
+        requires_spec: material
+    expected_price_band:
+      currency: IRT
+      min: 100000
+      max: 60000000
+  home_textile:
+    required_specs:
+      - key: fabric
+        type: string
+      - key: dimensions
+        type: string
+    vague_terms:
+      - phrase: "نخی اصل"
+        requires_spec: fabric
+    expected_price_band:
+      currency: IRT
+      min: 100000
+      max: 45000000
+  lighting_decor:
+    required_specs:
+      - key: material
+        type: string
+      - key: dimensions
+        type: string
+    vague_terms:
+      - phrase: "نوردهی قوی"
+        requires_spec: dimensions
+    expected_price_band:
+      currency: IRT
+      min: 80000
+      max: 80000000
+  furniture:
+    required_specs:
+      - key: material
+        type: string
+      - key: dimensions
+        type: string
+    vague_terms:
+      - phrase: "چوب درجه یک"
+        requires_spec: material
+    expected_price_band:
+      currency: IRT
+      min: 800000
+      max: 250000000
+
+  # --- Fashion & Apparel ---
+  clothing_apparel:
+    required_specs:
+      - key: size
+        type: string
+      - key: fabric
+        type: string
+      - key: gender
+        type: string
+    vague_terms:
+      - phrase: "فری سایز"
+        requires_spec: size
+      - phrase: "نخی درجه یک"
+        requires_spec: fabric
+    expected_price_band:
+      currency: IRT
+      min: 120000
+      max: 40000000
+  footwear:
+    required_specs:
+      - key: size_eu
+        type: number
+      - key: upper_material
+        type: string
+    vague_terms:
+      - phrase: "چرم طبیعی"
+        requires_spec: upper_material
+      - phrase: "طبی راحت"
+        requires_spec: upper_material
+    expected_price_band:
+      currency: IRT
+      min: 250000
+      max: 45000000
+  bag_luggage:
+    required_specs:
+      - key: material
+        type: string
+      - key: dimensions
+        type: string
+    vague_terms:
+      - phrase: "ضد آب"
+        requires_spec: material
+      - phrase: "جادار"
+        requires_spec: dimensions
+    expected_price_band:
+      currency: IRT
+      min: 150000
+      max: 60000000
+  watch_jewelry:
+    required_specs:
+      - key: material
+        type: string
+      - key: water_resistance
+        type: string
+    vague_terms:
+      - phrase: "ضد حساسیت"
+        requires_spec: material
+      - phrase: "ضد آب"
+        requires_spec: water_resistance
+    expected_price_band:
+      currency: IRT
+      min: 100000
+      max: 250000000
+  eyewear:
+    required_specs:
+      - key: uv_protection
+        type: string
+      - key: frame_material
+        type: string
+    vague_terms:
+      - phrase: "یووی کامل"
+        requires_spec: uv_protection
+    expected_price_band:
+      currency: IRT
+      min: 150000
+      max: 40000000
+
+  # --- Food & Grocery ---
+  packaged_grocery:
+    required_specs:
+      - key: weight_g
+        type: number
+        unit: g
+    vague_terms:
+      - phrase: "بسته اقتصادی"
+        requires_spec: weight_g
+      - phrase: "وزن بالا"
+        requires_spec: weight_g
+    expected_price_band:
+      currency: IRT
+      min: 15000
+      max: 12000000
+  beverage:
+    required_specs:
+      - key: volume_ml
+        type: number
+        unit: ml
+    vague_terms:
+      - phrase: "خانواده"
+        requires_spec: volume_ml
+    expected_price_band:
+      currency: IRT
+      min: 15000
+      max: 8000000
+  dairy_fresh:
+    required_specs:
+      - key: weight_g
+        type: number
+        unit: g
+      - key: fat_percent
+        type: number
+    vague_terms:
+      - phrase: "کم چرب"
+        requires_spec: fat_percent
+      - phrase: "پر چرب"
+        requires_spec: fat_percent
+    expected_price_band:
+      currency: IRT
+      min: 20000
+      max: 5000000
+  supplement_nutrition:
+    required_specs:
+      - key: serving_count
+        type: number
+      - key: weight_g
+        type: number
+        unit: g
+    vague_terms:
+      - phrase: "دوز بالا"
+        requires_spec: serving_count
+    expected_price_band:
+      currency: IRT
+      min: 100000
+      max: 25000000
+  detergent_cleaning:
+    required_specs:
+      - key: weight_or_volume
+        type: string
+    vague_terms:
+      - phrase: "قدرت پاک‌کنندگی بالا"
+        requires_spec: weight_or_volume
+    expected_price_band:
+      currency: IRT
+      min: 30000
+      max: 6000000
+
+  # --- Automotive & Motorcycle ---
+  engine_oil_fluid:
+    required_specs:
+      - key: viscosity_grade
+        type: string
+      - key: volume_liter
+        type: number
+        unit: L
+    vague_terms:
+      - phrase: "تمام سنتتیک"
+        requires_spec: viscosity_grade
+    expected_price_band:
+      currency: IRT
+      min: 120000
+      max: 15000000
+  auto_tire:
+    required_specs:
+      - key: tire_size
+        type: string
+      - key: production_year
+        type: number
+    vague_terms:
+      - phrase: "تاریخ جدید"
+        requires_spec: production_year
+      - phrase: "چهار فصل"
+        requires_spec: tire_size
+    expected_price_band:
+      currency: IRT
+      min: 1200000
+      max: 45000000
+  auto_battery:
+    required_specs:
+      - key: capacity_ah
+        type: number
+        unit: Ah
+      - key: warranty_months
+        type: number
+        unit: months
+    vague_terms:
+      - phrase: "آمپر بالا"
+        requires_spec: capacity_ah
+    expected_price_band:
+      currency: IRT
+      min: 1200000
+      max: 25000000
+  auto_spare_part:
+    required_specs:
+      - key: compatible_vehicle
+        type: string
+      - key: part_origin
+        type: string
+    vague_terms:
+      - phrase: "اصلی شرکتی"
+        requires_spec: part_origin
+    expected_price_band:
+      currency: IRT
+      min: 80000
+      max: 80000000
+  auto_accessory:
+    required_specs:
+      - key: compatible_vehicle
+        type: string
+    vague_terms:
+      - phrase: "مناسب همه خودروها"
+        requires_spec: compatible_vehicle
+    expected_price_band:
+      currency: IRT
+      min: 60000
+      max: 40000000

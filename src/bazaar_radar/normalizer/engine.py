@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict
 from bazaar_radar.config import get_settings
 from bazaar_radar.models import NormalizedMoney
 from bazaar_radar.normalizer.currency import parse_money
-from bazaar_radar.normalizer.locale_loader import load_locale
+from bazaar_radar.normalizer.locale_loader import get_locale_overlay_version, load_locale
 
 _CHAR_MAP: dict[str, str] = {
     "۰": "0",
@@ -78,8 +78,11 @@ def normalize_text(text: str) -> str:
     return " ".join(cleaned.split()).lower()
 
 
-@lru_cache(maxsize=16)
-def _get_synonym_automaton(locale: str, locales_dir_str: str) -> ahocorasick.Automaton:
+@lru_cache(maxsize=32)
+def _get_synonym_automaton(
+    locale: str, locales_dir_str: str, overlay_version: int
+) -> ahocorasick.Automaton:
+    _ = overlay_version
     pack = load_locale(locale, Path(locales_dir_str))
     automaton = ahocorasick.Automaton()
     for colloquial, canonical in pack.synonyms.items():
@@ -103,7 +106,9 @@ def expand_synonyms(
 ) -> tuple[str, list[str]]:
     """Expand colloquial terms to canonical tokens in O(n) via Aho-Corasick."""
     root_str = str((locales_dir or get_settings().locales_dir).resolve())
-    automaton = _get_synonym_automaton(locale.strip().lower(), root_str)
+    automaton = _get_synonym_automaton(
+        locale.strip().lower(), root_str, get_locale_overlay_version()
+    )
 
     matches: list[tuple[int, int, str]] = []
     for end_idx, (matched_key, canonical) in automaton.iter(normalized_text):

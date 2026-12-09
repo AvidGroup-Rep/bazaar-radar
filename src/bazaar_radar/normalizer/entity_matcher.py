@@ -11,6 +11,10 @@ from datasketch import MinHash, MinHashLSH
 from pydantic import BaseModel, ConfigDict
 
 from bazaar_radar.normalizer.engine import normalize_text
+from bazaar_radar.normalizer.locale_loader import (
+    get_locale_overlay_version,
+    load_locale,
+)
 
 # Brand aliases (Persian + English) -> canonical brand slug
 _BRAND_ALIASES: dict[str, str] = {
@@ -276,13 +280,31 @@ _TOKEN_SPLIT_RE = re.compile(r"[a-z0-9\u0600-\u06ff]+")
 _ALNUM_CODE_RE = re.compile(r"^(?:[a-z]+\d+[a-z0-9]*|\d+[a-z]+[a-z0-9]*)$")
 
 
-@lru_cache(maxsize=1)
-def _brand_automaton() -> ahocorasick.Automaton:
-    auto = ahocorasick.Automaton()
+@lru_cache(maxsize=16)
+def _merged_brand_aliases(locale: str, overlay_version: int) -> dict[str, str]:
+    _ = overlay_version
+    merged: dict[str, str] = {}
     for alias, slug in _BRAND_ALIASES.items():
         key = normalize_text(alias)
         if key:
-            auto.add_word(key, (key, slug))
+            merged[key] = slug
+    try:
+        pack = load_locale(locale)
+    except Exception:  # safe fallback if custom locale is absent
+        pack = None
+    if pack is not None and pack.brand_aliases:
+        for alias, slug in pack.brand_aliases.items():
+            key = normalize_text(alias)
+            if key and key not in merged:
+                merged[key] = slug.strip().lower()
+    return merged
+
+
+@lru_cache(maxsize=16)
+def _brand_automaton(locale: str, overlay_version: int) -> ahocorasick.Automaton:
+    auto = ahocorasick.Automaton()
+    for key, slug in _merged_brand_aliases(locale, overlay_version).items():
+        auto.add_word(key, (key, slug))
     auto.make_automaton()
     return auto
 
@@ -311,17 +333,19 @@ class EntityMatchResult(BaseModel):
     signature: EntitySignature
 
 
-def _detect_brand(norm_title: str, brand_hint: str | None) -> str:
+def _detect_brand(norm_title: str, brand_hint: str | None, locale: str = "fa") -> str:
+    ov = get_locale_overlay_version()
+    aliases = _merged_brand_aliases(locale, ov)
     if brand_hint:
         norm_hint = normalize_text(brand_hint)
-        if norm_hint in _BRAND_ALIASES:
-            return _BRAND_ALIASES[norm_hint]
+        if norm_hint in aliases:
+            return aliases[norm_hint]
         if norm_hint:
             return re.sub(r"[^a-z0-9\u0600-\u06ff]+", "-", norm_hint).strip("-") or "unknown"
 
     best_slug = "unknown"
     best_pos = 10**9
-    for end_idx, (matched_key, slug) in _brand_automaton().iter(norm_title):
+    for end_idx, (matched_key, slug) in _brand_automaton(locale, ov).iter(norm_title):
         start_idx = end_idx - len(matched_key) + 1
         end_excl = end_idx + 1
         left_ok = start_idx == 0 or not norm_title[start_idx - 1].isalnum()
@@ -416,13 +440,14 @@ def extract_entity_signature(
     *,
     category: str = "general",
     brand_hint: str | None = None,
+    locale: str = "fa",
 ) -> EntitySignature:
     """Extract deterministic brand, model code, and variant specs in < 0.2 ms (zero LLM)."""
     cat = normalize_text(category).replace(" ", "_") or "general"
     norm = normalize_text(title)
     # Normalize multi-word Persian modifier before token split
     norm = norm.replace("اف ای", " fe ").replace("وان پلاس", " oneplus ").replace("ال جی", " lg ")
-    brand = _detect_brand(norm, brand_hint)
+    brand = _detect_brand(norm, brand_hint, locale=locale)
     specs_key, masked = _extract_specs_and_mask(norm)
 
     model_tokens: list[str] = []
@@ -499,9 +524,12 @@ class CanonicalEntityMatcher:
         *,
         category: str = "general",
         brand_hint: str | None = None,
+        locale: str = "fa",
     ) -> EntityMatchResult:
         """Resolve a crawled product title to an existing or new canonical_fingerprint."""
-        sig = extract_entity_signature(title, category=category, brand_hint=brand_hint)
+        sig = extract_entity_signature(
+            title, category=category, brand_hint=brand_hint, locale=locale
+        )
         fp = sig.canonical_fingerprint
         if fp in self._exact_fps:
             return EntityMatchResult(

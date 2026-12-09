@@ -17,23 +17,31 @@ thousands_separators:
 unit_aliases:
   "تومان": IRT
   "تومن": IRT
+  "تومانی": IRT
+  "تومنی": IRT
   "تومانء": IRT
   "irt": IRT
   "toman": IRT
   "ریال": IRR
   "ريال": IRR
+  "ریالی": IRR
   "irr": IRR
   "rial": IRR
   "$": USD
   "دلار": USD
+  "دلاری": USD
   "usd": USD
   "€": EUR
   "یورو": EUR
+  "یورویی": EUR
   "eur": EUR
 multipliers:
   "هزار": 1000
+  "هزاری": 1000
   "میلیون": 1000000
   "ملیون": 1000000
+  "میلیونی": 1000000
+  "میل": 1000000
   "ت": 1
   "میلیارد": 1000000000
   "k": 1000

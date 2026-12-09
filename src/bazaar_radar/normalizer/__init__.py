@@ -15,7 +15,15 @@ from bazaar_radar.normalizer.entity_matcher import (
     EntitySignature,
     extract_entity_signature,
 )
-from bazaar_radar.normalizer.locale_loader import LocalePack, list_available_locales, load_locale
+from bazaar_radar.normalizer.locale_loader import (
+    LocalePack,
+    clear_locale_overlays,
+    get_locale_overlay_version,
+    list_available_locales,
+    load_locale,
+    register_locale_overlay,
+    resolve_category_spec,
+)
 
 __all__ = [
     "CanonicalEntityMatcher",
@@ -25,10 +33,14 @@ __all__ = [
     "NormalizedMoney",
     "NormalizedQuery",
     "build_canonical_cache_key",
+    "clear_locale_overlays",
     "extract_entity_signature",
+    "get_locale_overlay_version",
     "list_available_locales",
     "load_locale",
     "normalize_query",
     "normalize_text",
     "parse_money",
+    "register_locale_overlay",
+    "resolve_category_spec",
 ]

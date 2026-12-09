@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bazaar Radar Brand Aliases Schema",
+  "type": "object",
+  "required": ["locale", "version", "aliases"],
+  "additionalProperties": false,
+  "properties": {
+    "locale": { "type": "string", "minLength": 2, "maxLength": 16 },
+    "version": { "type": "string", "minLength": 1 },
+    "aliases": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}
