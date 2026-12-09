@@ -314,6 +314,28 @@ uv run bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.
 
 ---
 
+## تکامل و بهینه‌سازی دیتاست‌ها برای فروشگاه و بازار شما (بدون کدنویسی)
+
+هر فروشنده، مدیر کاتالوگ یا توسعه‌دهنده می‌تواند برای بالا بردن دقت خروجی در صنف کاری خودش، دیتاست‌های متنی و استاندارد زیر پوشهٔ <code dir="ltr">locales/&lt;lang&gt;/</code> را به‌روزرسانی کند یا دیتاست اختصاصی فروشگاهش را در زمان اجرا با <code dir="ltr">register_locale_overlay()</code> تزریق کند:
+
+| فایل دیتاست (<code dir="ltr">locales/&lt;lang&gt;/</code>) | چه چیزی می‌توانید اضافه یا اصلاح کنید؟ | اثر مستقیم روی کیفیت خروجی |
+| ---: | ---: | ---: |
+| <code dir="ltr">category_specs.yaml</code> | دسته‌بندی‌های جدید، مشخصات فنی الزامی، شعارهای مبهم و بازهٔ قیمت | شکار دقیق مشخصات جاافتاده و خطای ۱۰ برابری قیمت در صنف شما |
+| <code dir="ltr">category_taxonomy.json</code> (اختیاری) | نگاشت صدها یا هزاران زیرشاخه به الگوهای پایه در <code dir="ltr">O(1)</code> | پوشش کل کاتالوگ بدون تکرار قوانین |
+| <code dir="ltr">synonyms.json</code> | اصطلاحات محاوره‌ای و عبارات واقعی جستجوی مشتریان | فهم بهتر کوئری‌ها و افزایش نرخ اصابت کش |
+| <code dir="ltr">brand_aliases.json</code> (اختیاری) | املاهای فارسی/انگلیسی و غلط‌های رایج نام برندها | ادغام دقیق کالاهای همسان بین فروشگاه‌ها بدون نیاز به مدل زبانی |
+| <code dir="ltr">slop_patterns.yaml</code> | کلیشه‌های رپورتاژ، نظرات صرفاً ارسال و کلیدواژه‌های تقلبی/عیب | فیلتر دقیق‌تر نظرات فیک و حفظ نقاط ضعف واقعی کالا |
+| <code dir="ltr">currency_rules.yaml</code> | مخفف‌های قیمت و واحدهای رایج بازار | استخراج قطعی قیمت بدون خطای ریال و تومان |
+
+</div>
+
+> [!TIP]
+> **راهنمای گام‌به‌گام با مثال‌های آماده (ویرایش مستقیم فایل‌ها، تزریق دیتاست خصوصی با <code dir="ltr">register_locale_overlay()</code> و تکامل خودکار با <code dir="ltr">Quorum &gt;= 5</code> و <code dir="ltr">LogQuantileSketch</code>):** [راهنمای افزودن دسته‌بندی، مترادف و تکامل دیتاست‌ها](docs/i18n/fa/knowledge-datasets-guide.md) را ببینید.
+
+<div dir="rtl">
+
+---
+
 ## توسعه و اتصال بدون نیاز به فورک
 
 1. **افزودن زبان جدید در کمتر از ۳۰ دقیقه:** پنج فایل استاندارد را زیر پوشه <code dir="ltr">locales/&lt;lang&gt;/</code> قرار دهید (<code dir="ltr">messages.yaml</code>، <code dir="ltr">synonyms.json</code>، <code dir="ltr">currency_rules.yaml</code>، <code dir="ltr">slop_patterns.yaml</code> و <code dir="ltr">category_specs.yaml</code>) و تست <code dir="ltr">tests/unit/test_locale_packs.py</code> را اجرا کنید. راهنمای کامل در [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md) قرار دارد.
@@ -348,6 +370,7 @@ uv run pytest -v
 
 ### مستندات فنی و اسکیماها
 
+- **تکامل و بهینه‌سازی دیتاست‌ها:** [نسخه فارسی](docs/i18n/fa/knowledge-datasets-guide.md) · [English](docs/i18n/en/knowledge-datasets-guide.md)
 - **معماری سیستم:** [نسخه فارسی](docs/i18n/fa/architecture.md) · [English](docs/i18n/en/architecture.md)
 - **راهنمای <span dir="ltr">MCP</span> و <span dir="ltr">UCP</span>:** [نسخه فارسی](docs/i18n/fa/mcp-guide.md) · [English](docs/i18n/en/mcp-guide.md)
 - **راهنمای فید لینتر:** [نسخه فارسی](docs/i18n/fa/linter-guide.md) · [English](docs/i18n/en/linter-guide.md)

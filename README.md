@@ -246,6 +246,24 @@ Measured offline on Python 3.12 (`uv run pytest tests/benchmarks/test_storage_ce
 
 ---
 
+## Customizing & Evolving Datasets (Improve Accuracy Without Touching Code)
+
+Every store owner, catalog team, or developer can directly improve Bazaar Radar's output by editing or extending the plain-text, schema-validated datasets under `locales/<lang>/`—or injecting private overlays at runtime via `register_locale_overlay()`:
+
+| Dataset (`locales/<lang>/`) | What You Can Add / Tune | Direct Impact on Output |
+| :--- | :--- | :--- |
+| `category_specs.yaml` | New product categories, required specs, vague claims, price bands | Catches missing specs and 10x price errors tailored to your niche |
+| `category_taxonomy.json` *(optional)* | Map hundreds/thousands of leaf slugs to base archetypes in `O(1)` | Full catalog coverage without duplicating rules |
+| `synonyms.json` | Customer slang, abbreviations, and colloquial search phrases | Better query understanding and higher cache hit rates |
+| `brand_aliases.json` *(optional)* | Multilingual brand spellings and common typos | Cleaner cross-site product merging (`CanonicalEntityMatcher`) |
+| `slop_patterns.yaml` | Niche advertorial clichés, delivery-only fluff, counterfeit keywords | Sharper fake-review filtering and real buyer caveats |
+| `currency_rules.yaml` | Regional price shorthand and multiplier words | Exact `Decimal` price extraction with zero hallucinations |
+
+> [!TIP]
+> **Full step-by-step guide with copy-paste examples (manual edits, private `register_locale_overlay()` hooks, and automatic `Quorum >= 5` + `LogQuantileSketch` self-evolution):** see [Customizing & Evolving Datasets](docs/i18n/en/knowledge-datasets-guide.md).
+
+---
+
 ## Extending Without Forking
 
 1. **Add a language pack in < 30 minutes:** Drop 5 schema-validated files under `locales/<lang>/` (`messages.yaml`, `synonyms.json`, `currency_rules.yaml`, `slop_patterns.yaml`, `category_specs.yaml`) and run `uv run pytest tests/unit/test_locale_packs.py`. Guide: [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
@@ -271,6 +289,7 @@ uv run pytest -v
 ```
 
 ### Docs & Schemas
+- **Customizing & Evolving Datasets:** [English](docs/i18n/en/knowledge-datasets-guide.md) · [Persian](docs/i18n/fa/knowledge-datasets-guide.md)
 - **Architecture:** [English](docs/i18n/en/architecture.md) · [Persian](docs/i18n/fa/architecture.md)
 - **MCP & UCP Guide:** [English](docs/i18n/en/mcp-guide.md) · [Persian](docs/i18n/fa/mcp-guide.md)
 - **Merchant Feed Linter:** [English](docs/i18n/en/linter-guide.md) · [Persian](docs/i18n/fa/linter-guide.md)
