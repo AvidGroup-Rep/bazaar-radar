@@ -4,14 +4,14 @@
 
 # Bazaar Radar
 
-**Deterministic commerce intelligence, anti-slop review filtering, merchant feed linter, scalable compact learning memory, and `UCP-over-MCP` server.**
+**Fast, deterministic commerce intelligence for AI shopping agents and online stores — zero LLM API keys, under 5 ms.**
 
-[![Version](https://img.shields.io/badge/release-v0.5.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+[![PyPI](https://img.shields.io/pypi/v/bazaar-radar?color=2563eb&style=flat-square)](https://pypi.org/project/bazaar-radar/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#why-bazaar-radar-exists)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#benchmarks)
-[![Memory](https://img.shields.io/badge/storage-Compact_%7C_Unlimited-7c3aed?style=flat-square)](#benchmarks)
-[![Google Schema Sync](https://img.shields.io/badge/Google_Schema-Auto_Synced_Weekly-ea580c?style=flat-square)](#automated-google--schemaorg-commerce-spec-sync)
+[![Protocols](https://img.shields.io/badge/protocols-UCP_%2B_ACP_%2B_AP2_%2B_MCP-7c3aed?style=flat-square)](#what-bazaar-radar-actually-does)
+[![Google Schema Sync](https://img.shields.io/badge/Google_Schema-Auto_Synced_Weekly-ea580c?style=flat-square)](#weekly-google--schemaorg-spec-sync)
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
 [![Glama MCP](https://glama.ai/mcp/servers/AvidGroup-Rep/bazaar-radar/badges/score.svg)](https://glama.ai/mcp/servers/AvidGroup-Rep/bazaar-radar)
@@ -24,59 +24,46 @@
 
 ## Why Bazaar Radar Exists
 
-Hook a general-purpose LLM up to live shopping queries or raw merchant catalogs and three bugs show up on day one:
+Point an LLM straight at raw product feeds or live shopping pages and the same ugly failures show up in the first hour:
 
-1. **Broken prices and colloquial specs:** Real shoppers write *"fast charge Type-C powerbank under $49"* or *"65W GaN brick around 40 bucks"*. Raw prompts routinely misparse currency units, confuse watts with battery capacity, or miss regional 10x scale errors.
-2. **Advertorials and fake reviews:** The same paid review pasted across fifteen blogs, or twenty 5-star reviews posted in the same hour, looks like genuine consensus to an LLM.
-3. **Broken merchant feeds:** Prices drift from the live checkout page, required specs are missing, and a single misplaced zero can list a $30 charger at $300.
+- **One missing zero ruins a catalog:** A `$30` USB-C charger goes live at `$300`, or a `500 g` jar quietly shrinks to `420 g` at the same shelf price — and the model still calls it a "great deal".
+- **Fake reviews and copy-pasted advertorials fool the prompt:** Twenty 5-star reviews posted in the same hour, or the exact same sponsored review copied across fifteen blogs, read like honest buyer consensus.
+- **Bad variant merges break price comparison:** A `30 ml` serum gets merged with a `50 ml` bottle, a `2-pack` gets compared against a single unit, or a `20,000 mAh` powerbank claiming `110 g` slips through without a single warning.
 
-Bazaar Radar handles all of this **deterministically** in Python 3.12+. Every hot path runs in under 5 ms, reads zero browser cookies, enforces fail-closed SSRF checks on every redirect hop, and packs its self-improving memory (`WITHOUT ROWID` SQLite, 2-byte `CompactSlotFilter`, and ~2 KB streaming `LogQuantileSketch` price distributions) under **100 MB** by default—or lets it grow without limits via `StorageLimits.unlimited()`.
+**Bazaar Radar fixes all of this deterministically in Python 3.12+.** Every hot path runs in **under 5 ms**, reads **zero browser cookies**, enforces fail-closed SSRF checks on every redirect hop, and keeps its self-improving SQLite memory under **100 MB** by default (or grows without limits via `StorageLimits.unlimited()`).
 
 > [!IMPORTANT]
 > **Host-LLM Native — <mark>Zero LLM API Keys Required</mark>**
 >
-> When Bazaar Radar runs as an MCP server or Agent Skill inside Antigravity, Claude, Codex, or Cursor, **your host model already does the reasoning**. Calling another LLM inside an MCP tool doubles token spend, adds seconds of latency, and breaks zero-config `uvx` installs. Bazaar Radar stays 100% deterministic, local, and instant—while keeping an optional `ILlmRouter` port open if you ever want standalone CLI summarization.
+> When Bazaar Radar runs as an MCP server or Agent Skill inside Antigravity, Claude, Codex, or Cursor, **your host model already handles reasoning**. Calling a second LLM inside an MCP tool doubles token bills, adds seconds of lag, and breaks one-command `uvx` installs. Bazaar Radar stays 100% local, deterministic, and instant — while leaving an optional `ILlmRouter` port open if you ever want standalone CLI summarization.
 
 ---
 
-## Who Uses It (and How)
+## What Bazaar Radar Actually Does
 
-### Store Owners & Merchants
+### 1. For Store Owners & Merchants (Zero Storefront Slowdown)
 
 > [!TIP]
-> **Two zero-code ways to make your store readable by AI shopping agents:**
-> 1. **1-Click WooCommerce Plugin (`8 KB` zip):** Download `bazaar-radar-woocommerce.zip` from [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases), upload in WordPress Admin, and activate. Your store immediately exposes `/.well-known/ucp`, a read-only MCP endpoint, `ETag/304` catalog caching, `ProductGroup` JSON-LD, and an in-admin feed health linter.
-> 2. **Free Local Web Linter:** Paste or upload any JSON feed to catch 10x currency typos, missing specs, and live price drift in seconds.
+> **Make your store readable by BOTH Google Gemini (`UCP`) and ChatGPT Shopping (`ACP`) in 60 seconds:**
+> 1. **1-Click WooCommerce Plugin (`9.8 KB` zip):** Download `bazaar-radar-woocommerce.zip` from [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases), upload in WordPress Admin, and activate. Your store immediately exposes `/.well-known/ucp`, a read-only MCP endpoint, a **5-minute Transient-cached + `ETag/304` OpenAI ACP feed (`/wp-json/bazaar-radar/v1/acp-feed`)**, Google 2026 `ProductGroup` JSON-LD, and an in-admin health linter. **Zero code runs on customer page loads — repeated AI agent polls hit 0 database queries.**
+> 2. **Dual-Protocol Feed Linter (`UCP + ACP`):** Catch 10x/100x price typos, titles over 150 chars, `"N/A"` brand placeholders, bad GTIN check digits, missing category specs, and live checkout price drift locally or in CI.
 
 ```bash
-uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar serve --host 127.0.0.1 --port 8088
-# Open http://127.0.0.1:8088/linter in your browser
+# Lint any JSON feed against BOTH Google UCP and OpenAI/Stripe ACP 2026 rules
+uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
+
+# Or open the free local Web Linter UI at http://127.0.0.1:8088/linter
+uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 ```
 
-### Shoppers & Shopping Assistants
-- **Labeled facts, never guesses:** Every claim is tagged as **verified by manufacturer**, **claimed by seller**, **conflicting**, or **unknown** (`W3C PROV-O`).
-- **Advertorial & review-ring filtering:** Near-duplicate promo posts are collapsed (`SimHash` + `MinHashLSH`), and coordinated review bursts are flagged with graph clustering (`NetworkX`).
-- **Buy-now vs. wait & fake-discount detection:** Checks 30-day price position, detects 60–90 day pre-sale markups (`detect_fake_discount`), computes true Total Landed Cost (item + shipping + installment fee), and watches for post-purchase price drops inside your cancellation window.
-- **Signed decision receipts & AP2 mandates:** Optional `Ed25519` receipts (`SignedDecisionReceipt`) and AP2-ready `PurchaseMandateDraft` envelopes record the exact price ceiling, SKU hash, seller, and expiry behind a recommendation.
-- **v0.5.0 Data-Moat & Protocol Suite (`< 0.5 ms` hot paths, zero new heavy deps):**
-  - **Dual Google UCP + OpenAI/Stripe ACP 2026 Linter (`--spec both`)** plus a Transient-cached, `ETag/304` `/acp-feed` endpoint in the 1-click WooCommerce `v0.5.0` plugin (zero storefront slowdown).
-  - **Spec-Veto Entity Resolution:** GTIN/MPN exact blocking + hard variant veto (`30ml != 50ml`, `shade 01 != 02`, `2-pack != 4-pack`) + borderline LLM routing.
-  - **GS1 Digital Link / GTIN Check-Digit Validator** + opt-in async **Open Beauty & Open Food Facts** bridge (`to_evidence_claims`).
-  - **Unit-Price & Shrinkflation Guard:** Bilingual net-quantity extraction (`100g`/`100ml`/`1pc`/`1m`) catching hidden pack-size traps.
-  - **Counterfeit & Physical-Sanity Guard:** Detects title-vs-description copy/repack contradictions, brand price-floor anomalies, and physically impossible specs (e.g., `20000mAh` at `110g`).
-  - **Declarative Compatibility & Conflict Rules (`bazaar_check_compatibility`):** Sub-0.05 ms electronics (`PD/PPS/E-Marker`, missing adapter) and skincare (`Retinol + AHA/BHA`, comedogenic/fragrance) checks.
-
-### Product, SEO & Catalog Teams
-- **CI/CD feed gate:** Fail builds automatically when a merchant feed has 10x price errors or missing category specs.
-- **30-day market research without SEO noise:** Pulls public RSS, web pages, and YouTube transcripts, collapses duplicate promo copy, and separates urgent low-engagement signals (tariffs, recalls, gateway outages) into an `Alert Lane`.
-
-```bash
-# Block broken feeds in CI (exits with code 2 on errors)
-uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar lint feed.json --lang en --fail-on-error
-
-# 30-day anti-slop research across public RSS feeds
-uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar research "65W GaN USB-C charger" --rss https://example.com/feed.xml --lang en
-```
+### 2. For Shopping Agents, Marketplaces & Catalog Teams
+- **<mark>Spec-Veto Entity Resolution</mark> (`< 0.2 ms`):** Merges identical SKUs across noisy websites using exact `GTIN`/`MPN` blocking and hard spec vetoes (`30 ml != 50 ml`, cosmetic `shade 01 != 02`, `2-pack != 4-pack`, `128 GB != 256 GB` — while never confusing `5G` cellular tags with `5 g` weight). Only the 2–5% truly ambiguous pairs get flagged for LLM review.
+- **<mark>GS1 / GTIN Check-Digit + Open Beauty & Food Facts</mark>:** Mathematically rejects fake/typo barcodes (`GTIN-8/12/13/14`) in `< 0.01 ms`, parses **GS1 Digital Link** URIs, and offers an opt-in async, SSRF-guarded, LRU-cached bridge to **Open Beauty Facts** and **Open Food Facts** (`to_evidence_claims`).
+- **<mark>Unit-Price Normalizer & Shrinkflation Guard</mark>:** Parses bilingual quantities (`3 x 50 ml`, `1.2 kg`, `4-pack`) into standardized unit prices (`per 100 g`, `per 100 ml`, `per 1 pc`, `per 1 m`) and flags hidden pack-size drops (`500 g -> 420 g` at the same shelf price).
+- **<mark>Counterfeit, Repack & Physical-Sanity Guard</mark>:** Catches title-vs-description contradictions (title claims `"Original"` while description hides `"Grade A / Repack / No Box"`), suspicious brand price floors, and physically impossible specs (like a `20,000 mAh` powerbank claiming `110 g`).
+- **<mark>Compatibility & Conflict Rules (`bazaar_check_compatibility`)</mark>:** Sub-0.05 ms declarative YAML rules catching electronics mismatches (`> 60W` USB-C needing a `5A E-Marker` cable, Samsung `45W` needing `PPS`, Lightning vs. USB-C, missing adapter in box) and skincare conflicts (`Retinol + AHA/BHA`, comedogenic oils on oily skin, fragrance on sensitive skin).
+- **<mark>Anti-Slop Reviews & Fake-Discount Math</mark>:** Collapses copy-pasted promo posts (`SimHash` + `MinHashLSH`), flags coordinated review rings (`NetworkX`), strips low-information reviews (*"arrived fast, 5 stars"*) before your LLM sees them, spots 60–90 day pre-sale markups (`detect_fake_discount`), and computes true **Total Landed Cost**.
+- **<mark>Cryptographic Receipts & Google AP2-Ready Mandates</mark>:** Every verified offer can emit an `Ed25519`-signed `SignedDecisionReceipt` (`W3C PROV-O` + `RFC 8785 JCS`) and an optional **`PurchaseMandateDraft` (`AP2-Mandate-Draft-v1`)** binding the exact SKU hash, price ceiling, seller, and expiry with fail-closed verification.
 
 ---
 
@@ -84,12 +71,12 @@ uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar re
 
 ```mermaid
 flowchart LR
-  IN["Query / Merchant Feed / URLs"] --> NORM["1. Normalizer\nUnicode & BiDi · O(n) Aho-Corasick · Decimal Currency"]
-  NORM --> EV["2. Evidence & Research\nFail-Closed SSRF · robots.txt · SimHash/MinHashLSH · Review Rings"]
-  EV --> REC["3. Verifier & Linter\nW3C PROV-O · Ed25519 Receipts · 10x Outlier · Live JSON-LD"]
-  REC --> MEM["4. Bounded Brain (<= 100 MB)\n48h TTL · O(1) Bayesian Trust · Partitioned Slop Filter · Quorum>=5"]
-  REC --> REG["5. Regret & Landed Cost\nBuy-Now vs Wait · 60-90d Fake Discount · Total Landed Cost"]
-  MEM --> IFACE["6. Interfaces\nCLI · /linter UI · /.well-known/ucp · 7 MIOU-Safe MCP Tools"]
+  IN["Queries · Feeds · Barcodes · URLs"] --> NORM["1. Normalizer & Identity\nBiDi · Synonyms · Decimal Money · GS1/GTIN · Spec-Veto ER"]
+  NORM --> EV["2. Evidence & Safety\nFail-Closed SSRF · Anti-Slop · Review Rings · Authenticity · Compatibility"]
+  EV --> REC["3. Verifier & Dual Linter\nGoogle UCP + OpenAI ACP · PROV-O + Ed25519 · AP2 Mandate Draft"]
+  REC --> MEM["4. Compact / Unlimited Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
+  REC --> REG["5. Regret & Value Math\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price & Shrinkflation"]
+  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 8 MCP Tools · WooCommerce"]
   REG --> IFACE
 ```
 
@@ -98,27 +85,28 @@ flowchart LR
 | Capability | Bazaar Radar (`Apache-2.0`) | Cookie-Reading Scrapers | Raw LLM Wrappers |
 | :--- | :---: | :---: | :---: |
 | **Security (`MIOU-Safe-v1`, zero browser cookies)** | $\color{#16a34a}{\textsf{Yes (CI-enforced)}}$ | $\color{#dc2626}{\textsf{Reads local cookies}}$ | $\color{#64748b}{\textsf{N/A}}$ |
-| **Fail-closed SSRF guard across every redirect** | $\color{#16a34a}{\textsf{Yes}}$ | $\color{#d97706}{\textsf{Rarely}}$ | $\color{#dc2626}{\textsf{No}}$ |
-| **Exact `IRT`/`IRR`/`USD`/`EUR` math (`Decimal`)** | $\color{#16a34a}{\textsf{Yes (Hypothesis-tested)}}$ | $\color{#d97706}{\textsf{Brittle regex}}$ | $\color{#dc2626}{\textsf{Hallucination-prone}}$ |
-| **10x / 100x currency-scale outlier detection** | $\color{#16a34a}{\textsf{Yes (Rial/Toman & USD/cents)}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{Unreliable}}$ |
+| **Dual Google UCP + OpenAI/Stripe ACP 2026 linter** | $\color{#16a34a}{\textsf{Yes (CLI + MCP + Woo)}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{No}}$ |
+| **10x / 100x currency typos & Shrinkflation math** | $\color{#16a34a}{\textsf{Yes (< 0.1 ms)}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{Hallucination-prone}}$ |
+| **Spec-Veto ER + GS1/GTIN + Counterfeit guard** | $\color{#16a34a}{\textsf{Yes (< 0.2 ms)}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#d97706}{\textsf{High token cost}}$ |
 | **Anti-slop `SimHash` + `MinHashLSH` + review rings** | $\color{#16a34a}{\textsf{2.75 ms / 20 docs}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#d97706}{\textsf{High token cost}}$ |
-| **Signed `W3C PROV-O` `Ed25519` receipts** | $\color{#16a34a}{\textsf{0.19 ms sign+verify}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{No}}$ |
-| **Self-improving memory capped under `100 MB`** | $\color{#16a34a}{\textsf{Yes (48h TTL + Quorum)}}$ | $\color{#dc2626}{\textsf{Unbounded}}$ | $\color{#64748b}{\textsf{Stateless}}$ |
+| **`Ed25519` PROV-O receipts & AP2 Mandate Drafts** | $\color{#16a34a}{\textsf{0.19 ms sign+verify}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{No}}$ |
 | **Zero-bias ranking (immune to sponsored flags)** | $\color{#16a34a}{\textsf{Yes (50-case gate)}}$ | $\color{#dc2626}{\textsf{No}}$ | $\color{#dc2626}{\textsf{Prompt-injectable}}$ |
 
 ---
 
-## Install as an Agent Skill or CLI
+## Quick Install (PyPI, `uvx`, or Agent Skill)
 
-Locale packs (`en`, `fa`) ship inside the Python wheel, so everything runs from any workspace without cloning the repo.
+Bazaar Radar is published on **PyPI** (`bazaar-radar`), with all locale packs (`en`, `fa`) bundled inside the wheel.
 
 ```bash
-# Option A: Install as an Agent Skill (Antigravity, Claude Code, Codex, Cursor, Gemini CLI)
-npx skills add AvidGroup-Rep/bazaar-radar
+# Run immediately with zero setup (uvx)
+uvx bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
 
-# Option B: Install the global CLI & MCP binary via uv
-uv tool install git+https://github.com/AvidGroup-Rep/bazaar-radar.git
-bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
+# Or install as a Python library / CLI
+pip install bazaar-radar
+
+# Or install as an Agent Skill (Antigravity, Claude Code, Codex, Cursor, Gemini CLI)
+npx skills add AvidGroup-Rep/bazaar-radar
 ```
 
 Manual skill placement (copy `skills/bazaar-radar/`):
@@ -130,7 +118,7 @@ Manual skill placement (copy `skills/bazaar-radar/`):
 
 ## MCP Server Setup (`MIOU-Safe-v1`)
 
-Bazaar Radar exposes **7 annotated MCP tools** (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`, strict JSON schemas) plus `GET /.well-known/ucp`.
+Bazaar Radar exposes **8 annotated MCP tools** (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`, strict JSON schemas) plus `GET /.well-known/ucp`.
 
 ### Google Antigravity (`mcp_config.json`) & Claude Desktop (`claude_desktop_config.json`)
 ```json
@@ -138,14 +126,7 @@ Bazaar Radar exposes **7 annotated MCP tools** (`readOnlyHint`, `destructiveHint
   "mcpServers": {
     "bazaar-radar": {
       "command": "uvx",
-      "args": [
-        "--from",
-        "git+https://github.com/AvidGroup-Rep/bazaar-radar.git",
-        "bazaar-radar",
-        "mcp",
-        "--transport",
-        "stdio"
-      ]
+      "args": ["bazaar-radar", "mcp", "--transport", "stdio"]
     }
   }
 }
@@ -155,7 +136,7 @@ Bazaar Radar exposes **7 annotated MCP tools** (`readOnlyHint`, `destructiveHint
 ```toml
 [mcp_servers.bazaar-radar]
 command = "uvx"
-args = ["--from", "git+https://github.com/AvidGroup-Rep/bazaar-radar.git", "bazaar-radar", "mcp", "--transport", "stdio"]
+args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 ```
 
 ### Cursor (`.cursor/mcp.json`)
@@ -164,36 +145,30 @@ args = ["--from", "git+https://github.com/AvidGroup-Rep/bazaar-radar.git", "baza
   "mcpServers": {
     "bazaar-radar-http": {
       "url": "http://127.0.0.1:8088/mcp/"
-    },
-    "bazaar-radar-ts-bridge": {
-      "command": "node",
-      "args": ["/path/to/bazaar-radar/packages/mcp-ts-bridge/dist/index.js"],
-      "env": {
-        "BAZAAR_RADAR_MCP_URL": "http://127.0.0.1:8088/mcp/"
-      }
     }
   }
 }
 ```
 
-### Available MCP Tools
+### All 8 MCP Tools
 
 | Tool | `readOnlyHint` | `openWorldHint` | What It Does |
 | :--- | :---: | :---: | :--- |
 | `bazaar_normalize_query` | `true` | `false` | Unicode/BiDi cleanup, `O(n)` synonyms, exact currency extraction |
 | `bazaar_research_market` | `true` | `true` | 30-day multi-source research, anti-slop dedup, `Alert Lane` |
-| `bazaar_lint_feed` | `true` | `true` | 10x price outliers, missing specs, vague claims, freshness TTL |
-| `bazaar_verify_offer_evidence` | `true` | `true` | `W3C PROV-O` reconciliation + `Ed25519` signed receipt |
+| `bazaar_lint_feed` | `true` | `true` | Dual Google UCP + OpenAI ACP (`spec=ucp\|acp\|both`), 10x/100x typos, specs, TTL |
+| `bazaar_verify_offer_evidence` | `true` | `true` | `W3C PROV-O` claim reconciliation + `Ed25519` signed receipt |
 | `bazaar_assess_regret` | `true` | `false` | 30-day buy-now vs. wait verdict |
+| `bazaar_check_compatibility` | `true` | `false` | Electronics & skincare compatibility, conflict, and missing-accessory checks |
 | `bazaar_catalog_search` | `true` | `false` | Search through registered `ICatalogProvider` plugins |
-| `bazaar_create_checkout_link` | `false` | `false` | Idempotent checkout URL via `ICatalogProvider` (never auto-charges) |
+| `bazaar_create_checkout_link` | `false` | `false` | Idempotent checkout URL + optional `AP2` `PurchaseMandateDraft` (never auto-charges) |
 
 ---
 
 ## Real Output Examples
 
 ```bash
-uv run bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
+uvx bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
 ```
 ```json
 {
@@ -213,7 +188,7 @@ uv run bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang
 ```
 
 ```bash
-uv run bazaar-radar lint tests/fixtures/sample_feed_en.json --lang en
+uvx bazaar-radar lint tests/fixtures/sample_feed_en.json --lang en --spec both
 ```
 ```text
                     Bazaar Radar Merchant Feed Lint Report
@@ -237,61 +212,58 @@ Feed lint found issues requiring merchant attention. (items=5, errors=2, warning
 
 ## Benchmarks
 
-Measured offline on Python 3.12 (`uv run pytest tests/benchmarks/test_storage_ceiling.py`):
+Measured offline on Python 3.12+ (`uv run pytest tests/benchmarks/test_storage_ceiling.py` and `scripts/preflight.py --bench-only`):
 
 | Path / Budget Gate | Measured (p95) | Hard Limit | Result |
 | :--- | :---: | :---: | :---: |
 | Query normalization + currency parse | $\color{#0284c7}{\textsf{0.28 ms}}$ | `< 2.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
 | Anti-slop `SimHash` + `MinHashLSH` (20 docs) | $\color{#0284c7}{\textsf{2.75 ms}}$ | `< 5.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
-| Bayesian seller trust update (`O(1)`) | $\color{#0284c7}{\textsf{0.003 ms}}$ | `< 1.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
-| `Ed25519` receipt sign + verify | $\color{#0284c7}{\textsf{0.19 ms}}$ | `< 1.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
-| Deterministic lint of 100-item feed | $\color{#0284c7}{\textsf{1.05 ms}}$ | `< 120.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
-| Cross-site product signature (`extract_entity_signature`) | $\color{#0284c7}{\textsf{0.018 ms}}$ | `< 0.5 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
-| Streaming single-offer gate (`lint_single_offer`) | $\color{#0284c7}{\textsf{0.0027 ms}}$ | `< 0.05 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
-| Partitioned 20-review pre-filter (`prefilter_for_distillation`) | $\color{#0284c7}{\textsf{0.55 ms}}$ | `< 2.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
-| Experience-density + 60–90d fake discount + Total Landed Cost | $\color{#0284c7}{\textsf{< 0.05 ms}}$ | `< 0.5 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
+| Spec-Veto ER + GS1 check-digit + Compatibility | $\color{#0284c7}{\textsf{< 0.20 ms}}$ | `< 1.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
+| Unit-price / Shrinkflation + Counterfeit guard | $\color{#0284c7}{\textsf{< 0.20 ms}}$ | `< 0.5 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
+| `Ed25519` receipt / AP2 mandate sign + verify | $\color{#0284c7}{\textsf{0.19 ms}}$ | `< 1.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
+| 60x concurrent API/MCP burst (`preflight.py`) | $\color{#0284c7}{\textsf{p50 3.33 ms · 0.47 MiB}}$ | `0 errors` | $\color{#16a34a}{\textsf{PASS}}$ |
 | Compact brain storage (10M simulated annual events) | $\color{#7c3aed}{\textsf{< 50 MB}}$ | `< 100 MB` | $\color{#16a34a}{\textsf{PASS}}$ |
 
 > [!NOTE]
-> **Single-Server In-Process Mode (Zero Extra Services):** If you already run FastAPI or Taskiq workers, import `bazaar_radar` directly as a Python library (`0 ms` network hop, `< 10 MB` default RAM per worker in `CategoryPartitionedSlopFilter`). Only run `bazaar-radar serve` when you want the `/linter` UI or external MCP. Built-in cost guards (`score_review_experience_density`, `build_canonical_cache_key`, `DomainLayoutDriftGuard`, `compute_adaptive_recrawl_hours`) cut crawl waste and downstream LLM tokens before a single prompt is sent.
+> **Single-Server In-Process Mode:** Already running FastAPI, Django, or Taskiq workers? Import `bazaar_radar` directly as a Python library (`0 ms` network hop, `< 10 MB` default RAM per worker). Only run `bazaar-radar serve` when you want the `/linter` web UI or an external MCP endpoint.
 
 ---
 
-## Customizing & Evolving Datasets (Improve Accuracy Without Touching Code)
+## Customizing & Evolving Datasets
 
-Every store owner, catalog team, or developer can directly improve Bazaar Radar's output by editing or extending the plain-text, schema-validated datasets under `locales/<lang>/`—or injecting private overlays at runtime via `register_locale_overlay()`:
+Every store owner or catalog team can tune accuracy without editing Python code by updating the schema-validated files under `locales/<lang>/` — or registering private runtime overlays via `register_locale_overlay()`:
 
-| Dataset (`locales/<lang>/`) | What You Can Add / Tune | Direct Impact on Output |
+| Dataset (`locales/<lang>/`) | What You Can Tune | Direct Effect |
 | :--- | :--- | :--- |
-| `category_specs.yaml` | New product categories, required specs, vague claims, price bands | Catches missing specs and 10x price errors tailored to your niche |
-| `category_taxonomy.json` *(optional)* | Map hundreds/thousands of leaf slugs to base archetypes in `O(1)` | Full catalog coverage without duplicating rules |
-| `synonyms.json` | Customer slang, abbreviations, and colloquial search phrases | Better query understanding and higher cache hit rates |
-| `brand_aliases.json` *(optional)* | Multilingual brand spellings and common typos | Cleaner cross-site product merging (`CanonicalEntityMatcher`) |
-| `slop_patterns.yaml` | Niche advertorial clichés, delivery-only fluff, counterfeit keywords | Sharper fake-review filtering and real buyer caveats |
-| `currency_rules.yaml` | Regional price shorthand and multiplier words | Exact `Decimal` price extraction with zero hallucinations |
+| `category_specs.yaml` | Categories, required specs, vague terms, price bands | Catches missing specs and 10x/100x price mistakes in your niche |
+| `category_taxonomy.json` *(optional)* | Map thousands of leaf slugs to base archetypes in `O(1)` | Full catalog coverage without duplicating rules |
+| `compatibility_rules.yaml` | Electronics & skincare compatibility/conflict rules | Domain-expert warnings in `< 0.05 ms` |
+| `synonyms.json` | Customer slang, abbreviations, colloquial queries | Better search recall and higher Redis cache hit rates |
+| `brand_aliases.json` *(optional)* | Multilingual brand spellings and typos | Cleaner cross-site SKU merging |
+| `slop_patterns.yaml` | Advertorial templates, fluff phrases, counterfeit cues | Sharper fake-review filtering |
 
 > [!TIP]
-> **Full step-by-step guide with copy-paste examples (manual edits, private `register_locale_overlay()` hooks, and automatic `Quorum >= 5` + `LogQuantileSketch` self-evolution):** see [Customizing & Evolving Datasets](docs/i18n/en/knowledge-datasets-guide.md).
+> Step-by-step examples for manual edits, private `register_locale_overlay()` hooks, and automatic `Quorum >= 5` self-evolution: [Customizing & Evolving Datasets](docs/i18n/en/knowledge-datasets-guide.md).
 
 ---
 
-## Automated Google & Schema.org Commerce Spec Sync
+## Weekly Google & Schema.org Spec Sync
 
 > [!IMPORTANT]
-> **Always Aligned With Latest Google Merchant & Structured Data Specs — <mark>Automated Weekly Drift Monitor</mark>**
+> **Automated Weekly Drift Monitor — Always Current With Upstream Commerce Specs**
 >
-> E-commerce structured data rules evolve constantly (`Product.category` / `CategoryCode`, strict `Offer.priceValidUntil` expiry enforcement, `ProductGroup` variants, `MerchantReturnPolicy`, `OfferShippingDetails`). Bazaar Radar ships with a weekly GitHub Actions workflow ([`.github/workflows/google-schema-sync.yml`](.github/workflows/google-schema-sync.yml)) powered by [`scripts/sync_google_schemas.py`](scripts/sync_google_schemas.py) that checks the official **Google Product Taxonomy** and **Schema.org** commerce definitions against [`docs/schemas/google_schema_baseline.json`](docs/schemas/google_schema_baseline.json) and opens a **Human-in-the-Loop Issue** with an exact property diff whenever upstream specs change—keeping the Feed Linter (`EXPIRED_PRICE_VALID_UNTIL`, `ProductGroup`, `CategoryCode`) and the 1-click WooCommerce JSON-LD plugin permanently up to date without blind breaking commits.
+> Structured data requirements (`ProductGroup`, `CategoryCode`, strict `Offer.priceValidUntil` expiry, `MerchantReturnPolicy`) change quietly. A weekly GitHub Actions workflow ([`google-schema-sync.yml`](.github/workflows/google-schema-sync.yml)) powered by [`scripts/sync_google_schemas.py`](scripts/sync_google_schemas.py) checks the official **Google Product Taxonomy** and **Schema.org** releases against [`docs/schemas/google_schema_baseline.json`](docs/schemas/google_schema_baseline.json) and opens a reviewable issue whenever upstream properties drift — keeping both the Feed Linter and WooCommerce plugin aligned without surprise breaking commits.
 
 ---
 
 ## Extending Without Forking
 
-1. **Add a language pack in < 30 minutes:** Drop 5 schema-validated files under `locales/<lang>/` (`messages.yaml`, `synonyms.json`, `currency_rules.yaml`, `slop_patterns.yaml`, `category_specs.yaml`) and run `uv run pytest tests/unit/test_locale_packs.py`. Guide: [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
+1. **Add a language pack in under 30 minutes:** Drop 5 schema-validated files under `locales/<lang>/` and run `uv run pytest tests/unit/test_locale_packs.py`. Guide: [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
 2. **Official connectors & WordPress plugin (`bazaar_radar.connectors`):**
-   - **WordPress / WooCommerce plugin (`packages/woocommerce-plugin/`):** Zero-Composer, HPOS-ready, PHP 7.4–8.4 plugin with `/.well-known/ucp`, read-only MCP, `ETag/304`, built-in 10x price check, `ProductGroup` JSON-LD, and optional `HMAC-SHA256` price/stock webhooks.
-   - **`WooCommerceMcpCatalogAdapter` & `ShopifyUcpCatalogAdapter`:** Connect independent stores directly over MCP/UCP instead of fragile HTML scrapers.
-   - **`ExternalMcpBridge` (disabled by default):** Bridge vetted external MCP servers (Exa, Tavily, Firecrawl, Meilisearch) behind 4 fail-closed gates—explicit allowlist, `SSRFGuard` on every redirect, `readOnlyHint=true`, and anti-poisoning text sanitization—without inflating your LLM's tool list.
-3. **Private plugins (Open-Core pattern):** Keep proprietary marketplace adapters in a separate package and register them under `[project.entry-points."bazaar_radar.plugins"]`. `bazaar_radar.plugins.discover_plugins()` loads them automatically with zero edits to core.
+   - **WordPress / WooCommerce plugin (`packages/woocommerce-plugin/`):** Zero-Composer, HPOS-ready, PHP 7.4–8.4 plugin with `/.well-known/ucp`, read-only MCP, 5-min Transient-cached + `ETag/304` OpenAI ACP feed (`/acp-feed`), Google 2026 `ProductGroup` JSON-LD, Admin UCP+ACP health linter, and optional `HMAC-SHA256` price/stock webhooks.
+   - **`WooCommerceMcpCatalogAdapter`, `ShopifyUcpCatalogAdapter`, & `OpenFactsClient`:** Query stores over MCP/UCP or enrich barcodes from Open Beauty/Food Facts instead of scraping brittle HTML.
+   - **`ExternalMcpBridge` (disabled by default):** Bridge vetted external MCP servers behind explicit allowlists, `SSRFGuard`, `readOnlyHint=true`, and anti-poisoning sanitization.
+3. **Private plugins (Open-Core):** Register proprietary marketplace adapters in a separate package under `[project.entry-points."bazaar_radar.plugins"]` — loaded automatically by `discover_plugins()` with zero core edits.
 
 ---
 
