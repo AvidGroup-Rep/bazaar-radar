@@ -233,3 +233,11 @@ class RegretAnalyzer:
             expected_savings_ratio=round(expected_savings, 4),
             explanation=explanation,
         )
+
+
+# Re-export deterministic unit-price & shrinkflation helpers for direct analyzer imports
+from bazaar_radar.regret.unit_price import (  # noqa: E402, F401
+    compute_unit_price,
+    detect_shrinkflation,
+    extract_net_quantity,
+)

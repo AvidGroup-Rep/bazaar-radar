@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 from bazaar_radar import __version__
 from bazaar_radar.config import get_settings
 from bazaar_radar.evidence.prov_receipt import (
+    create_purchase_mandate_draft,
     generate_ed25519_keypair,
     sign_decision_receipt,
     verify_decision_receipt,
@@ -24,8 +25,10 @@ from bazaar_radar.linter.models import FeedItemInput, LintReport
 from bazaar_radar.linter.rules import lint_feed
 from bazaar_radar.models import (
     ClaimStatus,
+    CurrencyCode,
     EvidenceClaim,
     NormalizedMoney,
+    PurchaseMandateDraft,
     SignedDecisionReceipt,
 )
 from bazaar_radar.normalizer.currency import parse_money
@@ -98,6 +101,7 @@ class CheckoutLinkResult(BaseModel):
     variant_id: str
     qty: int = Field(ge=1)
     checkout_url: str | None
+    ap2_mandate_draft: PurchaseMandateDraft | None = None
     next_step: str | None = None
 
 
@@ -120,7 +124,7 @@ def create_mcp_server(
     source_providers: list[ISourceProvider] | None = None,
     signing_key_b64: str | None = None,
 ) -> MCPServer:
-    """Create the MIOU-Safe Bazaar Radar MCPServer with all 7 strictly annotated tools."""
+    """Create the MIOU-Safe Bazaar Radar MCPServer with all 8 strictly annotated tools."""
     settings = get_settings()
     if catalog_provider is None or source_providers is None:
         discovered_catalog, discovered_sources = discover_plugins().resolve_providers()
@@ -383,7 +387,41 @@ def create_mcp_server(
         seller_key: str,
         variant_id: str,
         qty: int = 1,
+        include_ap2_mandate_draft: bool = False,
+        max_price_minor: int | None = None,
+        currency: CurrencyCode = "USD",
+        mandate_ttl_hours: int = 24,
     ) -> CheckoutLinkResult:
+        mandate_draft: PurchaseMandateDraft | None = None
+        if include_ap2_mandate_draft and max_price_minor is not None and max_price_minor >= 0:
+            now = datetime.now(UTC)
+            money = NormalizedMoney(
+                amount_minor=max_price_minor,
+                currency=currency,
+                original_text=f"{max_price_minor} {currency}",
+                confidence=1.0,
+            )
+            ephemeral_receipt = sign_decision_receipt(
+                receipt_id=f"rcpt-{uuid.uuid4().hex[:12]}",
+                locale="en",
+                seller_key=seller_key,
+                variant_id=variant_id,
+                price=money,
+                claims=[],
+                why_not=[],
+                commercial_disclosure={"sponsored": False},
+                checked_at=now,
+                private_key_b64=priv_key_b64,
+            )
+            mandate_draft = create_purchase_mandate_draft(
+                ephemeral_receipt,
+                mandate_id=f"mnd-{uuid.uuid4().hex[:12]}",
+                max_price=money,
+                expires_at=now + timedelta(hours=max(1, mandate_ttl_hours)),
+                private_key_b64=priv_key_b64,
+                requires_human_approval=True,
+            )
+
         if catalog_provider is None:
             return CheckoutLinkResult(
                 marketplace_id=None,
@@ -391,6 +429,7 @@ def create_mcp_server(
                 variant_id=variant_id,
                 qty=qty,
                 checkout_url=None,
+                ap2_mandate_draft=mandate_draft,
                 next_step=(
                     "Register an ICatalogProvider plugin under "
                     "entry-points group 'bazaar_radar.plugins' to generate checkout links."
@@ -403,6 +442,7 @@ def create_mcp_server(
             variant_id=variant_id,
             qty=qty,
             checkout_url=url,
+            ap2_mandate_draft=mandate_draft,
         )
 
     @mcp.tool(

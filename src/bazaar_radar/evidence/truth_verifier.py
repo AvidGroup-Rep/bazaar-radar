@@ -178,3 +178,11 @@ class TruthVerifier:
             conflicting_claim_keys=sorted(conflicting_keys),
             verified_ratio=round(ratio, 4),
         )
+
+
+# Re-export deterministic counterfeit & physical-sanity guard alongside TruthVerifier
+from bazaar_radar.evidence.authenticity import (  # noqa: E402, F401
+    AuthenticityAssessment,
+    AuthenticitySignal,
+    assess_offer_authenticity,
+)

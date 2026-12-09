@@ -180,3 +180,52 @@ def test_ap2_purchase_mandate_draft_sign_verify_and_fail_closed() -> None:
             expires_at=now + timedelta(hours=1),
             private_key_b64=priv_b64,
         )
+
+
+@pytest.mark.asyncio
+async def test_mcp_checkout_link_optional_ap2_mandate_and_compatibility_tool() -> None:
+    from mcp.types import CallToolResult
+
+    from bazaar_radar.mcp_server.server import create_mcp_server
+    from bazaar_radar.models import PurchaseMandateDraft
+
+    priv_b64, pub_b64 = generate_ed25519_keypair()
+    server = create_mcp_server(signing_key_b64=priv_b64)
+
+    # 1. Invoke bazaar_create_checkout_link with include_ap2_mandate_draft=True
+    raw_res = await server.call_tool(
+        "bazaar_create_checkout_link",
+        {
+            "seller_key": "store:demo_vendor",
+            "variant_id": "var-65w",
+            "qty": 1,
+            "include_ap2_mandate_draft": True,
+            "max_price_minor": 4999,
+            "currency": "USD",
+            "mandate_ttl_hours": 12,
+        },
+    )
+    assert isinstance(raw_res, CallToolResult)
+    assert raw_res.is_error is False
+    structured = raw_res.structured_content
+    assert isinstance(structured, dict)
+    assert structured["ap2_mandate_draft"] is not None
+
+    mandate = PurchaseMandateDraft.model_validate(structured["ap2_mandate_draft"], strict=False)
+    ok, err = verify_purchase_mandate_draft(mandate, pub_b64)
+    assert ok is True and err is None
+
+    # 2. Invoke bazaar_check_compatibility over MCP
+    raw_compat = await server.call_tool(
+        "bazaar_check_compatibility",
+        {
+            "texts": ["Retinol Night Serum", "Salicylic Acid BHA Toner"],
+            "locale": "en",
+        },
+    )
+    assert isinstance(raw_compat, CallToolResult)
+    assert raw_compat.is_error is False
+    compat_out = raw_compat.structured_content
+    assert isinstance(compat_out, dict)
+    assert compat_out["finding_count"] >= 1
+    assert any(f["rule_id"] == "skin_retinol_aha_bha_conflict" for f in compat_out["findings"])

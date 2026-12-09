@@ -610,15 +610,26 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		);
 	}
 
-	/** Pure-PHP 1-click store health linter (10x currency outlier, zero price, missing attributes). */
+	/** Pure-PHP 1-click store health linter (10x/100x currency outlier, zero price, specs, ACP readiness). */
 	private static function run_local_health_check() {
-		$products   = wc_get_products( array( 'status' => 'publish', 'limit' => 300 ) );
-		$prices     = array();
-		$zero_price = array();
-		$no_specs   = array();
+		$products          = wc_get_products( array( 'status' => 'publish', 'limit' => 300 ) );
+		$prices            = array();
+		$zero_price        = array();
+		$no_specs          = array();
+		$acp_long_title    = array();
+		$acp_missing_id    = array();
 		foreach ( $products as $p ) {
 			if ( ! ( $p instanceof WC_Product ) ) {
 				continue;
+			}
+			$name = wp_strip_all_tags( $p->get_name() );
+			$len  = function_exists( 'mb_strlen' ) ? mb_strlen( $name ) : strlen( $name );
+			if ( $len > 150 ) {
+				$acp_long_title[] = array( 'id' => $p->get_id(), 'name' => $name );
+			}
+			$gtin_meta = (string) $p->get_meta( '_global_unique_id', true );
+			if ( '' === trim( $gtin_meta ) && '' === trim( (string) $p->get_sku() ) ) {
+				$acp_missing_id[] = array( 'id' => $p->get_id(), 'name' => $name );
 			}
 			$pr = self::normalize_price_minor( $p->get_price() );
 			if ( $pr <= 0 ) {
@@ -650,10 +661,12 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			}
 		}
 		return array(
-			'scanned'    => count( $products ),
-			'zero_price' => $zero_price,
-			'scale_10x'  => $scale_10x,
-			'no_specs'   => $no_specs,
+			'scanned'        => count( $products ),
+			'zero_price'     => $zero_price,
+			'scale_10x'      => $scale_10x,
+			'no_specs'       => $no_specs,
+			'acp_long_title' => $acp_long_title,
+			'acp_missing_id' => $acp_missing_id,
 		);
 	}
 
@@ -678,6 +691,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		$report  = isset( $_POST['br_run_health'] ) && check_admin_referer( 'br_woo_health' ) ? self::run_local_health_check() : null;
 		$is_rtl  = is_rtl();
 		$mcp_url = rest_url( self::REST_NS . '/mcp' );
+		$acp_url = rest_url( self::REST_NS . '/acp-feed' );
 		?>
 		<div class="wrap" dir="<?php echo $is_rtl ? 'rtl' : 'ltr'; ?>">
 			<h1>Bazaar Radar — WooCommerce AI &amp; MCP Bridge (v<?php echo esc_html( self::VERSION ); ?>)</h1>
@@ -699,6 +713,8 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 						<li><strong><?php echo $is_rtl ? 'احتمال خطای ۱۰ یا ۱۰۰ برابری قیمت (ریال/تومان یا دلار/سنت):' : '10x / 100x Currency Scale Outliers:'; ?></strong> <?php echo count( $report['scale_10x'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'محصولات بدون قیمت/صفر:' : 'Zero/Missing Price:'; ?></strong> <?php echo count( $report['zero_price'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'محصولات بدون ویژگی فنی:' : 'Missing Technical Attributes:'; ?></strong> <?php echo count( $report['no_specs'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — عنوان طولانی‌تر از ۱۵۰ کاراکتر:' : 'OpenAI ACP — Titles > 150 chars:'; ?></strong> <?php echo count( $report['acp_long_title'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — بدون GTIN و SKU:' : 'OpenAI ACP — Missing GTIN & SKU:'; ?></strong> <?php echo count( $report['acp_missing_id'] ); ?></li>
 					</ul>
 				<?php endif; ?>
 			</div>
@@ -711,6 +727,10 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 						<tr>
 							<th>UCP / MCP Endpoint</th>
 							<td><code><?php echo esc_html( $mcp_url ); ?></code><br><small><code><?php echo esc_html( home_url( '/.well-known/ucp' ) ); ?></code></small></td>
+						</tr>
+						<tr>
+							<th>OpenAI ACP Feed (Cached)</th>
+							<td><code><?php echo esc_html( $acp_url ); ?></code></td>
 						</tr>
 						<tr>
 							<th><?php echo $is_rtl ? 'احراز هویت با توکن فقط‌خواندنی' : 'Require Read-Only Token'; ?></th>
