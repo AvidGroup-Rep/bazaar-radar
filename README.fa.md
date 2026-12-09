@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#بازار-رادار-چه-مشکلی-را-حل-میکند)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
-[![Memory](https://img.shields.io/badge/storage_cap-%3C%3D_100_MB-7c3aed?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
+[![Memory](https://img.shields.io/badge/storage-Compact_%7C_Unlimited-7c3aed?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
 
@@ -16,7 +16,7 @@
 
 هسته متن‌باز و چندزبانه برای هوش خرید، فیلتر ضد رپورتاژ و نظرات فیک، معاینه‌فنی فید فروشندگان، حافظه یادگیرنده زیر صد مگابایت و سرور استاندارد <code dir="ltr">UCP-over-MCP</code> با لایسنس <span dir="ltr">Apache-2.0</span>.
 
-زبان‌ها: [English](README.md) · **فارسی** · [العربية](docs/i18n/ar/README.md) · [Türkçe](docs/i18n/tr/README.md) · [Русский](docs/i18n/ru/README.md) · [हिन्दी](docs/i18n/hi/README.md)
+زبان‌ها: [English](README.md) · **فارسی** · [العربية](docs/i18n/ar/README.md) · [Türkçe](docs/i18n/tr/README.md) · [Русский](docs/i18n/ru/README.md) · [हिन्दी](docs/i18n/hi/README.md) · [Español](docs/i18n/es/README.md) · [Português (BR)](docs/i18n/pt-BR/README.md) · [Indonesia](docs/i18n/id/README.md) · [简体中文](docs/i18n/zh-CN/README.md) · [Deutsch](docs/i18n/de/README.md) · [Français](docs/i18n/fr/README.md)
 
 ---
 
@@ -28,7 +28,7 @@
 2. **فریب خوردن از رپورتاژها و نظرات ساختگی:** وقتی یک متن تبلیغاتی در پانزده سایت تکرار شده باشد یا بیست نظر ۵ ستاره ظرف یک ساعت ثبت شده باشد، چت‌بات معمولی آن را به‌عنوان تجربه واقعی خریدار تحویل می‌دهد.
 3. **فیدهای معیوب و قیمت‌های پرت:** یک صفر اضافه در فایل فید، کالای ۳۰۰ هزار تومانی را ۳ میلیون ثبت می‌کند یا قیمت فید با صفحه خرید فرق دارد و مشخصات فنی ضروری وارد نشده است.
 
-بازار رادار این سه بخش را به‌صورت **۱۰۰٪ قطعی** در پایتون <span dir="ltr">3.12+</span> مدیریت می‌کند. تمام مسیرهای اصلی زیر ۵ میلی‌ثانیه اجرا می‌شوند، هیچ کوکی مرورگری خوانده نمی‌شود، جلوی حملات <span dir="ltr">SSRF</span> در تک‌تک ریدایرکت‌ها گرفته می‌شود و کل حجم دیتابیس یادگیرنده زیر **۱۰۰ مگابایت** قفل می‌ماند.
+بازار رادار این سه بخش را به‌صورت **۱۰۰٪ قطعی** در پایتون <span dir="ltr">3.12+</span> مدیریت می‌کند. تمام مسیرهای اصلی زیر ۵ میلی‌ثانیه اجرا می‌شوند، هیچ کوکی مرورگری خوانده نمی‌شود، جلوی حملات <span dir="ltr">SSRF</span> در تک‌تک ریدایرکت‌ها گرفته می‌شود و دیتابیس یادگیرنده با ساختار فشرده (<code dir="ltr">WITHOUT ROWID</code>، فیلتر دو بایتی <code dir="ltr">CompactSlotFilter</code> و <code dir="ltr">LogQuantileSketch</code>) به‌صورت پیش‌فرض زیر **۱۰۰ مگابایت** می‌ماند و با <code dir="ltr">StorageLimits.unlimited()</code> بدون سقف با رشد داده‌های شما بزرگ می‌شود.
 
 </div>
 

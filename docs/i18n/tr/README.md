@@ -12,7 +12,7 @@
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](../../../SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](../../../packages/woocommerce-plugin/)
 
-[English](../../../README.md) · [فارسی](../../../README.fa.md) · [العربية](../ar/README.md) · **Türkçe** · [Русский](../ru/README.md) · [हिन्दी](../hi/README.md)
+[English](../../../README.md) · [فارسی](../../../README.fa.md) · [العربية](../ar/README.md) · **Türkçe** · [Русский](../ru/README.md) · [हिन्दी](../hi/README.md) · [Español](../es/README.md) · [Português (BR)](../pt-BR/README.md) · [Indonesia](../id/README.md) · [简体中文](../zh-CN/README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md)
 
 </div>
 

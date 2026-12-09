@@ -8,11 +8,11 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#why-bazaar-radar-exists)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#benchmarks)
-[![Memory](https://img.shields.io/badge/storage_cap-%3C%3D_100_MB-7c3aed?style=flat-square)](#benchmarks)
+[![Memory](https://img.shields.io/badge/storage-Compact_%7C_Unlimited-7c3aed?style=flat-square)](#benchmarks)
 [![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
 [![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
 
-**English** · [Persian](README.fa.md) · [Arabic](docs/i18n/ar/README.md) · [Turkish](docs/i18n/tr/README.md) · [Russian](docs/i18n/ru/README.md) · [Hindi](docs/i18n/hi/README.md)
+**English** · [Persian](README.fa.md) · [Arabic](docs/i18n/ar/README.md) · [Turkish](docs/i18n/tr/README.md) · [Russian](docs/i18n/ru/README.md) · [Hindi](docs/i18n/hi/README.md) · [Spanish](docs/i18n/es/README.md) · [Portuguese (BR)](docs/i18n/pt-BR/README.md) · [Indonesian](docs/i18n/id/README.md) · [Chinese](docs/i18n/zh-CN/README.md) · [German](docs/i18n/de/README.md) · [French](docs/i18n/fr/README.md)
 
 </div>
 
@@ -26,7 +26,7 @@ Hook a general-purpose LLM up to live shopping queries or raw merchant catalogs 
 2. **Advertorials and fake reviews:** The same paid review pasted across fifteen blogs, or twenty 5-star reviews posted in the same hour, looks like genuine consensus to an LLM.
 3. **Broken merchant feeds:** Prices drift from the live checkout page, required specs are missing, and a single misplaced zero can list a $30 charger at $300.
 
-Bazaar Radar handles all of this **deterministically** in Python 3.12+. Every hot path runs in under 5 ms, reads zero browser cookies, enforces fail-closed SSRF checks on every redirect hop, and keeps its self-improving store strictly under **100 MB**.
+Bazaar Radar handles all of this **deterministically** in Python 3.12+. Every hot path runs in under 5 ms, reads zero browser cookies, enforces fail-closed SSRF checks on every redirect hop, and packs its self-improving memory (`WITHOUT ROWID` SQLite, 2-byte `CompactSlotFilter`, and ~2 KB streaming `LogQuantileSketch` price distributions) under **100 MB** by default—or lets it grow without limits via `StorageLimits.unlimited()`.
 
 > [!IMPORTANT]
 > **Host-LLM Native — <mark>Zero LLM API Keys Required</mark>**

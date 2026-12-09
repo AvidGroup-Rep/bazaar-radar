@@ -53,7 +53,7 @@ class ICompactMemoryStore(Protocol):
         locale: str,
         domain: str,
         seen_at: datetime,
-        max_rows: int = 500_000,
+        max_rows: int | None = 500_000,
     ) -> int: ...
 
     async def has_slop_fingerprint(self, simhash_64: str) -> bool: ...

@@ -16,7 +16,7 @@
 
 أداة مفتوحة المصدر متعددة اللغات لتحليل بيانات التسوق، تنقية المراجعات من الإعلانات المنسوخة، فحص ملفات المنتجات للتجار، ذاكرة تعلم محدودة الحجم تحت مئة ميغابايت، وخادم <code dir="ltr">UCP-over-MCP</code> برخصة <span dir="ltr">Apache-2.0</span>.
 
-اللغات: [English](../../../README.md) · [فارسی](../../../README.fa.md) · **العربية** · [Türkçe](../tr/README.md) · [Русский](../ru/README.md) · [हिन्दी](../hi/README.md)
+اللغات: [English](../../../README.md) · [فارسی](../../../README.fa.md) · **العربية** · [Türkçe](../tr/README.md) · [Русский](../ru/README.md) · [हिन्दी](../hi/README.md) · [Español](../es/README.md) · [Português (BR)](../pt-BR/README.md) · [Indonesia](../id/README.md) · [简体中文](../zh-CN/README.md) · [Deutsch](../de/README.md) · [Français](../fr/README.md)
 
 ---
 
