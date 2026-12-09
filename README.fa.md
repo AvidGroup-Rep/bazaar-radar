@@ -1,133 +1,181 @@
+<div align="center" dir="ltr">
+
+[![Version](https://img.shields.io/badge/release-v0.3.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+[![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
+[![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#بازار-رادار-چه-مشکلی-را-حل-میکند)
+[![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
+[![Memory](https://img.shields.io/badge/storage_cap-%3C%3D_100_MB-7c3aed?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
+[![Security](https://img.shields.io/badge/security-MIOU--Safe--v1-0d9488?style=flat-square)](SECURITY.md)
+[![WooCommerce](https://img.shields.io/badge/WooCommerce-1--Click_Plugin-4f46e5?style=flat-square)](packages/woocommerce-plugin/)
+
+</div>
+
 <div dir="rtl">
 
-# بازار رادار (Bazaar Radar)
+# بازار رادار
 
-**جعبه ابزار متن‌باز و چندزبانه (`Apache-2.0 Open-Core`) برای هوش خرید، فیلتر ضد رپورتاژ و نظرات جعلی، معاینه‌فنی رایگان فید فروشندگان، حافظه یادگیرنده کم‌حجم (`زیر ۱۰۰ مگابایت`) و سرور استاندارد `UCP-over-MCP` (`MIOU-Safe-v1`).**
+هسته متن‌باز و چندزبانه برای هوش خرید، فیلتر ضد رپورتاژ و نظرات فیک، معاینه‌فنی فید فروشندگان، حافظه یادگیرنده زیر صد مگابایت و سرور استاندارد <code dir="ltr">UCP-over-MCP</code> با لایسنس <span dir="ltr">Apache-2.0</span>.
 
-> **زبان‌ها:** [English](README.md) | **فارسی** | [العربية (شروع مشارکت)](docs/i18n/ar/README.md) | [Türkçe (شروع مشارکت)](docs/i18n/tr/README.md)  
-> **لایسنس:** [Apache-2.0](LICENSE) · **استاندارد امنیت:** [`MIOU-Safe-v1`](SECURITY.md) · **نصب به عنوان اسکیل:** `npx skills add AvidGroup-Rep/bazaar-radar`
-
----
-
-## بازار رادار دقیقاً چه مشکلی را حل می‌کند؟
-
-امروزه مردم به‌جای گشتن در ۱۰ سایت مختلف، از هوش مصنوعی می‌پرسند «با این بودجه چی بخرم؟». اما دستیارهای خرید معمولی در بازار ایران و جهان **۳ ضعف جدی** دارند:
-1. **گیج شدن در زبان محاوره و ریال/تومان:** عبارت‌های خودمانی مثل *«ایرفرایر تا ۵ تومن»* یا *«شارژر فست شارژ ۲.۵ میلیونی»* را اشتباه می‌فهمند یا یک صفر ریال و تومان را جابه‌جا می‌کنند.
-2. **فریب خوردن از رپورتاژهای تبلیغاتی و نظرات جعلی:** وقتی یک متن تبلیغاتی در ۱۰ سایت تکرار شود یا یک فروشنده ۲۰ نظر ۵ ستاره فیک ثبت کند، چت‌بات‌های معمولی آن‌ها را به‌عنوان واقعیت تحویل خریدار می‌دهند.
-3. **پیشنهاد کالاهای ناموجود یا دارای اطلاعات ناقص:** خریدار روی لینک کلیک می‌کند و می‌بیند قیمت در سایت مقصد فرق کرده یا کالا اصلاً آن ویژگی فنی را ندارد.
-
-**بازار رادار** یک هسته متن‌باز، فوق‌سریع و بدون توهم است که این ۳ مشکل را با **محاسبات ۱۰۰٪ قطعی**، **بدون نیاز به هیچ کلید API یا LLM داخلی**، **بدون خواندن کوکی مرورگر** و با **حافظه خودآموز کم‌حجم (زیر ۱۰۰ مگابایت)** حل می‌کند.
-
-> **چرا نداشتن LLM داخلی یک مزیت بزرگ است؟** در حالت سرور `MCP` یا `Agent Skill` (روی Antigravity، Claude، Codex و Cursor)، **خود مدلِ میزبان مغز استدلال‌کننده است** و بازار رادار ابزار قطعی و ضدتوهم اوست. فراخوانی یک مدل هوش مصنوعی دیگر داخل ابزار MCP هم هزینه توکن را دو برابر می‌کند، هم تأخیر می‌سازد و هم نصب تک‌خطی و بدون تنظیم (`uvx`) را خراب می‌کند. بازار رادار بدون نیاز به هیچ کلید API و با سرعت زیر ۵ میلی‌ثانیه اجرا می‌شود (و برای توسعه‌دهندگان خاص همچنان پورت اختیاری `ILlmRouter` را باز گذاشته است).
+زبان‌ها: [English](README.md) · **فارسی** · [العربية](docs/i18n/ar/README.md) · [Türkçe](docs/i18n/tr/README.md)
 
 ---
 
-## شما جزو کدام گروه هستید؟ (راهنمای اختصاصی هر مخاطب)
+## بازار رادار چه مشکلی را حل می‌کند؟
 
-### ۱. برای خریداران و کاربران عادی
-*لازم نیست هیچ دانشی از برنامه‌نویسی یا گیت‌هاب داشته باشید.*
+وقتی یک مدل زبانی معمولی را مستقیم به جستجوی خرید یا کاتالوگ فروشگاه‌ها وصل می‌کنید، سه خطای تکراری خیلی سریع خودش را نشان می‌دهد:
 
-هر دستیار خرید یا برنامکی که به «بازار رادار» مجهز باشد، مثل یک **مشاور خرید صادق و بی‌طرف** کنار شماست:
-- **تشخیص حقیقت از ادعای تبلیغاتی:** کنار هر ویژگی کالا شفاف نوشته می‌شود کدام مورد **تأییدشده با سند سازنده** است، کدام فقط **ادعای فروشنده** است و کدام **نامشخص** یا **متناقض** است.
-- **حذف رپورتاژها و نظرات فیک:** متن‌های تبلیغاتی تکراری و هجوم‌های مشکوک نظرات ۵ ستاره خودکار شناسایی و حذف/کم‌وزن می‌شوند تا فقط تجربه واقعی خریداران ببینید.
-- **سپر ضدپشیمانی («الان بخرم یا صبر کنم؟»):** با بررسی نوسان ۳۰ روزه قیمت می‌گوید الان زمان خرید است یا بهتر است صبر کنید؛ و حتی بعد از خرید، اگر در مهلت لغو قیمت افت شدید کند به شما خبر می‌دهد.
-- **رسید تصمیم امضاشده:** هر پیشنهاد می‌تواند یک رسید دیجیتال غیرقابل دستکاری (با امضای `Ed25519`، قیمت لحظه‌ای و زمان دقیق بررسی) داشته باشد.
+1. **خطا در قیمت‌های محاوره‌ای و ریال و تومان:** کاربر می‌پرسد *«شارژر فست شارژ زیر ۱.۵ تومن»* یا *«ایرفرایر تا ۵ میلیون»*؛ اما مدل‌های خام بارها یک صفر ریال و تومان را جابه‌جا می‌کنند یا توان شارژر را با ظرفیت پاوربانک قاطی می‌کنند.
+2. **فریب خوردن از رپورتاژها و نظرات ساختگی:** وقتی یک متن تبلیغاتی در پانزده سایت تکرار شده باشد یا بیست نظر ۵ ستاره ظرف یک ساعت ثبت شده باشد، چت‌بات معمولی آن را به‌عنوان تجربه واقعی خریدار تحویل می‌دهد.
+3. **فیدهای معیوب و قیمت‌های پرت:** یک صفر اضافه در فایل فید، کالای ۳۰۰ هزار تومانی را ۳ میلیون ثبت می‌کند یا قیمت فید با صفحه خرید فرق دارد و مشخصات فنی ضروری وارد نشده است.
+
+بازار رادار این سه بخش را به‌صورت **۱۰۰٪ قطعی** در پایتون <span dir="ltr">3.12+</span> مدیریت می‌کند. تمام مسیرهای اصلی زیر ۵ میلی‌ثانیه اجرا می‌شوند، هیچ کوکی مرورگری خوانده نمی‌شود، جلوی حملات <span dir="ltr">SSRF</span> در تک‌تک ریدایرکت‌ها گرفته می‌شود و کل حجم دیتابیس یادگیرنده زیر **۱۰۰ مگابایت** قفل می‌ماند.
+
+</div>
+
+> [!IMPORTANT]
+> **معماری بومیِ مدل میزبان — <mark>بدون نیاز به هیچ کلید API یا LLM داخلی</mark>**
+>
+> وقتی بازار رادار را به‌عنوان سرور <code dir="ltr">MCP</code> یا <code dir="ltr">Agent Skill</code> به <span dir="ltr">Antigravity</span>، <span dir="ltr">Claude</span>، <span dir="ltr">Codex</span> یا <span dir="ltr">Cursor</span> وصل می‌کنید، خود مدل میزبان کار استدلال را انجام می‌دهد. صدا زدن یک مدل هوش مصنوعی دیگر داخل ابزار <code dir="ltr">MCP</code> فقط هزینه توکن را دو برابر می‌کند، چند ثانیه تأخیر می‌سازد و اجرای بدون تنظیم با <code dir="ltr">uvx</code> را خراب می‌کند. بازار رادار بدون نیاز به هیچ کلید <span dir="ltr">API</span> و با سرعت زیر ۵ میلی‌ثانیه کار می‌کند و در عین حال پورت اختیاری <code dir="ltr">ILlmRouter</code> را برای توسعه‌دهندگانی که در <span dir="ltr">CLI</span> نیاز به خلاصه‌سازی دارند باز گذاشته است.
+
+<div dir="rtl">
 
 ---
 
-### ۲. برای فروشندگان و صاحبان فروشگاه‌های اینترنتی
-*بدون نیاز به کدنویسی — در ۳۰ ثانیه معاینه‌فنی رایگان فروشگاهتان را بگیرید!*
+## چه کسانی و چطور از آن استفاده می‌کنند؟
 
-وقتی اطلاعات کالای شما ناقص باشد یا قیمت لیستتان با صفحه خرید فرق داشته باشد، **دستیارهای هوش مصنوعی به‌صورت بی‌صدا فروشگاه شما را از پیشنهادها خط می‌زنند**. بازار رادار یک **معاینه‌فنی رایگان (Web Linter)** در اختیارتان می‌گذارد که فوری نشان می‌دهد:
-- 🔴 **خطای ۱۰ برابری ریال و تومان:** کالاهایی که به اشتباه یک صفر کم یا زیاد ثبت شده‌اند (با مقایسه خودکار با میانه قیمت همان دسته‌بندی).
-- 🟡 **ویژگی‌های حیاتی جاافتاده و شعارهای مبهم:** مثلاً نوشتن عبارت کلی *«فست شارژ»* بدون ذکر توان دقیق (`25W` یا `65W`) یا نوع پورت و گارانتی.
-- 🔴 **مغایرت قیمت/موجودی در صفحه مقصد:** بررسی زنده صفحه محصول شما (`JSON-LD schema.org/Offer`) و هشدار در صورت اختلاف قیمت فایل فید با صفحه خرید.
+### صاحبان فروشگاه‌ها و مدیران ووکامرس
+
+</div>
+
+> [!TIP]
+> **دو راه بدون کدنویسی برای اینکه فروشگاه شما در دستیارهای خرید هوشمند دیده شود:**
+>
+> 1. **افزونه ۱-کلیکی ووکامرس (فایل فشرده زیر ۹ کیلوبایت):** فایل <code dir="ltr">bazaar-radar-woocommerce.zip</code> را از بخش [انتشارهای گیت‌هاب](https://github.com/AvidGroup-Rep/bazaar-radar/releases) دانلود و در پیشخوان وردپرس نصب کنید. فروشگاه شما بلافاصله مسیر <code dir="ltr">/.well-known/ucp</code>، درگاه فقط‌خواندنی <code dir="ltr">MCP</code>، کش سبک <code dir="ltr">ETag/304</code>، ساختار <code dir="ltr">ProductGroup JSON-LD</code> و معاینه‌فنی خطای ۱۰ برابری ریال و تومان را فعال می‌کند.
+> 2. **معاینه‌فنی رایگان فید در مرورگر:** فایل فید فروشگاه را در رابط وب فارسی و راست‌به‌چپ قرار دهید تا ظرف چند ثانیه خطای ۱۰ برابری قیمت، ویژگی‌های جاافتاده و اختلاف قیمت با صفحه محصول مشخص شود.
+
+<div dir="rtl">
+
+برای اجرای رابط وب معاینه‌فنی روی سیستم خودتان، دستور زیر را بزنید و آدرس <code dir="ltr">http://127.0.0.1:8088/linter</code> را در مرورگر باز کنید:
+
+</div>
+
+<div dir="ltr">
 
 ```bash
-# اجرای رابط وب رایگان و راست‌به‌چپ معاینه‌فنی فید روی سیستم خودتان:
 uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar serve --host 127.0.0.1 --port 8088
-# حالا آدرس http://127.0.0.1:8088/linter را در مرورگر باز کنید و فایل فید خود را تست کنید!
 ```
 
----
+</div>
 
-### ۳. برای تیم‌های سئو، محصول، محتوا و بازاریابی
-*به‌جای غرق شدن در رپورتاژهای تکراری، نبض واقعی ۳۰ روز اخیر بازار را بگیرید.*
+<div dir="rtl">
 
-- **پژوهش ۳۰ روزه ضد رپورتاژ:** بررسی هم‌زمان فیدهای خبری (RSS)، صفحات وب و زیرنویس یوتیوب، ادغام رپورتاژهای کپی‌شده و بالا آوردن دغدغه‌ها و معایب واقعی کالاها از زبان کاربران.
-- **مسیر هشدار بحران (`Alert Lane`):** خبرهای حیاتی (تغییر تعرفه، اختلال درگاه، فراخوان کالا) حتی با تعامل کم، جدا از ترندهای وایرال مستقیماً گزارش می‌شوند.
-- **گیت خودکار کیفیت کاتالوگ در CI/CD:** اجرای `bazaar-radar lint --fail-on-error` برای جلوگیری از انتشار کاتالوگ‌های معیوب که شانس دیده‌شدن در گوگل و موتورهای پاسخ‌گوی AI را از بین می‌برند.
+### خریداران و دستیارهای خرید هوشمند
+
+- **تفکیک واقعیت از شعار تبلیغاتی:** کنار هر مشخصه کالا بر اساس استاندارد <code dir="ltr">W3C PROV-O</code> شفاف ثبت می‌شود که آیا با سند سازنده تأیید شده، فقط ادعای فروشنده است، متناقض است یا نامشخص.
+- **حذف رپورتاژهای کپی‌شده و حلقه‌های نظر فیک:** متن‌های تکراری با <code dir="ltr">SimHash</code> و <code dir="ltr">MinHashLSH</code> در یک خوشه ادغام و کم‌وزن می‌شوند و هجوم‌های مشکوک نظرات ۵ ستاره با تحلیل گراف <code dir="ltr">NetworkX</code> شناسایی می‌شوند.
+- **سپر ضدپشیمانی و کشف تخفیف صوری:** موقعیت قیمت در بازه ۳۰ روزه را می‌سنجد، گران‌کردن قیمت پیش از حراج در بازه ۶۰ تا ۹۰ روزه (<code dir="ltr">detect_fake_discount</code>) را شکار می‌کند، قیمت تمام‌شده واقعی شامل هزینه ارسال و کارمزد اقساط (<code dir="ltr">calculate_total_landed_cost</code>) را حساب می‌کند و در صورت افت قیمت در مهلت لغو هشدار می‌دهد.
+- **رسید تصمیم امضاشده:** برای هر پیشنهاد می‌توان یک رسید غیرقابل دستکاری با امضای <code dir="ltr">Ed25519</code> شامل قیمت، فروشنده، واریانت و زمان بررسی صادر کرد.
+
+### تیم‌های محصول، سئو و مدیریت کاتالوگ
+
+- **گیت خودکار کیفیت فید در <span dir="ltr">CI/CD</span>:** با سوییچ <code dir="ltr">--fail-on-error</code> جلوی انتشار فیدهایی که خطای ۱۰ برابری قیمت یا مشخصات فنی ناقص دارند پیش از آسیب به سئو گرفته می‌شود.
+- **رصد ۳۰ روزه بازار بدون شلوغی سئو:** خوراک‌های خبری (<span dir="ltr">RSS</span>)، صفحات وب و زیرنویس یوتیوب را می‌خواند، رپورتاژهای تکراری را کنار می‌زند و خبرهای مهم با تعامل پایین مثل تغییر تعرفه یا اختلال درگاه را از مسیر جداگانه <code dir="ltr">Alert Lane</code> بالا می‌آورد.
+
+</div>
+
+<div dir="ltr">
 
 ```bash
-# تست خودکار فید فارسی با خروجی خطا برای CI/CD
+# گیت بررسی کیفیت فید فارسی در CI/CD (در صورت وجود خطا با کد ۲ خارج می‌شود)
 uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar lint feed.json --lang fa --fail-on-error
 
-# تحقیق ۳۰ روزه روی فیدهای خبری با فیلتر ضد رپورتاژ
+# پژوهش ۳۰ روزه ضد رپورتاژ روی خوراک‌های خبری
 uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar research "شارژر ۶۵ وات تایپ سی" --rss https://example.com/rss --lang fa
 ```
 
+</div>
+
+<div dir="rtl">
+
 ---
 
-### ۴. برای برنامه‌نویسان، مهندسان AI و مشارکت‌کنندگان متن‌باز
-*نصب تک‌خطی به عنوان Agent Skill و سرور MCP، معماری شش‌ضلعی (Hexagonal) و کد تمیز Python 3.12+ بدون بیش‌مهندسی.*
+## معماری سیستم
 
-#### معماری کلی سیستم
+</div>
+
+<div dir="ltr">
+
 ```mermaid
 flowchart LR
-  IN["جستجوی کاربر / فید فروشنده / لینک‌ها"] --> NORM["۱. نرمال‌ساز\n(Unicode/BiDi + Aho-Corasick O(n) + تبدیل دقیق ارز)"]
-  NORM --> EV["۲. پژوهش و ضد رپورتاژ\n(SSRFGuard + robots.txt + SimHash/MinHashLSH + حلقه نظرات)"]
-  EV --> REC["۳. راستی‌آزمایی و لینتر\n(W3C PROV-O + رسید Ed25519 + خطای ۱۰برابری + JSON-LD زنده)"]
-  REC --> MEM["۴. مغز یادگیرنده (<= 100 MB)\n(TTL ۴۸ساعته + اعتماد بیزین + ۵۰۰هزار LRU + Quorum>=5 + DSPy)"]
-  REC --> REG["۵. سپر ضدپشیمانی\n(الان بخرم یا صبر کنم؟ + پایش افت قیمت پس از خرید)"]
-  MEM --> IFACE["۶. رابط‌ها\n(CLI · وب‌لینتر /linter · /.well-known/ucp · ۷ ابزار MCP)"]
+  IN["Query / Merchant Feed / URLs"] --> NORM["1. Normalizer\nUnicode & BiDi · O(n) Aho-Corasick · Decimal Currency"]
+  NORM --> EV["2. Evidence & Research\nFail-Closed SSRF · robots.txt · SimHash/MinHashLSH · Review Rings"]
+  EV --> REC["3. Verifier & Linter\nW3C PROV-O · Ed25519 Receipts · 10x Outlier · Live JSON-LD"]
+  REC --> MEM["4. Bounded Brain (<= 100 MB)\n48h TTL · O(1) Bayesian Trust · Partitioned Slop Filter · Quorum>=5"]
+  REC --> REG["5. Regret & Landed Cost\nBuy-Now vs Wait · 60-90d Fake Discount · Total Landed Cost"]
+  MEM --> IFACE["6. Interfaces\nCLI · /linter UI · /.well-known/ucp · 7 MIOU-Safe MCP Tools"]
   REG --> IFACE
 ```
 
-#### مقایسه صادقانه با ابزارهای مشابه
+</div>
 
-| ویژگی | بازار رادار (Apache-2.0) | اسکرپرهای غیررسمی / کوکی‌خوان | فراخوانی خام LLM |
-| :--- | :---: | :---: | :---: |
-| **امنیت `MIOU-Safe-v1` (بدون خواندن کوکی مرورگر)** | بله (تضمین‌شده در CI) | اغلب کوکی مرورگر می‌خوانند | — |
-| **محافظت `SSRFGuard` در تمام ریدایرکت‌ها** | بله (Fail-Closed) | به‌ندرت | خیر |
-| **تبدیل قطعی ریال/تومان/دلار/یورو (`Decimal`)** | بله (اثبات‌شده با Hypothesis) | Regex شکننده | مستعد توهم |
-| **تشخیص خطای ۱۰ برابری ریال/تومان در فید** | بله (میانه دسته‌بندی) | خیر | غیرقابل اعتماد |
-| **ضد اسلاپ `SimHash` + `MinHashLSH` + حلقه نظرات** | بله (`۲.۷۵ ms` برای ۲۰ سند) | خیر | هزینه توکن بالا |
-| **رسید امضاشده `W3C PROV-O` با `Ed25519`** | بله (`۰.۱۹ ms` امضا+تأیید) | خیر | خیر |
-| **حافظه خودآموز محدود به زیر ۱۰۰ مگابایت** | بله (`TTL 48h` + `Quorum >= 5`) | رشد نامحدود | بدون حافظه |
-| **رتبه‌بندی بی‌طرف (`Zero-Bias`)** | بله (آزمون رگرسیون ۵۰ تایی) | خیر | آسیب‌پذیر |
+<div dir="rtl">
+
+### مقایسه فنی با روش‌های رایج
+
+| قابلیت | بازار رادار | اسکرپرهای کوکی‌خوان | فراخوانی خام مدل زبانی |
+| ---: | :---: | :---: | :---: |
+| امنیت <code dir="ltr">MIOU-Safe-v1</code> و عدم دسترسی به کوکی مرورگر | بله (تست خودکار در CI) | اغلب کوکی می‌خوانند | ندارد |
+| محافظت <code dir="ltr">SSRFGuard</code> در تمام ریدایرکت‌ها | بله (بسته در خطا) | به‌ندرت | خیر |
+| محاسبه دقیق ریال، تومان، دلار و یورو با <code dir="ltr">Decimal</code> | بله (اثبات‌شده با تست) | عبارات شکننده | مستعد خطا |
+| تشخیص خطای ۱۰ برابری ریال و تومان در فید | بله (میانه دسته‌بندی) | خیر | غیرقابل اتکا |
+| ضد رپورتاژ <code dir="ltr">SimHash</code> و <code dir="ltr">MinHashLSH</code> و حلقه نظرات | <code dir="ltr">2.75 ms</code> برای ۲۰ سند | خیر | هزینه توکن بالا |
+| رسید امضاشده <code dir="ltr">W3C PROV-O</code> با <code dir="ltr">Ed25519</code> | <code dir="ltr">0.19 ms</code> امضا و تأیید | خیر | خیر |
+| حافظه خودآموز با سقف سخت <code dir="ltr">100 MB</code> | بله (<code dir="ltr">TTL 48h</code> و حدنصاب) | رشد نامحدود | بدون حافظه |
+| رتبه‌بندی بی‌طرف و مقاوم در برابر برچسب تبلیغاتی | بله (گیت ۵۰ حالته) | خیر | آسیب‌پذیر |
 
 ---
 
-## نصب به عنوان اسکیل (Skill) روی ایجنت‌های هوش مصنوعی
-**(Google Antigravity، OpenAI Codex، Claude Code، Cursor و Gemini CLI)**
+## نصب به عنوان اسکیل یا ابزار خط فرمان
 
-پروژه «بازار رادار» به‌صورت بومی از استاندارد باز **Agent Skills** پشتیبانی می‌کند (`skills/bazaar-radar/SKILL.md` و `.agents/skills/bazaar-radar/SKILL.md`) و تمام بسته‌های زبانی (`fa` و `en`) درون پکیج آن بسته‌بندی شده‌اند تا بدون نیاز به کلون کردن ریپو، از هر پوشه‌ای اجرا شود.
+بسته‌های زبانی فارسی و انگلیسی درون خود پکیج پایتون قرار دارند؛ بنابراین بدون کلون کردن مخزن از هر مسیری روی سیستم اجرا می‌شود.
 
-### روش ۱: نصب تک‌خطی جهانی (`skills.sh`)
+</div>
+
+<div dir="ltr">
+
 ```bash
+# روش اول: نصب به عنوان Agent Skill برای Antigravity، Claude Code، Codex، Cursor و Gemini CLI
 npx skills add AvidGroup-Rep/bazaar-radar
-```
 
-### روش ۲: نصب سراسری CLI و سرور MCP با `uv` (پیشنهادی)
-```bash
+# روش دوم: نصب سراسری CLI و سرور MCP با uv
 uv tool install git+https://github.com/AvidGroup-Rep/bazaar-radar.git
-
-# تست فوری از هر مسیر دلخواه:
 bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.۵ میلیون تومان" --lang fa
 ```
 
-### روش ۳: نصب دستی اسکیل (بدون `npx`)
-پوشه `skills/bazaar-radar/` را در مسیر اسکیل‌های ایجنت خود کپی کنید:
-- **Antigravity / Codex / Cursor (در سطح پروژه):** `<your-project>/.agents/skills/bazaar-radar/`
-- **Antigravity / Codex (سراسری):** `~/.agents/skills/bazaar-radar/`
-- **Claude Code (سراسری):** `~/.claude/skills/bazaar-radar/`
+</div>
+
+<div dir="rtl">
+
+اگر ترجیح می‌دهید اسکیل را دستی اضافه کنید، پوشه <code dir="ltr">skills/bazaar-radar/</code> را در یکی از این مسیرها کپی کنید:
+
+- **در سطح پروژه برای محیط‌های <span dir="ltr">Antigravity</span>، <span dir="ltr">Codex</span> و <span dir="ltr">Cursor</span>:** مسیر <code dir="ltr">&lt;project&gt;/.agents/skills/bazaar-radar/</code>
+- **به‌صورت سراسری برای <span dir="ltr">Antigravity</span> و <span dir="ltr">Codex</span>:** مسیر <code dir="ltr">~/.agents/skills/bazaar-radar/</code>
+- **به‌صورت سراسری برای <span dir="ltr">Claude Code</span>:** مسیر <code dir="ltr">~/.claude/skills/bazaar-radar/</code>
 
 ---
 
-## اتصال سریع به کلاینت‌های MCP (`MIOU-Safe-v1`)
+## اتصال سریع به کلاینت‌های <span dir="ltr">MCP</span>
 
-### Google Antigravity (`mcp_config.json`) و Claude Desktop (`claude_desktop_config.json`)
-بدون نیاز به کلون کردن مخزن با `uvx`:
+بازار رادار **۷ ابزار استاندارد** با برچسب‌های دقیق امنیتی (<code dir="ltr">readOnlyHint</code>، <code dir="ltr">destructiveHint</code>، <code dir="ltr">idempotentHint</code> و <code dir="ltr">openWorldHint</code>) و همچنین مسیر کشف <code dir="ltr">GET /.well-known/ucp</code> ارائه می‌دهد.
+
+### تنظیمات برای <span dir="ltr">Google Antigravity</span> و <span dir="ltr">Claude Desktop</span>
+
+در فایل <code dir="ltr">mcp_config.json</code> یا <code dir="ltr">claude_desktop_config.json</code> قرار دهید:
+
+</div>
+
+<div dir="ltr">
+
 ```json
 {
   "mcpServers": {
@@ -146,14 +194,36 @@ bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.۵ می
 }
 ```
 
-### OpenAI Codex (`~/.codex/config.toml`)
+</div>
+
+<div dir="rtl">
+
+### تنظیمات برای <span dir="ltr">OpenAI Codex</span>
+
+در فایل <code dir="ltr">~/.codex/config.toml</code> اضافه کنید:
+
+</div>
+
+<div dir="ltr">
+
 ```toml
 [mcp_servers.bazaar-radar]
 command = "uvx"
 args = ["--from", "git+https://github.com/AvidGroup-Rep/bazaar-radar.git", "bazaar-radar", "mcp", "--transport", "stdio"]
 ```
 
-### Cursor (`.cursor/mcp.json` — از طریق Streamable HTTP یا پل TypeScript v2)
+</div>
+
+<div dir="rtl">
+
+### تنظیمات برای <span dir="ltr">Cursor</span>
+
+در فایل <code dir="ltr">.cursor/mcp.json</code> از مسیر <span dir="ltr">Streamable HTTP</span> یا پل تایپ‌اسکریپت استفاده کنید:
+
+</div>
+
+<div dir="ltr">
+
 ```json
 {
   "mcpServers": {
@@ -171,23 +241,32 @@ args = ["--from", "git+https://github.com/AvidGroup-Rep/bazaar-radar.git", "baza
 }
 ```
 
-### هر ۷ ابزار استاندارد MCP (`MIOU-Safe-v1`)
+</div>
 
-| نام ابزار | `readOnlyHint` | `openWorldHint` | کاربرد |
-| :--- | :---: | :---: | :--- |
-| `bazaar_normalize_query` | `true` | `false` | نرمال‌سازی فارسی/انگلیسی + مترادف `O(n)` + استخراج دقیق ریال/تومان/دلار/یورو |
-| `bazaar_research_market` | `true` | `true` | پژوهش ۳۰ روزه چندمنبعی + ضد رپورتاژ + مسیر هشدار بحران (`Alert Lane`) |
-| `bazaar_lint_feed` | `true` | `true` | خطای ۱۰برابری، مشخصات فنی جاافتاده، عبارات مبهم و تازگی قیمت |
-| `bazaar_verify_offer_evidence` | `true` | `true` | تطبیق `W3C PROV-O` و صدور رسید امضاشده `Ed25519` (`SignedDecisionReceipt`) |
-| `bazaar_assess_regret` | `true` | `false` | تحلیل قطعی ۳۰ روزه «الان بخرم یا صبر کنم؟» |
-| `bazaar_catalog_search` | `true` | `false` | جستجو روی پلاگین‌های متصل‌شده به پورت `ICatalogProvider` |
-| `bazaar_create_checkout_link` | `false` | `false` | ساخت لینک خرید تکرارپذیر (`Idempotent`) بدون پرداخت خودکار |
+<div dir="rtl">
 
-### نمونه واقعی خروجی CLI به فارسی
+### فهرست ۷ ابزار استاندارد <span dir="ltr">MCP</span>
+
+| کاربرد ابزار | نام ابزار | فقط‌خواندنی | دسترسی وب |
+| ---: | :---: | :---: | :---: |
+| نرمال‌سازی فارسی و انگلیسی، مترادف <code dir="ltr">O(n)</code> و استخراج دقیق ارز | <code dir="ltr">bazaar_normalize_query</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> |
+| پژوهش ۳۰ روزه چندمنبعی، حذف رپورتاژ و مسیر <code dir="ltr">Alert Lane</code> | <code dir="ltr">bazaar_research_market</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> |
+| کشف خطای ۱۰ برابری قیمت، ویژگی‌های جاافتاده و تازگی فید | <code dir="ltr">bazaar_lint_feed</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> |
+| تطبیق شواهد <code dir="ltr">W3C PROV-O</code> و صدور رسید امضاشده <code dir="ltr">Ed25519</code> | <code dir="ltr">bazaar_verify_offer_evidence</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> |
+| تحلیل ۳۰ روزه برای تصمیم خرید فوری یا صبر کردن | <code dir="ltr">bazaar_assess_regret</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> |
+| جستجو در کاتالوگ پلاگین‌های متصل‌شده به <code dir="ltr">ICatalogProvider</code> | <code dir="ltr">bazaar_catalog_search</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> |
+| ساخت لینک خرید تکرارپذیر بدون انجام پرداخت خودکار | <code dir="ltr">bazaar_create_checkout_link</code> | <code dir="ltr">false</code> | <code dir="ltr">false</code> |
+
+### نمونه واقعی خروجی نرمال‌ساز فارسی
+
+</div>
+
+<div dir="ltr">
 
 ```bash
 uv run bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.۵ میلیون تومان" --lang fa
 ```
+
 ```json
 {
   "original_query": "شارژر فست شارژ تایپ سی تا ۲.۵ میلیون تومان",
@@ -203,41 +282,54 @@ uv run bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.
 }
 ```
 
----
+</div>
 
-## بنچمارک واقعی کارایی و حافظه (تضمین‌شده در تست‌ها)
-
-| مسیر داغ / بودجه حافظه | نتیجه واقعی اندازه‌گیری‌شده (p95) | سقف مجاز | وضعیت |
-| :--- | :---: | :---: | :---: |
-| نرمال‌سازی فارسی/انگلیسی + تبدیل ارز | **`0.28 ms`** | `< 2.0 ms` | ✅ پاس |
-| ضد رپورتاژ `SimHash` + `MinHashLSH` (دسته ۲۰ سندی) | **`2.75 ms`** | `< 5.0 ms` | ✅ پاس |
-| به‌روزرسانی اعتماد بیزین فروشنده (`O(1)`) | **`0.003 ms`** | `< 1.0 ms` | ✅ پاس |
-| امضا و اعتبارسنجی رسید `Ed25519` | **`0.19 ms`** | `< 1.0 ms` | ✅ پاس |
-| معاینه‌فنی ۱۰۰ کالای فید فروشنده | **`1.05 ms`** | `< 120.0 ms` | ✅ پاس |
-| ادغام کالا بین سایت‌ها بدون LLM (`extract_entity_signature`) | **`0.018 ms`** | `< 0.5 ms` | ✅ پاس |
-| گیت قرنطینه تک‌کالا در لحظه خزش (`lint_single_offer`) | **`0.0027 ms`** | `< 0.05 ms` | ✅ پاس |
-| پیش‌تصفیه ۲۰ نظر پارتیشن‌شده پیش از LLM (`prefilter_for_distillation`) | **`0.55 ms`** | `< 2.0 ms` | ✅ پاس |
-| امتیازدهی چگالی تجربه نظر + تخفیف صوری ۶۰-۹۰ روزه + قیمت تمام‌شده (`TLC`) | **`< 0.05 ms`** | `< 0.5 ms` | ✅ پاس |
-| کل حجم حافظه یادگیرنده (شبیه‌سازی ۱۰ میلیون رویداد سالانه) | **`< 50 MB`** | `< 100 MB` | ✅ پاس |
-
-### ابزارهای سبک تولیدی برای استقرار تک‌سروره (صفر زیرساخت اضافه)
-- **اجرای درون‌فرآیندی کم‌مصرف:** در سرورهای مشترک، `bazaar_radar` را مستقیم به‌صورت کتابخانه پایتون ایمپورت کنید (`0 ms` سربار شبکه، سقف پیش‌فرض `< 10 MB` RAM برای هر Worker در `CategoryPartitionedSlopFilter`).
-- **کاهش هزینه LLM و خزش:** `score_review_experience_density` (حذف نظرات بی‌محتوای ارسال/بسته‌بندی پیش از LLM)، `build_canonical_cache_key` (کلید ۶۴ بایتی Redis برای ادغام کوئری‌های هم‌معنی)، `DomainLayoutDriftGuard` (توقف خودکار دامنه با قالب خراب)، `compute_adaptive_recrawl_hours` (زمان‌بند تطبیقی AIMD)، `detect_fake_discount` (شکار قیمت‌سازی پیش از حراج) و `calculate_total_landed_cost` (قیمت تمام‌شده واقعی شامل ارسال و اقساط).
+<div dir="rtl">
 
 ---
 
-## توسعه بدون نیاز به فورک (بسته‌های زبانی، کانکتورهای رسمی و پلاگین‌های اختصاصی)
+## بنچمارک کارایی و حافظه
 
-1. **افزودن زبان جدید در کمتر از ۳۰ دقیقه:** ۵ فایل استاندارد را زیر `locales/<lang>/` اضافه کنید (`messages.yaml`، `synonyms.json`، `currency_rules.yaml`، `slop_patterns.yaml`، `category_specs.yaml`) و با `uv run pytest tests/unit/test_locale_packs.py` تأیید کنید. راهنمای کامل: [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
-2. **کانکتورهای رسمی آماده، پلاگین ۱-کلیکی وردپرس و پل اختیاری MCP بیرونی (`bazaar_radar.connectors`):**
-   - **پلاگین ۱-کلیکی ووکامرس (`packages/woocommerce-plugin/`):** افزونه سبک زیر ۲۰ کیلوبایت (بدون Composer، سازگار با HPOS و PHP 7.4–8.4) با کشف خودکار `/.well-known/ucp`، مسیر `/wp-json/bazaar-radar/v1/mcp`، کش `ETag/304`، معاینه‌فنی خطای ۱۰ برابری ریال/تومان داخل پیشخوان وردپرس، `JSON-LD ProductGroup` و وب‌هوک لحظه‌ای `HMAC-SHA256`.
-   - **`WooCommerceMcpCatalogAdapter`** (پشتیبانی از `/wp-json/mcp` رسمی و `/wp-json/bazaar-radar/v1/mcp`) و **`ShopifyUcpCatalogAdapter`** (روی `/.well-known/ucp` و `/api/ucp/mcp`) امکان اتصال سریع فروشگاه‌های مستقل ایرانی و جهانی را بدون اسکرپر شکننده فراهم می‌کنند.
-   - **`ExternalMcpBridge`** (پیاده‌سازی `ISourceProvider` — **غیرفعال به‌صورت پیش‌فرض**) به شما اجازه می‌دهد سرورهای MCP بیرونی معتبر (مثل `Exa`، `Tavily`، `Firecrawl` یا `meilisearch-mcp`) را پشت **۴ گیت Fail-Closed** متصل کنید: فهرست مجاز صریح (`Allowlist`)، محافظت `SSRFGuard` روی هر ریدایرکت، اجبار `readOnlyHint=true` (`MIOU-Safe`) و پاک‌سازی ضد-مسموم‌سازی؛ بدون اینکه لیست ابزارهای LLM دچار تورم (`Tool Bloat`) شود.
-3. **اتصال فروشگاه یا پلاگین اختصاصی (مدل Open-Core):** کدهای اختصاصی خود را در یک پکیج جداگانه بنویسید و زیر `[project.entry-points."bazaar_radar.plugins"]` ثبت کنید؛ `bazaar-radar` آن‌ها را خودکار بدون نیاز به تغییر در هسته شناسایی و بارگذاری می‌کند.
+تمامی اعداد زیر به‌صورت آفلاین روی پایتون <span dir="ltr">3.12</span> در مجموعه تست <code dir="ltr">tests/benchmarks/test_storage_ceiling.py</code> اندازه‌گیری و قفل شده‌اند:
+
+| مسیر اجرایی یا سقف حافظه | نتیجه واقعی (<span dir="ltr">p95</span>) | سقف مجاز | وضعیت |
+| ---: | :---: | :---: | :---: |
+| نرمال‌سازی فارسی و انگلیسی به همراه تبدیل دقیق ارز | $\color{#0284c7}{\textsf{0.28 ms}}$ | <code dir="ltr">&lt; 2.0 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| فیلتر ضد رپورتاژ <code dir="ltr">SimHash</code> و <code dir="ltr">MinHashLSH</code> برای ۲۰ سند | $\color{#0284c7}{\textsf{2.75 ms}}$ | <code dir="ltr">&lt; 5.0 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| به‌روزرسانی امتیاز اعتماد بیزین فروشنده با پیچیدگی <code dir="ltr">O(1)</code> | $\color{#0284c7}{\textsf{0.003 ms}}$ | <code dir="ltr">&lt; 1.0 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| امضا و اعتبارسنجی رسید دیجیتال <code dir="ltr">Ed25519</code> | $\color{#0284c7}{\textsf{0.19 ms}}$ | <code dir="ltr">&lt; 1.0 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| معاینه‌فنی کامل یک فید ۱۰۰ کالایی | $\color{#0284c7}{\textsf{1.05 ms}}$ | <code dir="ltr">&lt; 120.0 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| استخراج امضای یکتای کالا بین سایت‌ها بدون مدل زبانی | $\color{#0284c7}{\textsf{0.018 ms}}$ | <code dir="ltr">&lt; 0.5 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| گیت قرنطینه تک‌کالا در لحظه خزش (<code dir="ltr">lint_single_offer</code>) | $\color{#0284c7}{\textsf{0.0027 ms}}$ | <code dir="ltr">&lt; 0.05 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| پیش‌تصفیه ۲۰ نظر پارتیشن‌شده پیش از ارسال به مدل زبانی | $\color{#0284c7}{\textsf{0.55 ms}}$ | <code dir="ltr">&lt; 2.0 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| امتیاز چگالی تجربه نظر، شکار تخفیف صوری و قیمت تمام‌شده | $\color{#0284c7}{\textsf{< 0.05 ms}}$ | <code dir="ltr">&lt; 0.5 ms</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+| کل حجم حافظه یادگیرنده پس از شبیه‌سازی ۱۰ میلیون رویداد سالانه | $\color{#7c3aed}{\textsf{< 50 MB}}$ | <code dir="ltr">&lt; 100 MB</code> | $\color{#16a34a}{\textsf{PASS}}$ |
+
+</div>
+
+> [!NOTE]
+> **اجرای سبک روی سرور مشترک بدون زیرساخت اضافه:** اگر همین الان سرویس <span dir="ltr">FastAPI</span> یا کارگرهای <span dir="ltr">Taskiq</span> دارید، کتابخانه <code dir="ltr">bazaar_radar</code> را مستقیم درون برنامه ایمپورت کنید (صفر تأخیر شبکه و مصرف پیش‌فرض زیر ۱۰ مگابایت رم در هر کارگر برای <code dir="ltr">CategoryPartitionedSlopFilter</code>). فقط وقتی به رابط وب <code dir="ltr">/linter</code> یا سرور <span dir="ltr">MCP</span> بیرونی نیاز دارید دستور <code dir="ltr">bazaar-radar serve</code> را بالا بیاورید. ابزارهای کاهش هزینه مثل <code dir="ltr">score_review_experience_density</code>، <code dir="ltr">build_canonical_cache_key</code>، <code dir="ltr">DomainLayoutDriftGuard</code> و زمان‌بند تطبیقی <code dir="ltr">compute_adaptive_recrawl_hours</code> جلوی خزش اضافه و هدررفت توکن را پیش از شروع کار می‌گیرند.
+
+<div dir="rtl">
 
 ---
 
-## توسعه محلی و اجرای گیت‌های تأیید
+## توسعه و اتصال بدون نیاز به فورک
+
+1. **افزودن زبان جدید در کمتر از ۳۰ دقیقه:** پنج فایل استاندارد را زیر پوشه <code dir="ltr">locales/&lt;lang&gt;/</code> قرار دهید (<code dir="ltr">messages.yaml</code>، <code dir="ltr">synonyms.json</code>، <code dir="ltr">currency_rules.yaml</code>، <code dir="ltr">slop_patterns.yaml</code> و <code dir="ltr">category_specs.yaml</code>) و تست <code dir="ltr">tests/unit/test_locale_packs.py</code> را اجرا کنید. راهنمای کامل در [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md) قرار دارد.
+2. **کانکتورهای رسمی و افزونه وردپرس در ماژول <code dir="ltr">bazaar_radar.connectors</code>:**
+   - **افزونه ۱-کلیکی ووکامرس در <code dir="ltr">packages/woocommerce-plugin/</code>:** بدون وابستگی به <span dir="ltr">Composer</span>، سازگار با <span dir="ltr">HPOS</span> و <span dir="ltr">PHP 7.4–8.4</span>؛ شامل کشف خودکار <code dir="ltr">/.well-known/ucp</code>، درگاه <code dir="ltr">/wp-json/bazaar-radar/v1/mcp</code>، کش <code dir="ltr">ETag/304</code>، معاینه‌فنی خطای ۱۰ برابری ریال و تومان، <code dir="ltr">ProductGroup JSON-LD</code> و وب‌هوک اختیاری <code dir="ltr">HMAC-SHA256</code>.
+   - **آداپتورهای فروشگاهی <code dir="ltr">WooCommerceMcpCatalogAdapter</code> و <code dir="ltr">ShopifyUcpCatalogAdapter</code>:** فروشگاه‌های مستقل را مستقیم از طریق <span dir="ltr">MCP</span> و <span dir="ltr">UCP</span> متصل می‌کنند تا نیازی به اسکرپرهای شکننده نباشد.
+   - **پل اختیاری <code dir="ltr">ExternalMcpBridge</code> (غیرفعال به‌صورت پیش‌فرض):** امکان اتصال سرورهای <span dir="ltr">MCP</span> بیرونی معتبر مثل <span dir="ltr">Exa</span>، <span dir="ltr">Tavily</span>، <span dir="ltr">Firecrawl</span> و <span dir="ltr">Meilisearch</span> را پشت ۴ گیت امنیتی فراهم می‌کند: فهرست مجاز صریح، بررسی <code dir="ltr">SSRFGuard</code> در همه ریدایرکت‌ها، اجبار حالت فقط‌خواندنی و پاک‌سازی متن؛ بدون اینکه تعداد ابزارهای مدل زبانی زیاد شود.
+3. **پلاگین‌های اختصاصی با الگوی <span dir="ltr">Open-Core</span>:** کدهای اختصاصی فروشگاه یا منطق تجاری خود را در یک پکیج جداگانه بنویسید و زیر <code dir="ltr">[project.entry-points."bazaar_radar.plugins"]</code> ثبت کنید تا هسته به‌صورت خودکار و بدون تغییر کد آن‌ها را بارگذاری کند.
+
+---
+
+## راه‌اندازی محلی و اجرای تست‌ها
+
+</div>
+
+<div dir="ltr">
 
 ```bash
 git clone https://github.com/AvidGroup-Rep/bazaar-radar.git
@@ -250,11 +342,16 @@ uv run bandit -r src -q
 uv run pytest -v
 ```
 
-### مستندات تخصصی و اسکیماها
-- [معماری سیستم (`fa`)](docs/i18n/fa/architecture.md) · [Architecture (`en`)](docs/i18n/en/architecture.md)
-- [راهنمای MCP و UCP (`fa`)](docs/i18n/fa/mcp-guide.md)
-- [راهنمای فید لینتر (`fa`)](docs/i18n/fa/linter-guide.md)
-- [مغز خودآموز زیر ۱۰۰ مگابایت (`fa`)](docs/i18n/fa/learning-brain.md)
-- [اسکیماهای رسمی JSON](docs/schemas/) · [سیاست امنیتی (`MIOU-Safe-v1`)](SECURITY.md) · [مشارکت](CONTRIBUTING.md)
+</div>
+
+<div dir="rtl">
+
+### مستندات فنی و اسکیماها
+
+- **معماری سیستم:** [نسخه فارسی](docs/i18n/fa/architecture.md) · [English](docs/i18n/en/architecture.md)
+- **راهنمای <span dir="ltr">MCP</span> و <span dir="ltr">UCP</span>:** [نسخه فارسی](docs/i18n/fa/mcp-guide.md) · [English](docs/i18n/en/mcp-guide.md)
+- **راهنمای فید لینتر:** [نسخه فارسی](docs/i18n/fa/linter-guide.md) · [English](docs/i18n/en/linter-guide.md)
+- **مغز یادگیرنده زیر ۱۰۰ مگابایت:** [نسخه فارسی](docs/i18n/fa/learning-brain.md) · [English](docs/i18n/en/learning-brain.md)
+- **سایر منابع:** [اسکیماهای رسمی JSON](docs/schemas/) · [سیاست امنیتی](SECURITY.md) · [راهنمای مشارکت](CONTRIBUTING.md) · [لایسنس Apache-2.0](LICENSE)
 
 </div>
