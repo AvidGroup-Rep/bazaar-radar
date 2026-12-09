@@ -2,7 +2,7 @@
 
 ![بنر بازار رادار](docs/assets/banner-fa.jpg)
 
-[![Version](https://img.shields.io/badge/release-v0.4.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+[![Version](https://img.shields.io/badge/release-v0.5.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#بازار-رادار-چه-مشکلی-را-حل-میکند)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#بنچمارک-کارایی-و-حافظه)
@@ -24,6 +24,15 @@
 ---
 
 ## بازار رادار چه مشکلی را حل می‌کند؟
+
+> **جدید در نسخه <code dir="ltr">v0.5.0</code> (صفر وابستگی سنگین جدید، مسیرهای داغ زیر <code dir="ltr">0.5 ms</code>):**
+> - **پشتیبانی دوگانه <code dir="ltr">Google UCP + OpenAI/Stripe ACP 2026</code>:** معاینه‌فنی فید برای هر دو اکوسیستم جمنای و <span dir="ltr">ChatGPT Shopping</span> (<code dir="ltr">--spec both</code>) + مسیر کش‌شده <code dir="ltr">/acp-feed</code> با <code dir="ltr">Transient + ETag/304</code> در پلاگین ووکامرس <code dir="ltr">v0.5.0</code> (صفر افت سرعت روی سایت فروشگاه).
+> - **تطبیق‌دهنده کالا با وتوی سخت مشخصات (<code dir="ltr">Spec-Veto ER</code>):** جلوگیری قطعی از ادغام اشتباه واریانت‌ها (<code dir="ltr">30ml ≠ 50ml</code>، کد رنگ آرایشی، تعداد پک) + بلاکینگ دقیق <code dir="ltr">GTIN/MPN</code>.
+> - **اعتبارسنجی <code dir="ltr">GS1 / GTIN</code> + پل دیتاست باز <code dir="ltr">Open Beauty & Food Facts</code>:** راستی‌آزمایی ریاضی بارکد و دریافت اختیاری ترکیبات و آلرژن‌ها بدون <span dir="ltr">API Key</span>.
+> - **نرمال‌ساز قیمت واحد و شکارچی کم‌فروشی (<code dir="ltr">Shrinkflation</code>):** محاسبه قیمت به ازای هر ۱۰۰ گرم / ۱۰۰ میل / عدد و کشف کوچک‌شدن پنهان بسته‌بندی.
+> - **رادار کالای فیک، ریپک و تناقض فیزیکی:** کشف تضاد عنوان «اصلی» با توضیحات «های‌کپی/ریپک»، کف قیمت غیرعادی و مشخصات غیرممکن فیزیکی (مثل پاوربانک ۲۰ هزار با وزن ۱۱۰ گرم).
+> - **قواعد سازگاری الکترونیک و پوستی (<code dir="ltr">bazaar_check_compatibility</code>):** بررسی تداخل‌های تخصصی (مثل <span dir="ltr">PD/PPS/E-Marker</span> یا تداخل رتینول و <span dir="ltr">AHA/BHA</span>) در زیر ۰.۰۵ میلی‌ثانیه.
+> - **پیش‌نویس حکم خرید رمزنگاری‌شده سازگار با <code dir="ltr">Google AP2</code>:** صدور <code dir="ltr">PurchaseMandateDraft</code> امضاشده با <code dir="ltr">Ed25519</code> برای سیستم‌های خرید خودکار با تأیید انسانی.
 
 وقتی یک مدل زبانی معمولی را مستقیم به جستجوی خرید یا کاتالوگ فروشگاه‌ها وصل می‌کنید، سه خطای تکراری خیلی سریع خودش را نشان می‌دهد:
 

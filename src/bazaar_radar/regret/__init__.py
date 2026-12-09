@@ -19,11 +19,20 @@ from bazaar_radar.regret.shadow_guard import (
     ShadowAlertEvent,
     ShadowGuard,
 )
+from bazaar_radar.regret.unit_price import (
+    ParsedQuantity,
+    ShrinkflationVerdict,
+    UnitPriceMetrics,
+    compute_unit_price,
+    detect_shrinkflation,
+    extract_net_quantity,
+)
 
 __all__ = [
     "DiscountVerdict",
     "FakeDiscountAssessment",
     "LiveOfferSnapshot",
+    "ParsedQuantity",
     "PriceHistorySummary",
     "PurchaseSnapshot",
     "RegretAnalyzer",
@@ -31,7 +40,12 @@ __all__ = [
     "RegretVerdict",
     "ShadowAlertEvent",
     "ShadowGuard",
+    "ShrinkflationVerdict",
     "TotalLandedCost",
+    "UnitPriceMetrics",
     "calculate_total_landed_cost",
+    "compute_unit_price",
     "detect_fake_discount",
+    "detect_shrinkflation",
+    "extract_net_quantity",
 ]

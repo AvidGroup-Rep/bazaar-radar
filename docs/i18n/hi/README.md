@@ -4,7 +4,7 @@
 
 **डिटरमिनिस्टिक कॉमर्स इंटेलिजेंस, फेक रिव्यू और पेड प्रमोशन फ़िल्टर, मर्चेंट फ़ीड लिंटर, `100 MB` से कम लर्निंग मेमोरी और `UCP-over-MCP` सर्वर।**
 
-[![Version](https://img.shields.io/badge/release-v0.4.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+[![Version](https://img.shields.io/badge/release-v0.5.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](../../../LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#bazaar-radar-किस-समस्या-को-हल-करता-है)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#परफॉर्मेंस-और-मेमोरी-बेंचमार्क)

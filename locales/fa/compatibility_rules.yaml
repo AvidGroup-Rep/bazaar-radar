@@ -1,0 +1,80 @@
+version: "1.0.0"
+rules:
+  - rule_id: elec_high_watt_needs_emarker
+    domain: electronics
+    severity: warning
+    trigger_all_groups:
+      - ["65w", "100w", "120w", "140w", "65 وات", "100 وات", "120 وات"]
+      - ["تایپ سی", "usb-c", "type-c", "شارژر"]
+    exclude_if_any: ["e-marker", "emarker", "ای مارکر", "5 آمپر", "5a", "کابل 100 وات"]
+    message: "شارژ بالای ۶۰ وات روی درگاه تایپ‌سی نیازمند کابل ۵ آمپر دارای تراشه E-Marker است."
+    recommendation: "پیش از خرید مطمئن شوید کابل شما ۱۰۰ وات / ۵ آمپر با تراشه E-Marker باشد."
+
+  - rule_id: elec_samsung_45w_needs_pps
+    domain: electronics
+    severity: warning
+    trigger_all_groups:
+      - ["سامسونگ", "گلکسی", "samsung", "s23", "s24", "s25"]
+      - ["45 وات", "45w", "سوپر فست"]
+    exclude_if_any: ["pps", "پی پی اس"]
+    message: "شارژ فوق‌سریع ۴۵ وات سامسونگ (Super Fast Charging 2.0) حتماً به استاندارد PPS نیاز دارد."
+    recommendation: "از پشتیبانی شارژر از پروتکل PPS مطمئن شوید تا سرعت به ۲۵ وات محدود نشود."
+
+  - rule_id: elec_flagship_no_adapter_in_box
+    domain: electronics
+    severity: missing_accessory
+    trigger_all_groups:
+      - ["آیفون 14", "آیفون 15", "آیفون 16", "s23", "s24", "s25", "a55"]
+    exclude_if_any: ["به همراه آداپتور", "با آداپتور", "شامل شارژر"]
+    message: "این مدل گوشی معمولاً بدون آداپتور شارژر در جعبه عرضه می‌شود."
+    recommendation: "هزینه یک آداپتور اصلی ۲۰ تا ۴۵ وات تایپ‌سی را در بودجه نهایی لحاظ کنید."
+
+  - rule_id: elec_lightning_usbc_mismatch
+    domain: electronics
+    severity: conflict
+    trigger_all_groups:
+      - ["لایتنینگ", "lightning"]
+      - ["آیفون 15", "آیفون 16", "iphone 15", "iphone 16"]
+    exclude_if_any: ["تبدیل", "مبدل", "adapter"]
+    message: "کابل یا لوازم لایتنینگ با آیفون ۱۵ و ۱۶ (دارای درگاه تایپ‌سی) ناسازگار است."
+    recommendation: "کابل دو سر تایپ‌سی (USB-C به USB-C) انتخاب کنید."
+
+  - rule_id: skin_retinol_aha_bha_conflict
+    domain: skincare
+    severity: conflict
+    trigger_all_groups:
+      - ["رتینول", "ترتینوئین", "رتینوئید", "retinol", "tretinoin"]
+      - ["سالیسیلیک", "گلیکولیک", "لاکتیک", "لایه بردار", "aha", "bha", "salicylic", "glycolic"]
+    exclude_if_any: ["یک شب در میان", "جداگانه"]
+    message: "مصرف هم‌زمان رتینول و اسیدهای لایه‌بردار AHA/BHA ریسک التهاب و آسیب سد دفاعی پوست را بالا می‌برد."
+    recommendation: "رتینول و اسیدهای لایه‌بردار را در شب‌های جداگانه استفاده کنید."
+
+  - rule_id: skin_retinol_benzoyl_peroxide_conflict
+    domain: skincare
+    severity: conflict
+    trigger_all_groups:
+      - ["رتینول", "ترتینوئین", "retinol"]
+      - ["بنزوئیل پراکسید", "benzoyl peroxide"]
+    exclude_if_any: ["آداپالن", "adapalene"]
+    message: "بنزوئیل پراکسید در مصرف هم‌زمان می‌تواند رتینول معمولی را غیرفعال کند و تحریک پوستی بدهد."
+    recommendation: "بنزوئیل پراکسید را صبح و رتینول را شب مصرف کنید."
+
+  - rule_id: skin_oily_comedogenic_warning
+    domain: skincare
+    severity: warning
+    trigger_all_groups:
+      - ["پوست چرب", "جوش دار", "مستعد آکنه", "oily skin"]
+      - ["روغن نارگیل", "وازلین", "coconut oil", "petrolatum"]
+    exclude_if_any: ["فاقد چربی", "اویل فری", "oil-free", "غیر کومدوژنیک"]
+    message: "روغن‌های سنگین و کومدوژنیک ممکن است روی پوست چرب یا مستعد آکنه باعث بسته شدن منافذ شوند."
+    recommendation: "فرمولاسیون ژلی، فاقد چربی (Oil-Free) و غیرکومدوژنیک انتخاب کنید."
+
+  - rule_id: skin_sensitive_fragrance_warning
+    domain: skincare
+    severity: warning
+    trigger_all_groups:
+      - ["پوست حساس", "روزاسه", "اگزما", "sensitive skin"]
+      - ["عطر", "اسانس", "الکل دنات", "fragrance", "parfum", "alcohol denat"]
+    exclude_if_any: ["بدون عطر", "فاقد عطر", "fragrance-free", "فاقد اسانس"]
+    message: "وجود عطر، اسانس یا الکل دنات می‌تواند روی پوست حساس قرمزی و سوزش ایجاد کند."
+    recommendation: "محصولات بدون عطر (Fragrance-Free) و فاقد الکل انتخاب کنید."

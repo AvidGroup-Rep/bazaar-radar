@@ -16,6 +16,7 @@ UCP_CAPABILITIES: tuple[str, ...] = (
     "bazaar_assess_regret",
     "bazaar_catalog_search",
     "bazaar_create_checkout_link",
+    "bazaar_check_compatibility",
 )
 
 

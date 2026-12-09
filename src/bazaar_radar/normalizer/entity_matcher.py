@@ -5,12 +5,14 @@ from __future__ import annotations
 import hashlib
 import re
 from functools import lru_cache
+from typing import Literal
 
 import ahocorasick
 from datasketch import MinHash, MinHashLSH
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from bazaar_radar.normalizer.engine import normalize_text
+from bazaar_radar.normalizer.gs1 import validate_gtin
 from bazaar_radar.normalizer.locale_loader import (
     get_locale_overlay_version,
     load_locale,
@@ -275,6 +277,16 @@ _STORAGE_BARE_RE = re.compile(
 _COMMON_ROM_GB: frozenset[int] = frozenset({16, 32, 64, 128, 256, 512, 1024, 2048, 4096})
 _WATT_RE = re.compile(r"\b(\d{2,3})\s*(?:w|watt|watts|وات)\b")
 _MAH_RE = re.compile(r"\b(\d{4,6})\s*(?:mah|میلی\s*آمپر)\b")
+_VOL_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(ml|l|میل|میلی\s*لیتر|لیتر)\b")
+_WEIGHT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(kg|g|gr|گرم|کیلوگرم|کیلو)\b")
+_PACK_RE = re.compile(
+    r"(?:\b(?:pack\s*of|بسته|پک)\s*(\d{1,3})(?:\s*(?:عددی|تایی|pcs?))?\b"
+    r"|\b(\d{1,3})\s*(?:-?\s*pack|عددی|تایی)\b)"
+)
+_SHADE_RE = re.compile(
+    r"\b(?:shade|شید|کد\s*رنگ|شماره\s*رنگ|شماره)\s*([a-z0-9]{1,5})\b"
+)
+_LENGTH_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(cm|m|متر|سانتی\s*متر|سانت)\b")
 _NET_4G_RE = re.compile(r"\b4g\b")
 _TOKEN_SPLIT_RE = re.compile(r"[a-z0-9\u0600-\u06ff]+")
 _ALNUM_CODE_RE = re.compile(r"^(?:[a-z]+\d+[a-z0-9]*|\d+[a-z]+[a-z0-9]*)$")
@@ -320,6 +332,9 @@ class EntitySignature(BaseModel):
     specs_key: str
     canonical_fingerprint: str
     has_explicit_model: bool
+    gtin: str | None = None
+    mpn: str | None = None
+    extracted_specs: dict[str, str] = Field(default_factory=dict)
 
 
 class EntityMatchResult(BaseModel):
@@ -331,6 +346,21 @@ class EntityMatchResult(BaseModel):
     matched_existing: bool
     match_strategy: str
     signature: EntitySignature
+    match_confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    needs_llm_review: bool = False
+    veto_reason: str | None = None
+
+
+class EntityPairVerdict(BaseModel):
+    """Deterministic pairwise entity resolution verdict with Hard Spec Veto."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    decision: Literal["match", "ambiguous", "reject"]
+    confidence: float = Field(ge=0.0, le=1.0)
+    needs_llm_review: bool
+    veto_reason: str | None = None
+    match_strategy: str
 
 
 def _detect_brand(norm_title: str, brand_hint: str | None, locale: str = "fa") -> str:
@@ -356,12 +386,17 @@ def _detect_brand(norm_title: str, brand_hint: str | None, locale: str = "fa") -
     return best_slug
 
 
-def _extract_specs_and_mask(norm_title: str) -> tuple[str, str]:
-    """Extract canonical variant specs (RAM, ROM, Wattage, mAh, 4G) and mask their spans."""
+def _extract_specs_and_mask(norm_title: str) -> tuple[str, str, dict[str, str]]:
+    """Extract canonical variant specs (RAM, ROM, Wattage, mAh, Vol, Weight, Pack, Shade, Len)."""
     ram_gb: int | None = None
     rom_gb: int | None = None
     watt: int | None = None
     mah: int | None = None
+    vol_ml: int | None = None
+    weight_g: int | None = None
+    pack_count: int | None = None
+    shade_code: str | None = None
+    length_cm: int | None = None
     is_4g = bool(_NET_4G_RE.search(norm_title))
     spans: list[tuple[int, int]] = []
 
@@ -412,6 +447,47 @@ def _extract_specs_and_mask(norm_title: str) -> tuple[str, str]:
             mah = cap
             spans.append(m.span())
 
+    for m in _VOL_RE.finditer(norm_title):
+        v_raw = float(m.group(1))
+        u_raw = m.group(2)
+        ml_val = round(v_raw * 1000.0) if u_raw in {"l", "لیتر"} else round(v_raw)
+        if 1 <= ml_val <= 50000 and vol_ml is None:
+            vol_ml = ml_val
+            spans.append(m.span())
+
+    for m in _WEIGHT_RE.finditer(norm_title):
+        w_raw = float(m.group(1))
+        u_raw = m.group(2)
+        # Never confuse cellular network generations (2g/3g/4g/5g) with gram weight
+        if u_raw == "g" and m.group(1) in {"2", "3", "4", "5"}:
+            continue
+        g_val = round(w_raw * 1000.0) if u_raw in {"kg", "کیلوگرم", "کیلو"} else round(w_raw)
+        if 1 <= g_val <= 100000 and weight_g is None:
+            weight_g = g_val
+            spans.append(m.span())
+
+    for m in _PACK_RE.finditer(norm_title):
+        p_str = m.group(1) or m.group(2)
+        if p_str:
+            p_val = int(p_str)
+            if 2 <= p_val <= 500 and pack_count is None:
+                pack_count = p_val
+                spans.append(m.span())
+
+    for m in _SHADE_RE.finditer(norm_title):
+        s_val = m.group(1).lower()
+        if s_val and shade_code is None:
+            shade_code = s_val
+            spans.append(m.span())
+
+    for m in _LENGTH_RE.finditer(norm_title):
+        l_raw = float(m.group(1))
+        u_raw = m.group(2)
+        cm_val = round(l_raw * 100.0) if u_raw in {"m", "متر"} else round(l_raw)
+        if 5 <= cm_val <= 10000 and length_cm is None:
+            length_cm = cm_val
+            spans.append(m.span())
+
     for m in _WARRANTY_SPAN_RE.finditer(norm_title):
         spans.append(m.span())
 
@@ -422,17 +498,38 @@ def _extract_specs_and_mask(norm_title: str) -> tuple[str, str]:
     masked = "".join(chars)
 
     parts: list[str] = []
+    extracted: dict[str, str] = {}
     if ram_gb is not None:
         parts.append(f"ram{ram_gb}gb")
+        extracted["ram"] = f"{ram_gb}gb"
     if rom_gb is not None:
         parts.append(f"rom{rom_gb}gb")
+        extracted["rom"] = f"{rom_gb}gb"
     if watt is not None:
         parts.append(f"{watt}w")
+        extracted["watt"] = f"{watt}w"
     if mah is not None:
         parts.append(f"{mah}mah")
+        extracted["mah"] = f"{mah}mah"
     if is_4g:
         parts.append("4g")
-    return ("-".join(parts) if parts else "base"), masked
+        extracted["net"] = "4g"
+    if vol_ml is not None:
+        parts.append(f"vol{vol_ml}ml")
+        extracted["vol"] = f"{vol_ml}ml"
+    if weight_g is not None:
+        parts.append(f"wt{weight_g}g")
+        extracted["wt"] = f"{weight_g}g"
+    if pack_count is not None:
+        parts.append(f"pack{pack_count}")
+        extracted["pack"] = str(pack_count)
+    if shade_code is not None:
+        parts.append(f"shade{shade_code}")
+        extracted["shade"] = shade_code
+    if length_cm is not None:
+        parts.append(f"len{length_cm}cm")
+        extracted["len"] = f"{length_cm}cm"
+    return ("-".join(parts) if parts else "base"), masked, extracted
 
 
 def extract_entity_signature(
@@ -441,17 +538,31 @@ def extract_entity_signature(
     category: str = "general",
     brand_hint: str | None = None,
     locale: str = "fa",
+    gtin: str | None = None,
+    mpn: str | None = None,
 ) -> EntitySignature:
-    """Extract deterministic brand, model code, and variant specs in < 0.2 ms (zero LLM)."""
+    """Extract deterministic brand, model code, GTIN/MPN, and variant specs in < 0.2 ms."""
     cat = normalize_text(category).replace(" ", "_") or "general"
     norm = normalize_text(title)
     # Normalize multi-word Persian modifier before token split
     norm = norm.replace("اف ای", " fe ").replace("وان پلاس", " oneplus ").replace("ال جی", " lg ")
     brand = _detect_brand(norm, brand_hint, locale=locale)
-    specs_key, masked = _extract_specs_and_mask(norm)
+    specs_key, masked, extracted_specs = _extract_specs_and_mask(norm)
+
+    valid_gtin: str | None = None
+    if gtin:
+        gtin_res = validate_gtin(gtin)
+        if gtin_res.is_valid and gtin_res.normalized_gtin is not None:
+            valid_gtin = gtin_res.normalized_gtin
+
+    norm_mpn: str | None = None
+    if mpn:
+        cleaned_mpn = re.sub(r"[^a-z0-9]+", "", normalize_text(mpn))
+        if len(cleaned_mpn) >= 3:
+            norm_mpn = cleaned_mpn
 
     model_tokens: list[str] = []
-    has_explicit = False
+    has_explicit = bool(valid_gtin or norm_mpn)
     raw_tokens = _TOKEN_SPLIT_RE.findall(masked)
     for tok in raw_tokens:
         mapped = _MODEL_TOKEN_MAP.get(tok, tok)
@@ -481,7 +592,13 @@ def extract_entity_signature(
         basis = " ".join(sorted(set(rem))) or norm
         model_key = "txt-" + hashlib.blake2b(basis.encode("utf-8"), digest_size=5).hexdigest()
 
-    fp = f"{cat}:{brand}:{model_key}:{specs_key}"
+    if valid_gtin is not None:
+        fp = f"gtin:{valid_gtin}"
+    elif norm_mpn is not None and brand != "unknown":
+        fp = f"mpn:{brand}:{norm_mpn}:{specs_key}"
+    else:
+        fp = f"{cat}:{brand}:{model_key}:{specs_key}"
+
     return EntitySignature(
         category=cat,
         brand=brand,
@@ -489,6 +606,109 @@ def extract_entity_signature(
         specs_key=specs_key,
         canonical_fingerprint=fp,
         has_explicit_model=has_explicit,
+        gtin=valid_gtin,
+        mpn=norm_mpn,
+        extracted_specs=extracted_specs,
+    )
+
+
+def _dice_bigram_similarity(a: str, b: str) -> float:
+    if a == b:
+        return 1.0
+    if len(a) < 2 or len(b) < 2:
+        return 0.0
+    bg_a = {a[i : i + 2] for i in range(len(a) - 1)}
+    bg_b = {b[i : i + 2] for i in range(len(b) - 1)}
+    return (2.0 * len(bg_a & bg_b)) / (len(bg_a) + len(bg_b))
+
+
+def compare_entities(sig_a: EntitySignature, sig_b: EntitySignature) -> EntityPairVerdict:
+    """Compare two EntitySignatures with Hard Spec Veto and borderline LLM routing."""
+    # Stage 1: Exact GTIN blocking
+    if sig_a.gtin and sig_b.gtin:
+        if sig_a.gtin == sig_b.gtin:
+            return EntityPairVerdict(
+                decision="match",
+                confidence=1.0,
+                needs_llm_review=False,
+                match_strategy="exact_gtin",
+            )
+        return EntityPairVerdict(
+            decision="reject",
+            confidence=0.0,
+            needs_llm_review=False,
+            veto_reason="gtin_conflict",
+            match_strategy="gtin_veto",
+        )
+
+    # Stage 2: Hard Spec Veto (never merge conflicting volume, weight, pack, shade, storage, etc.)
+    shared_keys = set(sig_a.extracted_specs) & set(sig_b.extracted_specs)
+    for key in sorted(shared_keys):
+        if sig_a.extracted_specs[key] != sig_b.extracted_specs[key]:
+            return EntityPairVerdict(
+                decision="reject",
+                confidence=0.0,
+                needs_llm_review=False,
+                veto_reason=f"spec_conflict:{key}",
+                match_strategy="hard_spec_veto",
+            )
+
+    # Brand conflict veto when both brands are explicitly known
+    if sig_a.brand != "unknown" and sig_b.brand != "unknown" and sig_a.brand != sig_b.brand:
+        return EntityPairVerdict(
+            decision="reject",
+            confidence=0.0,
+            needs_llm_review=False,
+            veto_reason="brand_conflict",
+            match_strategy="brand_veto",
+        )
+
+    # Exact canonical fingerprint or MPN match
+    if sig_a.canonical_fingerprint == sig_b.canonical_fingerprint:
+        return EntityPairVerdict(
+            decision="match",
+            confidence=0.98,
+            needs_llm_review=False,
+            match_strategy="exact_signature",
+        )
+
+    if sig_a.mpn and sig_b.mpn and sig_a.mpn == sig_b.mpn:
+        return EntityPairVerdict(
+            decision="match",
+            confidence=0.96,
+            needs_llm_review=False,
+            match_strategy="exact_mpn",
+        )
+
+    # Stage 3: Deterministic token + overlap + bigram similarity for borderline routing
+    tok_a = set(sig_a.model_key.split("-"))
+    tok_b = set(sig_b.model_key.split("-"))
+    inter = len(tok_a & tok_b)
+    jaccard = inter / max(1, len(tok_a | tok_b))
+    overlap = inter / max(1, min(len(tok_a), len(tok_b)))
+    dice = _dice_bigram_similarity(sig_a.model_key, sig_b.model_key)
+    score = round(0.45 * jaccard + 0.35 * overlap + 0.20 * dice, 4)
+
+    if score >= 0.88:
+        return EntityPairVerdict(
+            decision="match",
+            confidence=score,
+            needs_llm_review=False,
+            match_strategy="high_similarity",
+        )
+    if score >= 0.60:
+        return EntityPairVerdict(
+            decision="ambiguous",
+            confidence=score,
+            needs_llm_review=True,
+            match_strategy="borderline_llm_route",
+        )
+    return EntityPairVerdict(
+        decision="reject",
+        confidence=score,
+        needs_llm_review=False,
+        veto_reason="low_model_similarity",
+        match_strategy="similarity_reject",
     )
 
 
@@ -525,18 +745,28 @@ class CanonicalEntityMatcher:
         category: str = "general",
         brand_hint: str | None = None,
         locale: str = "fa",
+        gtin: str | None = None,
+        mpn: str | None = None,
     ) -> EntityMatchResult:
         """Resolve a crawled product title to an existing or new canonical_fingerprint."""
         sig = extract_entity_signature(
-            title, category=category, brand_hint=brand_hint, locale=locale
+            title,
+            category=category,
+            brand_hint=brand_hint,
+            locale=locale,
+            gtin=gtin,
+            mpn=mpn,
         )
         fp = sig.canonical_fingerprint
         if fp in self._exact_fps:
+            strategy = "exact_gtin" if sig.gtin else "exact_signature"
             return EntityMatchResult(
                 canonical_fingerprint=fp,
                 matched_existing=True,
-                match_strategy="exact_signature",
+                match_strategy=strategy,
                 signature=sig,
+                match_confidence=1.0 if sig.gtin else 0.98,
+                needs_llm_review=False,
             )
 
         # Bucket LSH strictly by (category, brand, specs_key) to prevent cross-variant merges

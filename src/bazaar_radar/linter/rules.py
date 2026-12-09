@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from statistics import median
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -85,8 +85,9 @@ def lint_feed(
     max_price_age_hours: int = 24,
     now: datetime | None = None,
     locales_dir: Path | None = None,
+    spec: Literal["ucp", "acp", "both"] = "ucp",
 ) -> LintReport:
-    """Run deterministic merchant feed lint checks using locale-pack rules."""
+    """Run deterministic merchant feed lint checks using locale-pack and/or ACP rules."""
     pack = load_locale(locale, locales_dir)
     msgs = pack.messages
     check_now = now or datetime.now(UTC)
@@ -152,8 +153,8 @@ def lint_feed(
         cat_spec: dict[str, Any] | None = resolved[1] if resolved is not None else None
 
         if cat_spec is not None:
-            for spec in cat_spec["required_specs"]:
-                spec_key = str(spec["key"])
+            for req_spec in cat_spec["required_specs"]:
+                spec_key = str(req_spec["key"])
                 val = item.attributes.get(spec_key)
                 if val is None or val == "":
                     issues.append(
@@ -165,7 +166,7 @@ def lint_feed(
                             field=f"attributes.{spec_key}",
                         )
                     )
-                elif spec["type"] == "number" and (
+                elif req_spec["type"] == "number" and (
                     isinstance(val, bool) or not isinstance(val, (int, float))
                 ):
                     issues.append(
@@ -178,9 +179,9 @@ def lint_feed(
                         )
                     )
                 elif (
-                    spec["type"] == "enum"
-                    and "allowed_values" in spec
-                    and str(val) not in spec["allowed_values"]
+                    req_spec["type"] == "enum"
+                    and "allowed_values" in req_spec
+                    and str(val) not in req_spec["allowed_values"]
                 ):
                     issues.append(
                         LintIssue(
@@ -225,6 +226,13 @@ def lint_feed(
                         field="observed_at",
                     )
                 )
+
+    # Optional OpenAI/Stripe ACP 2026 spec checks (lazy — skipped on default "ucp" path)
+    if spec in {"acp", "both"}:
+        from bazaar_radar.linter.acp_rules import lint_acp_item
+
+        for item in items:
+            issues.extend(lint_acp_item(item))
 
     error_count = sum(1 for i in issues if i.severity == "error")
     warning_count = sum(1 for i in issues if i.severity == "warning")

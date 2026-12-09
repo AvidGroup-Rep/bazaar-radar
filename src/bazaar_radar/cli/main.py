@@ -59,14 +59,36 @@ def lint(
             help="Fetch live destination URLs via SafeFetcher and check JSON-LD price/stock drift.",
         ),
     ] = False,
+    spec: Annotated[
+        str,
+        typer.Option(
+            "--spec",
+            help="Feed spec profile to validate: ucp (default), acp (OpenAI/Stripe), or both.",
+        ),
+    ] = "ucp",
 ) -> None:
-    """Lint a merchant product feed for 10x currency errors, missing specs, and stale prices."""
+    """Lint a merchant feed for 10x/100x currency errors, specs, ACP rules, and stale prices."""
     try:
+        if spec not in {"ucp", "acp", "both"}:
+            raise BazaarRadarError(
+                make_problem(
+                    error_code="invalid_lint_spec",
+                    title="Unsupported lint specification",
+                    status=400,
+                    detail=f"Spec '{spec}' is invalid.",
+                    next_step="Use --spec ucp, --spec acp, or --spec both.",
+                )
+            )
         pack = load_locale(lang)
         raw = json.loads(feed_path.read_text(encoding="utf-8"))
         raw_items = raw["items"] if isinstance(raw, dict) and "items" in raw else raw
         items = [FeedItemInput.model_validate(item, strict=False) for item in raw_items]
-        report = lint_feed(items, locale=lang, max_price_age_hours=max_age_hours)
+        report = lint_feed(
+            items,
+            locale=lang,
+            max_price_age_hours=max_age_hours,
+            spec=spec,  # type: ignore[arg-type]
+        )
         if check_destination:
             url_items = [item for item in items if item.url]
             if url_items:

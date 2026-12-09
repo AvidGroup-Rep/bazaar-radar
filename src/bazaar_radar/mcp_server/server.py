@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from mcp.server.mcpserver import MCPServer
@@ -45,6 +45,7 @@ TOOL_NAMES: tuple[str, ...] = (
     "bazaar_assess_regret",
     "bazaar_catalog_search",
     "bazaar_create_checkout_link",
+    "bazaar_check_compatibility",
 )
 
 
@@ -206,8 +207,14 @@ def create_mcp_server(
         items: list[FeedItemInput],
         locale: str = "en",
         max_price_age_hours: int = 24,
+        spec: Literal["ucp", "acp", "both"] = "ucp",
     ) -> LintReport:
-        return lint_feed(items, locale=locale, max_price_age_hours=max_price_age_hours)
+        return lint_feed(
+            items,
+            locale=locale,
+            max_price_age_hours=max_price_age_hours,
+            spec=spec,
+        )
 
     @mcp.tool(
         name="bazaar_verify_offer_evidence",
@@ -397,5 +404,38 @@ def create_mcp_server(
             qty=qty,
             checkout_url=url,
         )
+
+    @mcp.tool(
+        name="bazaar_check_compatibility",
+        description=(
+            "Check electronics and skincare product combinations plus user constraints "
+            "against deterministic compatibility, conflict, and missing-accessory rules (< 0.1 ms)."
+        ),
+        annotations=ToolAnnotations(
+            title="Check Product Compatibility & Conflicts",
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=False,
+        ),
+        structured_output=True,
+    )
+    def tool_check_compatibility(
+        texts: list[str],
+        locale: str = "en",
+        user_constraints: list[str] | None = None,
+    ) -> dict[str, Any]:
+        from bazaar_radar.normalizer.compatibility import check_compatibility
+
+        findings = check_compatibility(
+            texts,
+            locale=locale,
+            user_constraints=user_constraints or [],
+        )
+        return {
+            "locale": locale,
+            "finding_count": len(findings),
+            "findings": [f.model_dump() for f in findings],
+        }
 
     return mcp

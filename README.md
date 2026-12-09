@@ -6,7 +6,7 @@
 
 **Deterministic commerce intelligence, anti-slop review filtering, merchant feed linter, scalable compact learning memory, and `UCP-over-MCP` server.**
 
-[![Version](https://img.shields.io/badge/release-v0.4.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
+[![Version](https://img.shields.io/badge/release-v0.5.0-2563eb?style=flat-square)](https://github.com/AvidGroup-Rep/bazaar-radar/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#why-bazaar-radar-exists)
 [![Latency](https://img.shields.io/badge/hot_path-%3C_5ms-0891b2?style=flat-square)](#benchmarks)
@@ -57,7 +57,14 @@ uvx --from git+https://github.com/AvidGroup-Rep/bazaar-radar.git bazaar-radar se
 - **Labeled facts, never guesses:** Every claim is tagged as **verified by manufacturer**, **claimed by seller**, **conflicting**, or **unknown** (`W3C PROV-O`).
 - **Advertorial & review-ring filtering:** Near-duplicate promo posts are collapsed (`SimHash` + `MinHashLSH`), and coordinated review bursts are flagged with graph clustering (`NetworkX`).
 - **Buy-now vs. wait & fake-discount detection:** Checks 30-day price position, detects 60–90 day pre-sale markups (`detect_fake_discount`), computes true Total Landed Cost (item + shipping + installment fee), and watches for post-purchase price drops inside your cancellation window.
-- **Signed decision receipts:** Optional `Ed25519` receipts record the exact price, variant, seller, and timestamp behind a recommendation.
+- **Signed decision receipts & AP2 mandates:** Optional `Ed25519` receipts (`SignedDecisionReceipt`) and AP2-ready `PurchaseMandateDraft` envelopes record the exact price ceiling, SKU hash, seller, and expiry behind a recommendation.
+- **v0.5.0 Data-Moat & Protocol Suite (`< 0.5 ms` hot paths, zero new heavy deps):**
+  - **Dual Google UCP + OpenAI/Stripe ACP 2026 Linter (`--spec both`)** plus a Transient-cached, `ETag/304` `/acp-feed` endpoint in the 1-click WooCommerce `v0.5.0` plugin (zero storefront slowdown).
+  - **Spec-Veto Entity Resolution:** GTIN/MPN exact blocking + hard variant veto (`30ml != 50ml`, `shade 01 != 02`, `2-pack != 4-pack`) + borderline LLM routing.
+  - **GS1 Digital Link / GTIN Check-Digit Validator** + opt-in async **Open Beauty & Open Food Facts** bridge (`to_evidence_claims`).
+  - **Unit-Price & Shrinkflation Guard:** Bilingual net-quantity extraction (`100g`/`100ml`/`1pc`/`1m`) catching hidden pack-size traps.
+  - **Counterfeit & Physical-Sanity Guard:** Detects title-vs-description copy/repack contradictions, brand price-floor anomalies, and physically impossible specs (e.g., `20000mAh` at `110g`).
+  - **Declarative Compatibility & Conflict Rules (`bazaar_check_compatibility`):** Sub-0.05 ms electronics (`PD/PPS/E-Marker`, missing adapter) and skincare (`Retinol + AHA/BHA`, comedogenic/fragrance) checks.
 
 ### Product, SEO & Catalog Teams
 - **CI/CD feed gate:** Fail builds automatically when a merchant feed has 10x price errors or missing category specs.

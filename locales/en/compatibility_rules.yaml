@@ -1,0 +1,80 @@
+version: "1.0.0"
+rules:
+  - rule_id: elec_high_watt_needs_emarker
+    domain: electronics
+    severity: warning
+    trigger_all_groups:
+      - ["65w", "100w", "120w", "140w"]
+      - ["usb-c", "type-c", "usbc", "charger"]
+    exclude_if_any: ["e-marker", "emarker", "5a", "100w cable", "240w cable"]
+    message: "Charging above 60W over USB-C requires a 5A E-Marker certified cable."
+    recommendation: "Verify the cable is rated 5A / 100W+ with an E-Marker chip."
+
+  - rule_id: elec_samsung_45w_needs_pps
+    domain: electronics
+    severity: warning
+    trigger_all_groups:
+      - ["samsung", "galaxy", "s23", "s24", "s25"]
+      - ["45w", "super fast"]
+    exclude_if_any: ["pps", "pd 3.0 pps", "ep-t4510", "ep-t4511"]
+    message: "Samsung 45W Super Fast Charging 2.0 requires USB-PD PPS support."
+    recommendation: "Confirm the charger explicitly supports PPS (3.3-11V / 4.05A+)."
+
+  - rule_id: elec_flagship_no_adapter_in_box
+    domain: electronics
+    severity: missing_accessory
+    trigger_all_groups:
+      - ["iphone 14", "iphone 15", "iphone 16", "galaxy s23", "galaxy s24", "galaxy s25", "galaxy a55"]
+    exclude_if_any: ["with adapter", "includes charger", "charger included"]
+    message: "This smartphone typically ships without a wall charging adapter in the box."
+    recommendation: "Factor a certified 20W-45W USB-C PD adapter into your Total Landed Cost."
+
+  - rule_id: elec_lightning_usbc_mismatch
+    domain: electronics
+    severity: conflict
+    trigger_all_groups:
+      - ["lightning"]
+      - ["iphone 15", "iphone 16", "usb-c port", "type-c port"]
+    exclude_if_any: ["adapter", "converter"]
+    message: "Lightning cables/accessories are incompatible with USB-C only devices."
+    recommendation: "Switch to a USB-C to USB-C cable."
+
+  - rule_id: skin_retinol_aha_bha_conflict
+    domain: skincare
+    severity: conflict
+    trigger_all_groups:
+      - ["retinol", "tretinoin", "retinoid", "adapalene"]
+      - ["aha", "bha", "glycolic", "salicylic", "lactic acid", "peeling"]
+    exclude_if_any: ["alternate nights", "separate routine"]
+    message: "Layering Retinoids with AHA/BHA exfoliating acids increases barrier irritation risk."
+    recommendation: "Use exfoliating acids and retinoids on alternate nights."
+
+  - rule_id: skin_retinol_benzoyl_peroxide_conflict
+    domain: skincare
+    severity: conflict
+    trigger_all_groups:
+      - ["retinol", "tretinoin"]
+      - ["benzoyl peroxide"]
+    exclude_if_any: ["adapalene"]
+    message: "Benzoyl peroxide can oxidize and deactivate standard retinol when layered together."
+    recommendation: "Use benzoyl peroxide in the morning and retinol at night."
+
+  - rule_id: skin_oily_comedogenic_warning
+    domain: skincare
+    severity: warning
+    trigger_all_groups:
+      - ["oily skin", "acne-prone", "acne prone"]
+      - ["coconut oil", "petrolatum", "mineral oil", "cocoa butter"]
+    exclude_if_any: ["non-comedogenic"]
+    message: "Heavy occlusive/comedogenic oils may clog pores on oily or acne-prone skin."
+    recommendation: "Prefer oil-free, gel-based, non-comedogenic formulas."
+
+  - rule_id: skin_sensitive_fragrance_warning
+    domain: skincare
+    severity: warning
+    trigger_all_groups:
+      - ["sensitive skin", "rosacea", "eczema"]
+      - ["fragrance", "parfum", "alcohol denat", "essential oil"]
+    exclude_if_any: ["fragrance-free", "fragrance free", "unscented"]
+    message: "Fragrance or denatured alcohol can trigger redness on sensitive skin."
+    recommendation: "Look for fragrance-free and alcohol-free formulations."

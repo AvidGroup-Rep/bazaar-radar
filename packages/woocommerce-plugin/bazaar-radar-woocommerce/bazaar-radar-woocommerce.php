@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Bazaar Radar — Agentic Commerce & AI-Readiness for WooCommerce
  * Plugin URI:  https://github.com/AvidGroup-Rep/bazaar-radar
- * Description: Exposes read-only UCP-over-MCP endpoints (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp) with ETag/304, built-in 10x currency & spec health linter, JSON-LD ProductGroup, and opt-in HMAC price-change webhooks.
- * Version:     0.4.0
+ * Description: Exposes read-only Google UCP-over-MCP (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp) and OpenAI/Stripe ACP (/wp-json/bazaar-radar/v1/acp-feed) endpoints with Transient cache + ETag/304, built-in 10x/100x currency & spec health linter, JSON-LD ProductGroup, and opt-in HMAC price-change webhooks.
+ * Version:     0.5.0
  * Author:      Bazaar Radar Contributors
  * License:     Apache-2.0
  * License URI: https://www.apache.org/licenses/LICENSE-2.0
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Bazaar_Radar_WooCommerce_Bridge {
-	const VERSION       = '0.4.0';
+	const VERSION       = '0.5.0';
 	const OPTION_KEY    = 'bazaar_radar_woo_settings';
 	const REST_NS       = 'bazaar-radar/v1';
 
@@ -98,6 +98,11 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 					'endpoint' => rest_url( self::REST_NS . '/catalog' ),
 					'etag'     => true,
 				),
+				'acp_feed_rest'       => array(
+					'endpoint' => rest_url( self::REST_NS . '/acp-feed' ),
+					'protocol' => 'OpenAI-ACP-2026',
+					'etag'     => true,
+				),
 			),
 			'capabilities'         => array(
 				'woocommerce/list-products',
@@ -122,6 +127,15 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			array(
 				'methods'             => 'GET',
 				'callback'            => array( __CLASS__, 'rest_catalog' ),
+				'permission_callback' => array( __CLASS__, 'check_read_permission' ),
+			)
+		);
+		register_rest_route(
+			self::REST_NS,
+			'/acp-feed',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( __CLASS__, 'rest_acp_feed' ),
 				'permission_callback' => array( __CLASS__, 'check_read_permission' ),
 			)
 		);
@@ -200,6 +214,91 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			return new WP_REST_Response( null, 304, array( 'ETag' => $etag ) );
 		}
 		return new WP_REST_Response( $payload, 200, array( 'ETag' => $etag ) );
+	}
+
+	/**
+	 * Zero-overhead paginated OpenAI/Stripe ACP 2026 feed endpoint with 5-min Transient cache + ETag/304.
+	 * Never runs on frontend customer page loads; repeated agent polls hit 0 DB queries.
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @return \WP_REST_Response
+	 */
+	public static function rest_acp_feed( $request ) {
+		$page      = max( 1, absint( $request->get_param( 'page' ) ?: 1 ) );
+		$per_page  = min( 50, max( 1, absint( $request->get_param( 'per_page' ) ?: 25 ) ) );
+		$cache_key = 'br_acp_feed_v05_' . $page . '_' . $per_page;
+		$cached    = get_transient( $cache_key );
+
+		if ( is_array( $cached ) && isset( $cached['etag'], $cached['payload'] ) ) {
+			$etag    = (string) $cached['etag'];
+			$payload = $cached['payload'];
+		} else {
+			$raw_items  = self::query_products( '', $per_page, $page );
+			$currency   = self::normalized_store_currency();
+			$seller     = get_bloginfo( 'name' );
+			$country    = function_exists( 'wc_get_base_location' ) ? (string) ( wc_get_base_location()['country'] ?? 'US' ) : 'US';
+			$acp_items  = array();
+			foreach ( $raw_items as $row ) {
+				$title = isset( $row['title'] ) ? (string) $row['title'] : '';
+				if ( function_exists( 'mb_substr' ) ) {
+					$title = mb_substr( $title, 0, 150 );
+				} else {
+					$title = substr( $title, 0, 150 );
+				}
+				$rec = array(
+					'item_id'                => (string) ( $row['item_id'] ?? '' ),
+					'title'                  => $title,
+					'url'                    => (string) ( $row['url'] ?? '' ),
+					'seller_name'            => $seller,
+					'price'                  => ( isset( $row['price'] ) ? $row['price'] : 0 ) . ' ' . $currency,
+					'availability'           => ! empty( $row['in_stock'] ) ? 'in_stock' : 'out_of_stock',
+					'product_category'       => (string) ( $row['category'] ?? 'general' ),
+					'store_country'          => $country,
+					'is_eligible_search'     => true,
+					'listing_has_variations' => false,
+				);
+				if ( ! empty( $row['image_url'] ) ) {
+					$rec['image_url'] = (string) $row['image_url'];
+				}
+				if ( ! empty( $row['brand'] ) ) {
+					$rec['brand'] = (string) $row['brand'];
+				}
+				if ( ! empty( $row['gtin'] ) ) {
+					$rec['gtin'] = (string) $row['gtin'];
+				} elseif ( ! empty( $row['sku'] ) ) {
+					$rec['mpn'] = (string) $row['sku'];
+				}
+				$acp_items[] = $rec;
+			}
+			$payload = array(
+				'protocol' => 'OpenAI-ACP-2026',
+				'page'     => $page,
+				'per_page' => $per_page,
+				'items'    => $acp_items,
+			);
+			$etag = '"' . md5( (string) wp_json_encode( $payload ) ) . '"';
+			set_transient(
+				$cache_key,
+				array(
+					'etag'    => $etag,
+					'payload' => $payload,
+				),
+				300
+			);
+		}
+
+		$if_none = trim( (string) $request->get_header( 'if-none-match' ) );
+		if ( '' !== $if_none && $if_none === $etag ) {
+			return new WP_REST_Response( null, 304, array( 'ETag' => $etag ) );
+		}
+		return new WP_REST_Response(
+			$payload,
+			200,
+			array(
+				'ETag'          => $etag,
+				'Cache-Control' => 'public, max-age=300',
+			)
+		);
 	}
 
 	/**

@@ -61,3 +61,22 @@ class SignedDecisionReceipt(BaseModel):
     checked_at: datetime
     signature_alg: Literal["Ed25519"] = "Ed25519"
     signature_b64: str = Field(min_length=1)
+
+
+class PurchaseMandateDraft(BaseModel):
+    """AP2-ready cryptographic purchase authorization draft (zero fund movement)."""
+
+    model_config = ConfigDict(strict=True, frozen=True)
+
+    protocol_profile: Literal["AP2-Mandate-Draft-v1"] = "AP2-Mandate-Draft-v1"
+    mandate_id: str = Field(min_length=1)
+    receipt_id: str = Field(min_length=1)
+    seller_key: str = Field(min_length=1)
+    variant_id: str = Field(min_length=1)
+    sku_sha256: str = Field(min_length=64, max_length=64)
+    max_price: NormalizedMoney
+    requires_human_approval: bool = True
+    issued_at: datetime
+    expires_at: datetime
+    signature_alg: Literal["Ed25519"] = "Ed25519"
+    signature_b64: str = Field(min_length=1)
