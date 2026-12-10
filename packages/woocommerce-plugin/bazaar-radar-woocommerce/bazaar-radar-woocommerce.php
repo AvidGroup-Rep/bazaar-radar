@@ -731,24 +731,27 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			: 'general';
 		$img_id    = $product->get_image_id();
 		$img_url   = $img_id ? (string) wp_get_attachment_image_url( $img_id, 'full' ) : '';
+		$desc_txt  = trim( wp_strip_all_tags( $product->get_short_description() . ' ' . $product->get_description() ) );
+		$desc_cnt  = '' === $desc_txt ? 0 : count( preg_split( '/\s+/u', $desc_txt ) );
 		$mod       = $product->get_date_modified();
 		return array(
-			'id'                     => $product->get_id(),
-			'sku'                    => (string) $product->get_sku(),
-			'gtin'                   => self::extract_product_gtin( $product ),
-			'brand'                  => self::extract_product_brand( $product ),
-			'name'                   => wp_strip_all_tags( $product->get_name() ),
-			'category'               => $category,
-			'price'                  => self::normalize_price_minor( $product->get_price() ),
-			'regular_price'          => self::normalize_price_minor( $product->get_regular_price() ),
-			'currency'               => self::normalized_store_currency(),
-			'in_stock'               => $product->is_in_stock(),
-			'listing_has_variations' => $product->is_type( 'variable' ),
-			'image_url'              => $img_url,
-			'permalink'              => get_permalink( $product->get_id() ),
-			'unit_measure'           => self::extract_unit_measure( $product ),
-			'attributes'             => $attrs,
-			'updated_at'             => $mod ? $mod->date( DATE_ATOM ) : gmdate( DATE_ATOM ),
+			'id'                      => $product->get_id(),
+			'sku'                     => (string) $product->get_sku(),
+			'gtin'                    => self::extract_product_gtin( $product ),
+			'brand'                   => self::extract_product_brand( $product ),
+			'name'                    => wp_strip_all_tags( $product->get_name() ),
+			'category'                => $category,
+			'price'                   => self::normalize_price_minor( $product->get_price() ),
+			'regular_price'           => self::normalize_price_minor( $product->get_regular_price() ),
+			'currency'                => self::normalized_store_currency(),
+			'in_stock'                => $product->is_in_stock(),
+			'listing_has_variations'  => $product->is_type( 'variable' ),
+			'image_url'               => $img_url,
+			'permalink'               => get_permalink( $product->get_id() ),
+			'unit_measure'            => self::extract_unit_measure( $product ),
+			'short_description_words' => $desc_cnt,
+			'attributes'              => $attrs,
+			'updated_at'              => $mod ? $mod->date( DATE_ATOM ) : gmdate( DATE_ATOM ),
 		);
 	}
 
