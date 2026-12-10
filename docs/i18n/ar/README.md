@@ -35,12 +35,13 @@
 > [!IMPORTANT]
 > **يعمل مع نموذجك المضيف مباشرة — <mark>صفر مفاتيح API مطلوبة</mark>**
 >
-> يعمل بازار رادار كخادم <code dir="ltr">MCP</code> (8 أدوات موثّقة) أو <code dir="ltr">Agent Skill</code> محلياً بالكامل داخل <span dir="ltr">Antigravity</span> و<span dir="ltr">Claude</span> و<span dir="ltr">Codex</span> و<span dir="ltr">Cursor</span> دون استدعاء نموذج ثانٍ يضاعف الفاتورة.
+> يعمل بازار رادار كخادم <code dir="ltr">MCP</code> (9 أدوات موثّقة) أو <code dir="ltr">Agent Skill</code> محلياً بالكامل داخل <span dir="ltr">Antigravity</span> و<span dir="ltr">Claude</span> و<span dir="ltr">Codex</span> و<span dir="ltr">Cursor</span> دون استدعاء نموذج ثانٍ يضاعف الفاتورة.
 
 <div dir="rtl">
 
-## أبرز المزايا (الإصدار `v0.5.0`)
-- **فحص مزدوج لملفات المتاجر (<code dir="ltr">Google UCP + OpenAI/Stripe ACP 2026</code>) + إضافة <span dir="ltr">WooCommerce</span> بنقرة واحدة:** اجعل متجرك مقروءاً لـ <span dir="ltr">Gemini</span> و<span dir="ltr">ChatGPT Shopping</span> معاً عبر رابط <code dir="ltr">/acp-feed</code> مخزّن مؤقتاً (<code dir="ltr">Transient + ETag/304</code>) دون أي إبطاء لصفحات العملاء.
+## أبرز المزايا (الإصدار `v0.6.0`)
+- **فحص مزدوج لملفات المتاجر (<code dir="ltr">Google UCP + OpenAI/Stripe ACP 2026</code>) + إضافة <span dir="ltr">WooCommerce</span> بنقرة واحدة:** اجعل متجرك مقروءاً لـ <span dir="ltr">Gemini</span> و<span dir="ltr">ChatGPT Shopping</span> معاً عبر <code dir="ltr">/acp-feed</code> و<code dir="ltr">/llms.txt</code> المخزّنين مؤقتاً (<code dir="ltr">Transient + ETag/304</code>) وحوكمة <code dir="ltr">robots.txt</code> الاختيارية دون أي إبطاء لصفحات العملاء.
+- **حزمة سئو التجارة الإلكترونية و<code dir="ltr">GEO</code> (<code dir="ltr">bazaar_audit_seo_geo</code> + <code dir="ltr">seo-audit</code>):** تدقيق <code dir="ltr">robots.txt</code> (فصل روبوتات البحث عن روبوتات التدريب)، كشف تضخم الفلاتر (<code dir="ltr">Facet Bloat</code>) وتكرار الصفحات (<code dir="ltr">Cannibalization</code>)، حماية الصفحات غير المتوفرة (<code dir="ltr">OOS</code>) وتقييم جاهزية الاستشهاد (<code dir="ltr">GEO 0–100</code>).
 - **مطابقة المنتجات مع فيتو المواصفات (<code dir="ltr">Spec-Veto ER</code>):** يمنع دمج الأحجام أو الألوان أو العبوات المختلفة (<code dir="ltr">30ml ≠ 50ml</code>، <code dir="ltr">2-pack ≠ 4-pack</code>) ويدعم المطابقة الدقيقة عبر <code dir="ltr">GTIN/MPN</code>.
 - **التحقق الرياضي من <code dir="ltr">GS1 / GTIN</code> + جسر <span dir="ltr">Open Beauty & Food Facts</span>:** يرفض الباركودات غير الصالحة في <code dir="ltr">< 0.01 ms</code> ويجلب المكونات ومسببات الحساسية عند الطلب دون مفتاح API.
 - **سعر الوحدة وكاشف تقليص العبوة (<code dir="ltr">Shrinkflation</code>):** يحسب السعر لكل 100 غرام / 100 مل / قطعة ويكشف الزيادة المخفية في سعر الوحدة.
@@ -59,6 +60,7 @@
 # Run immediately via uvx (PyPI)
 uvx bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
 uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
+uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt
 
 # Install as Python package or Agent Skill
 pip install bazaar-radar

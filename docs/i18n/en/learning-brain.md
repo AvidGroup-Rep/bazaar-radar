@@ -1,4 +1,4 @@
-# Compact & Unlimited Learning Brain (`v0.5.0`)
+# Compact & Unlimited Learning Brain (`v0.6.0`)
 
 Most shopping agents either stay static forever or store raw event logs until the database blows up. Bazaar Radar distills signals nightly into compact statistical structures that stay **under 100 MB by default** — or grow without caps via `StorageLimits.unlimited()`.
 

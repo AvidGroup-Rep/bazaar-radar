@@ -27,14 +27,15 @@ Schließt man ein Sprachmodell direkt an rohe Produkt-Feeds oder Shop-Seiten an,
 
 **Bazaar Radar löst all das deterministisch in Python 3.12+.** Alle Hot Paths laufen **unter 5 ms**, lesen keine Browser-Cookies, prüfen `SSRF` auf jedem Redirect und **benötigen keine LLM-API-Keys**.
 
-## Highlights (`v0.5.0`)
-- **Dual-Protokoll Feed-Linter (`Google UCP + OpenAI/Stripe ACP 2026`) & 1-Klick-WooCommerce-Plugin:** Macht Shops für Google Gemini und ChatGPT Shopping lesbar — mit 5-Minuten-`Transient`-Cache & `ETag/304` (`/acp-feed`) und **null Verlangsamung im Frontend**.
+## Highlights (`v0.6.0`)
+- **Dual-Protokoll Feed-Linter (`Google UCP + OpenAI/Stripe ACP 2026`) & 1-Klick-WooCommerce-Plugin:** Macht Shops für Google Gemini und ChatGPT Shopping lesbar — mit `Transient`-Cache & `ETag/304` für `/acp-feed` und `/llms.txt`, optionaler `robots.txt`-Steuerung, GEO-Score-Check im Admin und **null Verlangsamung im Frontend**.
+- **E-Commerce SEO & GEO Audit (`bazaar_audit_seo_geo` + `seo-audit` CLI, `< 0.5 ms`):** Prüft `robots.txt` (KI-Suche vs. Trainings-Crawler), Facet-URL-Bloat, Keyword-Kannibalisierung, OOS-Equity, GEO-Readiness (`0–100`) und `/llms.txt`.
 - **Spec-Veto Entity Resolution (`< 0.2 ms`):** Exaktes `GTIN/MPN`-Blocking plus hartes Varianten-Veto (`30ml != 50ml`, `2-Pack != 4-Pack`, `128GB != 256GB`).
 - **`GS1 / GTIN`-Prüfziffern + `Open Beauty & Food Facts`-Bridge:** Validiert Barcodes in `< 0.01 ms` und lädt Inhaltsstoffe/Allergene optional ohne API-Key.
 - **Grundpreis-Normalisierung & Shrinkflation-Erkennung:** Berechnet Preise pro `100 g / 100 ml / 1 Stk.` und deckt versteckte Füllmengen-Kürzungen auf.
 - **Fälschungs- & Physik-Plausibilitätsprüfung:** Erkennt Widersprüche („Original“ im Titel vs. „Grade A / Ohne Box“ im Text) und physikalisch unmögliche Angaben.
 - **Kompatibilitätsregeln (`bazaar_check_compatibility`):** `< 0.05 ms` Checks für Elektronik (`E-Marker`, `PPS`, fehlendes Netzteil) und Hautpflege (`Retinol + AHA/BHA`).
-- **8 MCP-Tools + `Ed25519`-Quittungen & `Google AP2`-Mandatsentwürfe:** Kryptografischer Nachweis ohne automatische Abbuchung.
+- **9 MCP-Tools + `Ed25519`-Quittungen & `Google AP2`-Mandatsentwürfe:** Kryptografischer Nachweis ohne automatische Abbuchung.
 - **30-Tage-Marktrecherche + `Alert Lane` + `Shadow Guard`:** Liest RSS, Web und YouTube-Transkripte, erkennt Scheinrabatte (60–90 Tage) und überwacht Preisstürze nach dem Kauf.
 - **In-Process-Bibliotheksmodus, Konnektoren & wöchentlicher Google-Schema-Check:** Läuft direkt in FastAPI/Taskiq (`< 10 MB` RAM, `Zero-Bias`-Ranking, `AIMD Recrawl`) mit Adaptern für Shopify und WooCommerce.
 
@@ -42,6 +43,7 @@ Schließt man ein Sprachmodell direkt an rohe Produkt-Feeds oder Shop-Seiten an,
 ```bash
 uvx bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
 uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
+uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt
 pip install bazaar-radar
 npx skills add AvidGroup-Rep/bazaar-radar
 ```

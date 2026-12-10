@@ -45,12 +45,15 @@ Point an LLM straight at raw product feeds or live shopping pages and the same u
 
 > [!TIP]
 > **Make your store readable by BOTH Google Gemini (`UCP`) and ChatGPT Shopping (`ACP`) in 60 seconds:**
-> 1. **1-Click WooCommerce Plugin (`9.8 KB` zip):** Download `bazaar-radar-woocommerce.zip` from [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases), upload in WordPress Admin, and activate. Your store immediately exposes `/.well-known/ucp`, a read-only MCP endpoint, a **5-minute Transient-cached + `ETag/304` OpenAI ACP feed (`/wp-json/bazaar-radar/v1/acp-feed`)**, Google 2026 `ProductGroup` JSON-LD, and an in-admin health linter. **Zero code runs on customer page loads — repeated AI agent polls hit 0 database queries.**
-> 2. **Dual-Protocol Feed Linter (`UCP + ACP`):** Catch 10x/100x price typos, titles over 150 chars, `"N/A"` brand placeholders, bad GTIN check digits, missing category specs, and live checkout price drift locally or in CI.
+> 1. **1-Click WooCommerce Plugin (`~15 KB` zip):** Download `bazaar-radar-woocommerce.zip` from [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases), upload in WordPress Admin, and activate. Your store immediately exposes `/.well-known/ucp`, a 3-tool read-only MCP endpoint, a **5-minute Transient-cached + `ETag/304` OpenAI ACP feed (`/wp-json/bazaar-radar/v1/acp-feed`)**, a **6-hour cached `/llms.txt`**, opt-in `robots.txt` AI crawler governance, Google 2026 `Product` & `ProductGroup` JSON-LD, and a 1-click Admin Health + GEO Score audit. **Zero code runs on customer page loads — repeated AI agent polls hit 0 database queries.**
+> 2. **Dual-Protocol Feed Linter (`UCP + ACP`) & SEO/GEO Audit:** Catch 10x/100x price typos, titles over 150 chars, `"N/A"` brand placeholders, bad GTIN check digits, missing category specs, live checkout price/brand drift, and `robots.txt`/facet/OOS SEO issues locally or in CI.
 
 ```bash
 # Lint any JSON feed against BOTH Google UCP and OpenAI/Stripe ACP 2026 rules
 uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
+
+# Run deterministic SEO & GEO audit (robots.txt, facet URLs, HTML, /llms.txt)
+uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt
 
 # Or open the free local Web Linter UI at http://127.0.0.1:8088/linter
 uvx bazaar-radar serve --host 127.0.0.1 --port 8088
@@ -80,10 +83,10 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 flowchart LR
   IN["Queries · Feeds · Barcodes · URLs"] --> NORM["1. Normalizer & Identity\nBiDi · Synonyms · Decimal Money · GS1/GTIN · Spec-Veto ER"]
   NORM --> EV["2. Evidence & Safety\nFail-Closed SSRF · Anti-Slop · Review Rings · Authenticity · Compatibility"]
-  EV --> REC["3. Verifier & Dual Linter\nGoogle UCP + OpenAI ACP · PROV-O + Ed25519 · AP2 Mandate Draft"]
+  EV --> REC["3. Verifier, Dual Linter & SEO/GEO\nGoogle UCP + OpenAI ACP · SEO/GEO · PROV-O + Ed25519 · AP2 Mandate"]
   REC --> MEM["4. Compact / Unlimited Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
   REC --> REG["5. Regret & Value Math\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price & Shrinkflation"]
-  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 8 MCP Tools · WooCommerce"]
+  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 9 MCP Tools · WooCommerce v0.6"]
   REG --> IFACE
 ```
 
@@ -268,7 +271,7 @@ Every store owner or catalog team can tune accuracy without editing Python code 
 
 1. **Add a language pack in under 30 minutes:** Drop 5 schema-validated files under `locales/<lang>/` and run `uv run pytest tests/unit/test_locale_packs.py`. Guide: [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
 2. **Official connectors & WordPress plugin (`bazaar_radar.connectors`):**
-   - **WordPress / WooCommerce plugin (`packages/woocommerce-plugin/`):** Zero-Composer, HPOS-ready, PHP 7.4–8.4 plugin with `/.well-known/ucp`, read-only MCP, 5-min Transient-cached + `ETag/304` OpenAI ACP feed (`/acp-feed`), Google 2026 `ProductGroup` JSON-LD, Admin UCP+ACP health linter, and optional `HMAC-SHA256` price/stock webhooks.
+   - **WordPress / WooCommerce plugin (`packages/woocommerce-plugin/`):** Zero-Composer, HPOS-ready, PHP 7.4–8.4 plugin with `/.well-known/ucp`, 3-tool read-only MCP, 5-min Transient-cached + `ETag/304` OpenAI ACP feed (`/acp-feed`), 6-hour cached `/llms.txt`, opt-in `robots.txt` AI crawler governance, Google 2026 `Product`/`ProductGroup` JSON-LD, 1-click Admin Health + GEO Score + Cannibalization audit, and optional `HMAC-SHA256` price/stock webhooks.
    - **`WooCommerceMcpCatalogAdapter`, `ShopifyUcpCatalogAdapter`, & `OpenFactsClient`:** Query stores over MCP/UCP or enrich barcodes from Open Beauty/Food Facts instead of scraping brittle HTML.
    - **`ExternalMcpBridge` (disabled by default):** Bridge vetted external MCP servers behind explicit allowlists, `SSRFGuard`, `readOnlyHint=true`, and anti-poisoning sanitization.
 3. **Private plugins (Open-Core):** Register proprietary marketplace adapters in a separate package under `[project.entry-points."bazaar_radar.plugins"]` — loaded automatically by `discover_plugins()` with zero core edits.
@@ -289,6 +292,7 @@ uv run pytest -v
 ```
 
 ### Docs & Schemas
+- **E-Commerce SEO & GEO Guide (`v0.6.0`):** [English](docs/i18n/en/seo-geo-guide.md) · [Persian](docs/i18n/fa/seo-geo-guide.md)
 - **Customizing & Evolving Datasets:** [English](docs/i18n/en/knowledge-datasets-guide.md) · [Persian](docs/i18n/fa/knowledge-datasets-guide.md)
 - **Architecture:** [English](docs/i18n/en/architecture.md) · [Persian](docs/i18n/fa/architecture.md)
 - **MCP & UCP Guide:** [English](docs/i18n/en/mcp-guide.md) · [Persian](docs/i18n/fa/mcp-guide.md)

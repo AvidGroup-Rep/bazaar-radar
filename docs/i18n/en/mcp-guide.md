@@ -45,3 +45,6 @@ curl -s http://127.0.0.1:8088/.well-known/ucp
 
 ## Verifying `Ed25519` Receipts & AP2 Mandate Drafts
 Both `SignedDecisionReceipt` and `PurchaseMandateDraft` are canonicalized via `RFC 8785` (`canonical_json_bytes`) and signed with `Ed25519`. Downstream orchestrators verify them fail-closed using `verify_decision_receipt()` and `verify_purchase_mandate_draft()` (which checks signature, `expires_at`, and `sku_sha256`).
+
+## WooCommerce Storefront MCP Bridge (`v0.6.0`)
+Stores using the 1-click plugin (`packages/woocommerce-plugin/bazaar-radar-woocommerce.zip`) expose a read-only JSON-RPC 2.0 MCP endpoint at `POST /wp-json/bazaar-radar/v1/mcp` with 3 annotated tools (`woocommerce/list-products`, `woocommerce/get-product`, `woocommerce/store-info`) plus `GET /.well-known/ucp`, `GET /wp-json/bazaar-radar/v1/acp-feed`, and `GET /llms.txt`. Connect it via `WooCommerceMcpCatalogAdapter`.

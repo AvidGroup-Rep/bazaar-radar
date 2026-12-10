@@ -72,4 +72,7 @@ curl -s http://127.0.0.1:8088/.well-known/ucp
 ## تأیید امضای `Ed25519` روی رسید و حکم `AP2`
 هر دو شیء <code dir="ltr">SignedDecisionReceipt</code> و <code dir="ltr">PurchaseMandateDraft</code> پیش از امضا با <code dir="ltr">RFC 8785</code> کانونیکال می‌شوند. سرویس‌های مقصد با <code dir="ltr">verify_decision_receipt()</code> و <code dir="ltr">verify_purchase_mandate_draft()</code> امضا، انقضا (<code dir="ltr">expires_at</code>) و هش کالا (<code dir="ltr">sku_sha256</code>) را به‌صورت Fail-Closed بررسی می‌کنند.
 
+## پل MCP فروشگاه‌های ووکامرس (`v0.6.0`)
+فروشگاه‌هایی که پلاگین یک‌کلیکه (<code dir="ltr">packages/woocommerce-plugin/bazaar-radar-woocommerce.zip</code>) را نصب کنند، مسیر فقط‌خواندنی <code dir="ltr">POST /wp-json/bazaar-radar/v1/mcp</code> را با ۳ ابزار برچسب‌گذاری‌شده (<code dir="ltr">woocommerce/list-products</code>، <code dir="ltr">woocommerce/get-product</code> و <code dir="ltr">woocommerce/store-info</code>) در کنار <code dir="ltr">/.well-known/ucp</code>، <code dir="ltr">/acp-feed</code> و <code dir="ltr">/llms.txt</code> در اختیار ایجنت‌ها می‌گذارند.
+
 </div>

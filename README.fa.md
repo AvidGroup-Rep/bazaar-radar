@@ -53,14 +53,17 @@
 
 > [!TIP]
 > **فروشگاه خود را در کمتر از یک دقیقه برای هر دو اکوسیستم <span dir="ltr">Google Gemini (UCP)</span> و <span dir="ltr">ChatGPT Shopping (ACP)</span> خوانا کنید:**
-> 1. **پلاگین ۱-کلیکه ووکامرس (<code dir="ltr">9.8 KB</code>):** فایل <code dir="ltr">bazaar-radar-woocommerce.zip</code> را از [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases) دانلود و در پیشخوان وردپرس نصب کنید. فروشگاه شما فوراً مسیر <code dir="ltr">/.well-known/ucp</code>، سرور <code dir="ltr">MCP</code> فقط‌خواندنی، **فید آماده <span dir="ltr">OpenAI ACP</span> (<code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code>) با کش ۵ دقیقه‌ای <code dir="ltr">Transient</code> و <code dir="ltr">ETag/304</code>**، اسکیمای <code dir="ltr">ProductGroup</code> گوگل، وب‌هوک لحظه‌ای <code dir="ltr">HMAC-SHA256</code> و معاینه‌فنی سلامت ادمین را فعال می‌کند. **هیچ کوئری اضافه‌ای روی صفحات مشتری اجرا نمی‌شود و درخواست‌های تکراری ایجنت‌ها صفر فشار روی دیتابیس می‌آورند.**
-> 2. **معاینه‌فنی دوگانه فید (<code dir="ltr">UCP + ACP</code>):** خطای ۱۰ و ۱۰۰ برابری ارز، عنوان‌های بالای ۱۵۰ کاراکتر، برندهای نامعتبر (<code dir="ltr">N/A</code>)، بارکدهای غلط و اختلاف قیمت فید با صفحه خرید را قبل از انتشار شکار کنید.
+> 1. **پلاگین ۱-کلیکه ووکامرس (<code dir="ltr">~15 KB</code>):** فایل <code dir="ltr">bazaar-radar-woocommerce.zip</code> را از [GitHub Releases](https://github.com/AvidGroup-Rep/bazaar-radar/releases) دانلود و در پیشخوان وردپرس نصب کنید. فروشگاه شما فوراً مسیر <code dir="ltr">/.well-known/ucp</code>، سرور <code dir="ltr">MCP</code> فقط‌خواندنی (۳ ابزار)، **فید آماده <span dir="ltr">OpenAI ACP</span> (<code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code>) با کش ۵ دقیقه‌ای <code dir="ltr">Transient</code> و <code dir="ltr">ETag/304</code>**، مسیر **<code dir="ltr">/llms.txt</code> با کش ۶ ساعته**، حاکمیت اختیاری ربات‌های AI در <code dir="ltr">robots.txt</code>، اسکیمای <code dir="ltr">Product</code> و <code dir="ltr">ProductGroup</code> گوگل ۲۰۲۶، وب‌هوک <code dir="ltr">HMAC-SHA256</code> و معاینه‌فنی سلامت + امتیاز GEO ادمین را فعال می‌کند. **هیچ کوئری اضافه‌ای روی صفحات مشتری اجرا نمی‌شود و درخواست‌های تکراری ایجنت‌ها صفر فشار روی دیتابیس می‌آورند.**
+> 2. **معاینه‌فنی دوگانه فید (<code dir="ltr">UCP + ACP</code>) و ممیزی SEO/GEO:** خطای ۱۰ و ۱۰۰ برابری ارز، عنوان‌های بالای ۱۵۰ کاراکتر، برندهای نامعتبر (<code dir="ltr">N/A</code>)، بارکدهای غلط، اختلاف قیمت/برند فید با صفحه خرید و خطاهای سئوی فروشگاهی (<code dir="ltr">robots.txt</code>، فیلترها و OOS) را پیش از انتشار شکار کنید.
 
 <div dir="ltr">
 
 ```bash
 # معاینه‌فنی فید بر اساس هر دو استاندارد Google UCP و OpenAI/Stripe ACP 2026
 uvx bazaar-radar lint feed.json --lang fa --spec both --fail-on-error
+
+# ممیزی قطعی سئو فروشگاهی و آمادگی استناد AI (GEO)
+uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt
 
 # اجرای رابط وب معاینه‌فنی محلی در http://127.0.0.1:8088/linter
 uvx bazaar-radar serve --host 127.0.0.1 --port 8088
@@ -98,10 +101,10 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 flowchart LR
   IN["Queries · Feeds · Barcodes · URLs"] --> NORM["1. Normalizer & Identity\nBiDi · Synonyms · Decimal Money · GS1/GTIN · Spec-Veto ER"]
   NORM --> EV["2. Evidence & Safety\nFail-Closed SSRF · Anti-Slop · Review Rings · Authenticity · Compatibility"]
-  EV --> REC["3. Verifier & Dual Linter\nGoogle UCP + OpenAI ACP · PROV-O + Ed25519 · AP2 Mandate Draft"]
+  EV --> REC["3. Verifier, Dual Linter & SEO/GEO\nGoogle UCP + OpenAI ACP · SEO/GEO · PROV-O + Ed25519 · AP2 Mandate"]
   REC --> MEM["4. Compact / Unlimited Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
   REC --> REG["5. Regret & Value Math\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price & Shadow Guard"]
-  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 8 MCP Tools · WooCommerce"]
+  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 9 MCP Tools · WooCommerce v0.6"]
   REG --> IFACE
 ```
 
@@ -265,6 +268,7 @@ uvx bazaar-radar normalize "شارژر فست شارژ تایپ سی زیر ۲.�
 - **به‌روزرسانی خودکار اسکیماهای گوگل:** ورک‌فلوی هفتگی <code dir="ltr">.github/workflows/google-schema-sync.yml</code> تغییرات رسمی **Google Product Taxonomy** و **Schema.org** را پایش می‌کند و هنگام تغییر استانداردها Issue آماده بررسی می‌سازد.
 
 ### راهنماهای تخصصی
+- **راهنمای سئو فروشگاهی و GEO (`v0.6.0`):** [فارسی](docs/i18n/fa/seo-geo-guide.md) · [English](docs/i18n/en/seo-geo-guide.md)
 - **آموزش شخصی‌سازی دیتاست‌ها:** [فارسی](docs/i18n/fa/knowledge-datasets-guide.md) · [English](docs/i18n/en/knowledge-datasets-guide.md)
 - **معماری سیستم:** [فارسی](docs/i18n/fa/architecture.md) · [English](docs/i18n/en/architecture.md)
 - **راهنمای MCP و UCP:** [فارسی](docs/i18n/fa/mcp-guide.md) · [English](docs/i18n/en/mcp-guide.md)

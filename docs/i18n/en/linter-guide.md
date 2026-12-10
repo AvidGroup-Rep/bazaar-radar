@@ -24,7 +24,7 @@ uvx bazaar-radar lint feed.json --lang en --spec both --check-destination
 - **`CURRENCY_SCALE_MISMATCH_10X` / `100X`:** Flags prices ~10x off (Rial/Toman) or ~100x off (dollars/cents) from the category median.
 - **`MISSING_REQUIRED_SPEC` & `VAGUE_CLAIM_WITHOUT_SPEC`:** Catches missing technical fields (e.g. `"fast charge"` without `wattage_w`).
 - **`STALE_PRICE_OBSERVATION` & `EXPIRED_PRICE_VALID_UNTIL`:** Enforces price freshness TTLs and Google 2026 `Offer.priceValidUntil` rules.
-- **Live Destination Check (`--check-destination`):** Validates `ProductGroup` / `Offer` JSON-LD against feed price and stock through `SSRFGuard`.
+- **Live Destination Check (`--check-destination`):** Validates `Product` / `ProductGroup` / `Offer` JSON-LD against feed price, stock, `brand`, and `product_highlight` parity through `SSRFGuard`.
 
 ### 2. OpenAI/Stripe ACP 2026 Rules (`spec="acp"` or `"both"`)
 - **`ACP_TITLE_TOO_LONG`:** Rejects titles over 150 characters.
@@ -39,7 +39,8 @@ uvx bazaar-radar lint feed.json --lang en --spec both --check-destination
 - **`DomainLayoutDriftGuard`:** Halts crawling a domain automatically if error or extreme-price rates spike across the last 50 pages.
 - **`compute_adaptive_recrawl_hours()` (`AIMD`):** Halves recrawl intervals when prices move; backs off by `1.5x` when prices stay flat.
 
-### 4. WooCommerce Plugin (`v0.5.0`) — Zero Storefront Slowdown
-Install `bazaar-radar-woocommerce.zip` (`9.8 KB`) from GitHub Releases to expose:
-- `GET /wp-json/bazaar-radar/v1/acp-feed`: Paginated (`per_page <= 50`) OpenAI ACP feed backed by a **5-minute WordPress Transient cache + `ETag/304`** (0 DB queries on repeated polls; zero frontend impact).
-- **Admin Health Linter:** One-click in-admin audit checking 10x/100x prices, missing attributes, ACP titles > 150 chars, and missing GTIN/SKU.
+### 4. WooCommerce Plugin (`v0.6.0`) — Zero Storefront Slowdown
+Install `bazaar-radar-woocommerce.zip` (`~15 KB`) from GitHub Releases to expose:
+- `GET /wp-json/bazaar-radar/v1/acp-feed`: Paginated (`per_page <= 50`) OpenAI ACP feed backed by a **5-minute WordPress Transient cache + `ETag/304`** (0 DB queries on repeated polls; zero frontend impact), including `brand`, `gtin`/`mpn`, `image_url`, `unit_pricing_measure`, and `listing_has_variations`.
+- `GET /llms.txt` & opt-in `robots.txt` AI Crawler Governance: 6-hour Transient-cached `/llms.txt` with `ETag/304` and customizable policy links.
+- **1-Click Admin Health & SEO/GEO Audit:** Checks 10x/100x prices, missing attributes/brand/GTIN, ACP titles > 150 chars, store GEO Score (`0–100`), title cannibalization pairs, OOS equity, and unit-price readiness — with direct product edit links.

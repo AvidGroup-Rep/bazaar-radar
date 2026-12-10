@@ -27,14 +27,15 @@ Hubungkan LLM langsung ke feed produk mentah atau halaman toko, dan masalah yang
 
 **Bazaar Radar menyelesaikan semuanya secara deterministik di Python 3.12+.** Jalur utama berjalan **di bawah 5 ms**, tidak membaca cookie browser, menerapkan pemeriksaan `SSRF` di setiap redirect, dan **tidak membutuhkan kunci API LLM**.
 
-## Fitur Utama (`v0.5.0`)
-- **Linter Feed Ganda (`Google UCP + OpenAI/Stripe ACP 2026`) & Plugin WooCommerce 1-Klik:** buat toko Anda terbaca oleh Google Gemini dan ChatGPT Shopping lewat `/acp-feed` dengan cache `Transient + ETag/304` — **tanpa memperlambat halaman pengunjung**.
+## Fitur Utama (`v0.6.0`)
+- **Linter Feed Ganda (`Google UCP + OpenAI/Stripe ACP 2026`) & Plugin WooCommerce 1-Klik:** buat toko Anda terbaca oleh Google Gemini dan ChatGPT Shopping lewat `/acp-feed` dan `/llms.txt` dengan cache `Transient + ETag/304`, tata kelola `robots.txt` opsional, dan audit GEO di panel admin — **tanpa memperlambat halaman pengunjung**.
+- **Audit SEO & GEO E-Commerce (`bazaar_audit_seo_geo` + `seo-audit`, `< 0.5 ms`):** memeriksa `robots.txt` (bot pencarian AI vs bot pelatihan), lonjakan URL filter (`Facet Bloat`), kanibalisasi, halaman stok habis (`OOS`), skor GEO (`0–100`), dan `/llms.txt`.
 - **Pencocokan Produk dengan Veto Spesifikasi (`Spec-Veto ER`):** pencocokan tepat `GTIN/MPN` dan veto keras varian berbeda (`30ml != 50ml`, `2-pack != 4-pack`, `128GB != 256GB`).
 - **Validator `GS1 / GTIN` + Jembatan `Open Beauty & Food Facts`:** memvalidasi barcode dalam `< 0.01 ms` dan mengambil bahan/alergen secara opsional tanpa API key.
 - **Harga per Satuan & Detektor Shrinkflation:** menghitung harga per `100 g / 100 ml / 1 pcs` dan mendeteksi penyusutan ukuran kemasan tersembunyi.
 - **Detektor Barang Palsu & Kewajaran Fisik:** menangkap kontradiksi ("Original" di judul vs "Grade A / Tanpa Kotak" di deskripsi) dan spesifikasi yang mustahil secara fisik.
 - **Aturan Kompatibilitas (`bazaar_check_compatibility`):** peringatan `< 0.05 ms` untuk elektronik (`E-Marker`, `PPS`) dan skincare (`Retinol + AHA/BHA`).
-- **8 Alat MCP + Tanda Terima `Ed25519` & Draf Mandat `Google AP2`:** bukti kriptografis batas harga tanpa penarikan dana otomatis.
+- **9 Alat MCP + Tanda Terima `Ed25519` & Draf Mandat `Google AP2`:** bukti kriptografis batas harga tanpa penarikan dana otomatis.
 - **Riset Pasar 30 Hari + `Alert Lane` + `Shadow Guard`:** menarik RSS, web, dan transkrip YouTube; menyaring ulasan palsu, mendeteksi diskon palsu 60–90 hari, serta memantau penurunan harga pasca-pembelian.
 - **Mode Pustaka Server Tunggal, Konektor & Sinkronisasi Mingguan Google Schema:** berjalan in-process di FastAPI/Taskiq (`< 10 MB` RAM, ranking `Zero-Bias`, `AIMD Recrawl`) dengan konektor resmi Shopify/WooCommerce.
 
@@ -42,6 +43,7 @@ Hubungkan LLM langsung ke feed produk mentah atau halaman toko, dan masalah yang
 ```bash
 uvx bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
 uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
+uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt
 pip install bazaar-radar
 npx skills add AvidGroup-Rep/bazaar-radar
 ```

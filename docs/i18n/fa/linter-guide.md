@@ -34,7 +34,7 @@ uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination
 - **<code dir="ltr">CURRENCY_SCALE_MISMATCH_10X</code> و <code dir="ltr">100X</code>:** کشف قیمت‌های ۱۰ برابر اشتباه (ریال/تومان) یا ۱۰۰ برابر اشتباه (دلار/سنت) نسبت به میانه دسته.
 - **<code dir="ltr">MISSING_REQUIRED_SPEC</code> و <code dir="ltr">VAGUE_CLAIM_WITHOUT_SPEC</code>:** شناسایی کمبود مشخصات الزامی (مثلاً ادعای «فست شارژ» بدون ثبت وات).
 - **<code dir="ltr">STALE_PRICE_OBSERVATION</code> و <code dir="ltr">EXPIRED_PRICE_VALID_UNTIL</code>:** کنترل تازگی قیمت و انقضای <code dir="ltr">priceValidUntil</code> گوگل ۲۰۲۶.
-- **تطبیق زنده مقصد (<code dir="ltr">--check-destination</code>):** بررسی قیمت و موجودی واقعی صفحه محصول از طریق <code dir="ltr">SSRFGuard</code>.
+- **تطبیق زنده مقصد (<code dir="ltr">--check-destination</code>):** بررسی قیمت، موجودی، برند (<code dir="ltr">brand</code>) و نکات کلیدی (<code dir="ltr">product_highlight</code>) صفحه محصول از طریق <code dir="ltr">SSRFGuard</code>.
 
 ### ۲. قواعد OpenAI / Stripe ACP 2026 (`spec="acp"` یا `"both"`)
 - **<code dir="ltr">ACP_TITLE_TOO_LONG</code>:** رد عنوان‌های طولانی‌تر از ۱۵۰ کاراکتر.
@@ -43,9 +43,9 @@ uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination
 - **<code dir="ltr">ACP_INVALID_VARIANT_STRUCTURE</code>:** در صورت وجود واریانت، الزام وجود <code dir="ltr">group_id</code> مجزا و <code dir="ltr">variant_dict</code> معتبر.
 - **خروجی استاندارد ACP:** تابع <code dir="ltr">export_acp_feed_record(item)</code> در پایتون رکورد آماده JSONL بدون فیلدهای <code dir="ltr">null</code> می‌سازد.
 
-### ۳. گاردهای خزش کم‌هزینه و پلاگین ووکامرس `v0.5.0`
+### ۳. گاردهای خزش کم‌هزینه و پلاگین ووکامرس `v0.6.0`
 - **<code dir="ltr">lint_single_offer()</code> (<code dir="ltr">< 0.05 ms</code>):** گیت قرنطینه لحظه‌ای برای خزشگران با حجم میلیونی.
 - **<code dir="ltr">DomainLayoutDriftGuard</code> و <code dir="ltr">compute_adaptive_recrawl_hours()</code> (<code dir="ltr">AIMD</code>):** توقف خودکار خزش سایتِ تغییرساختاریافته و کاهش ۶۰–۷۵٪ درخواست‌های تکراری.
-- **پلاگین ووکامرس <code dir="ltr">v0.5.0</code> (<code dir="ltr">9.8 KB</code>):** مسیر <code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code> با **کش ۵ دقیقه‌ای <code dir="ltr">Transient</code> و <code dir="ltr">ETag/304</code>** (صفر فشار روی دیتابیس و صفحات مشتری) + گزارش آمادگی ACP در پنل ادمین.
+- **پلاگین ووکامرس <code dir="ltr">v0.6.0</code> (<code dir="ltr">~15 KB</code>):** مسیر <code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code> با **کش ۵ دقیقه‌ای <code dir="ltr">Transient + ETag/304</code>**، مسیر <code dir="ltr">/llms.txt</code> با **کش ۶ ساعته**، حاکمیت اختیاری <code dir="ltr">robots.txt</code> و گزارش یک‌کلیکه سلامت + امتیاز **GEO (۰ تا ۱۰۰)**، هم‌نوع‌خواری عنوان و لینک مستقیم ویرایش محصولات در پیشخوان ادمین.
 
 </div>
