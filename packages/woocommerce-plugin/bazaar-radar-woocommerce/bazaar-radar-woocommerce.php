@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Bazaar Radar — Agentic Commerce & AI-Readiness for WooCommerce
  * Plugin URI:  https://github.com/AvidGroup-Rep/bazaar-radar
- * Description: Exposes read-only Google UCP-over-MCP (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp), OpenAI/Stripe ACP (/acp-feed), and cached /llms.txt with Transient cache + ETag/304, built-in 10x/100x & ACP health linter, JSON-LD ProductGroup, and opt-in HMAC price-change webhooks.
+ * Description: Exposes read-only Google UCP-over-MCP (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp), OpenAI/Stripe ACP (/acp-feed), cached /llms.txt (Transient + ETag/304), opt-in robots.txt AI crawler governance, 1-click SEO/GEO & 10x/100x health linter, Google 2026 JSON-LD ProductGroup/Product, and HMAC price-change webhooks.
  * Version:     0.6.0
  * Author:      Bazaar Radar Contributors
  * License:     Apache-2.0
@@ -19,9 +19,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Bazaar_Radar_WooCommerce_Bridge {
-	const VERSION       = '0.6.0';
-	const OPTION_KEY    = 'bazaar_radar_woo_settings';
-	const REST_NS       = 'bazaar-radar/v1';
+	const VERSION        = '0.6.0';
+	const OPTION_KEY     = 'bazaar_radar_woo_settings';
+	const REST_NS        = 'bazaar-radar/v1';
+	const LLMS_CACHE_KEY = 'br_llms_txt_v06';
 
 	/** @var array<int, bool> */
 	private static $webhook_sent_ids = array();
@@ -32,8 +33,11 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		add_action( 'parse_request', array( __CLASS__, 'serve_well_known_ucp' ) );
 		add_action( 'admin_menu', array( __CLASS__, 'register_admin_menu' ) );
 		add_action( 'wp_head', array( __CLASS__, 'render_product_group_jsonld' ), 25 );
+		add_filter( 'robots_txt', array( __CLASS__, 'filter_robots_txt' ), 20, 2 );
 		add_action( 'woocommerce_update_product', array( __CLASS__, 'maybe_dispatch_webhook' ), 20, 1 );
 		add_action( 'woocommerce_product_set_stock', array( __CLASS__, 'maybe_dispatch_stock_webhook' ), 20, 1 );
+		add_action( 'edited_product_cat', array( __CLASS__, 'flush_cached_feeds' ), 20, 0 );
+		add_action( 'created_product_cat', array( __CLASS__, 'flush_cached_feeds' ), 20, 0 );
 	}
 
 	public static function activate() {
@@ -57,15 +61,61 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 	/** @return array<string, mixed> */
 	public static function get_settings() {
 		$defaults = array(
-			'require_token'        => false,
-			'api_token'            => '',
-			'enable_jsonld'        => true,
-			'webhook_url'          => '',
-			'webhook_secret'       => '',
-			'rate_limit_per_min'   => 60,
+			'require_token'            => false,
+			'api_token'                => '',
+			'enable_jsonld'            => true,
+			'enable_robots_governance' => false,
+			'block_training_bots'      => true,
+			'llms_summary'             => '',
+			'llms_policy_urls'         => '',
+			'webhook_url'              => '',
+			'webhook_secret'           => '',
+			'rate_limit_per_min'       => 60,
 		);
 		$saved = get_option( self::OPTION_KEY, array() );
 		return is_array( $saved ) ? array_merge( $defaults, $saved ) : $defaults;
+	}
+
+	/** Flush /llms.txt and first 10 pages of /acp-feed transient caches cleanly. */
+	public static function flush_cached_feeds() {
+		delete_transient( self::LLMS_CACHE_KEY );
+		for ( $p = 1; $p <= 10; $p++ ) {
+			delete_transient( 'br_acp_feed_v06_' . $p . '_25' );
+			delete_transient( 'br_acp_feed_v06_' . $p . '_50' );
+		}
+	}
+
+	/** Opt-in robots.txt AI crawler governance: allow AI shopping search bots, optionally block training scrapers. */
+	public static function filter_robots_txt( $output, $public ) {
+		if ( ! $public ) {
+			return $output;
+		}
+		$opts = self::get_settings();
+		if ( empty( $opts['enable_robots_governance'] ) ) {
+			return $output;
+		}
+		$rules = array(
+			'',
+			'# Bazaar Radar v0.6.0 — AI Search & Commerce Crawler Governance',
+			'User-agent: OAI-SearchBot',
+			'Allow: /',
+			'',
+			'User-agent: PerplexityBot',
+			'Allow: /',
+			'',
+			'User-agent: Googlebot',
+			'Allow: /',
+		);
+		if ( ! empty( $opts['block_training_bots'] ) ) {
+			$rules[] = '';
+			$rules[] = '# Block model-training-only crawlers while keeping AI shopping search open';
+			foreach ( array( 'GPTBot', 'CCBot', 'ClaudeBot', 'Google-Extended' ) as $bot ) {
+				$rules[] = 'User-agent: ' . $bot;
+				$rules[] = 'Disallow: /';
+				$rules[] = '';
+			}
+		}
+		return rtrim( (string) $output ) . "\n" . implode( "\n", $rules ) . "\n";
 	}
 
 	/** Serve GET /.well-known/ucp and cached GET /llms.txt directly without .htaccess rules or frontend slowdown. */
@@ -85,14 +135,17 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 
 	/** Serve 6-hour Transient-cached /llms.txt with ETag/304 (0 DB queries on repeated AI crawler polls). */
 	private static function serve_cached_llms_txt() {
-		$cache_key = 'br_llms_txt_v06';
-		$cached    = get_transient( $cache_key );
+		$cached = get_transient( self::LLMS_CACHE_KEY );
 		if ( is_array( $cached ) && isset( $cached['etag'], $cached['body'] ) ) {
 			$etag = (string) $cached['etag'];
 			$body = (string) $cached['body'];
 		} else {
+			$opts  = self::get_settings();
 			$name  = get_bloginfo( 'name' );
-			$desc  = get_bloginfo( 'description' ) ?: 'Online storefront powered by WooCommerce.';
+			$desc  = trim( (string) $opts['llms_summary'] );
+			if ( '' === $desc ) {
+				$desc = get_bloginfo( 'description' ) ?: 'Online storefront powered by WooCommerce.';
+			}
 			$home  = home_url( '/' );
 			$lines = array(
 				'# ' . $name,
@@ -100,10 +153,42 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				'> ' . $desc,
 				'',
 				'## Agent & Commerce Endpoints',
-				'- [UCP Discovery Manifest](' . home_url( '/.well-known/ucp' ) . '): Machine-readable store capabilities and MCP endpoint.',
-				'- [OpenAI ACP Product Feed](' . rest_url( self::REST_NS . '/acp-feed' ) . '): Cached, paginated product catalog feed.',
+				'- [UCP Discovery Manifest](' . home_url( '/.well-known/ucp' ) . '): Machine-readable store capabilities and read-only MCP endpoint.',
+				'- [OpenAI ACP Product Feed](' . rest_url( self::REST_NS . '/acp-feed' ) . '): Cached, paginated OpenAI/Stripe ACP 2026 product catalog feed.',
+				'- [Catalog REST Feed](' . rest_url( self::REST_NS . '/catalog' ) . '): Paginated catalog with ETag/304 support.',
 				'',
 			);
+			$policy_raw = trim( (string) $opts['llms_policy_urls'] );
+			if ( '' !== $policy_raw ) {
+				$policy_lines = preg_split( '/\r\n|\r|\n/', $policy_raw );
+				if ( is_array( $policy_lines ) ) {
+					$valid_policies = array();
+					foreach ( $policy_lines as $pl ) {
+						$pl = trim( $pl );
+						if ( '' === $pl ) {
+							continue;
+						}
+						if ( false !== strpos( $pl, '|' ) ) {
+							$parts = explode( '|', $pl, 2 );
+							$label = sanitize_text_field( trim( $parts[0] ) );
+							$url   = esc_url_raw( trim( $parts[1] ) );
+						} else {
+							$url   = esc_url_raw( $pl );
+							$label = $url;
+						}
+						if ( '' !== $url && ( 0 === strpos( $url, 'https://' ) || 0 === strpos( $url, 'http://' ) ) ) {
+							$valid_policies[] = '- [' . $label . '](' . $url . ')';
+						}
+					}
+					if ( ! empty( $valid_policies ) ) {
+						$lines[] = '## Store Policies & Support';
+						foreach ( $valid_policies as $vp ) {
+							$lines[] = $vp;
+						}
+						$lines[] = '';
+					}
+				}
+			}
 			$terms = get_terms(
 				array(
 					'taxonomy'   => 'product_cat',
@@ -128,7 +213,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			$body    = implode( "\n", $lines ) . "\n";
 			$etag    = '"' . md5( $body ) . '"';
 			set_transient(
-				$cache_key,
+				self::LLMS_CACHE_KEY,
 				array(
 					'etag' => $etag,
 					'body' => $body,
@@ -155,6 +240,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			'merchant_or_platform' => get_bloginfo( 'name' ),
 			'site_url'             => home_url( '/' ),
 			'currency'             => self::normalized_store_currency(),
+			'llms_txt'             => home_url( '/llms.txt' ),
 			'transports'           => array(
 				'mcp_streamable_http' => array(
 					'endpoint'         => rest_url( self::REST_NS . '/mcp' ),
@@ -174,6 +260,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			'capabilities'         => array(
 				'woocommerce/list-products',
 				'woocommerce/get-product',
+				'woocommerce/store-info',
 			),
 		);
 	}
@@ -293,36 +380,36 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 	public static function rest_acp_feed( $request ) {
 		$page      = max( 1, absint( $request->get_param( 'page' ) ?: 1 ) );
 		$per_page  = min( 50, max( 1, absint( $request->get_param( 'per_page' ) ?: 25 ) ) );
-		$cache_key = 'br_acp_feed_v05_' . $page . '_' . $per_page;
+		$cache_key = 'br_acp_feed_v06_' . $page . '_' . $per_page;
 		$cached    = get_transient( $cache_key );
 
 		if ( is_array( $cached ) && isset( $cached['etag'], $cached['payload'] ) ) {
 			$etag    = (string) $cached['etag'];
 			$payload = $cached['payload'];
 		} else {
-			$raw_items  = self::query_products( '', $per_page, $page );
-			$currency   = self::normalized_store_currency();
-			$seller     = get_bloginfo( 'name' );
-			$country    = function_exists( 'wc_get_base_location' ) ? (string) ( wc_get_base_location()['country'] ?? 'US' ) : 'US';
-			$acp_items  = array();
+			$raw_items = self::query_products( '', $per_page, $page );
+			$currency  = self::normalized_store_currency();
+			$seller    = get_bloginfo( 'name' );
+			$country   = function_exists( 'wc_get_base_location' ) ? (string) ( wc_get_base_location()['country'] ?? 'US' ) : 'US';
+			$acp_items = array();
 			foreach ( $raw_items as $row ) {
-				$title = isset( $row['title'] ) ? (string) $row['title'] : '';
+				$title = isset( $row['name'] ) ? (string) $row['name'] : '';
 				if ( function_exists( 'mb_substr' ) ) {
 					$title = mb_substr( $title, 0, 150 );
 				} else {
 					$title = substr( $title, 0, 150 );
 				}
 				$rec = array(
-					'item_id'                => (string) ( $row['item_id'] ?? '' ),
+					'item_id'                => (string) ( $row['id'] ?? '' ),
 					'title'                  => $title,
-					'url'                    => (string) ( $row['url'] ?? '' ),
+					'url'                    => (string) ( $row['permalink'] ?? '' ),
 					'seller_name'            => $seller,
 					'price'                  => ( isset( $row['price'] ) ? $row['price'] : 0 ) . ' ' . $currency,
 					'availability'           => ! empty( $row['in_stock'] ) ? 'in_stock' : 'out_of_stock',
 					'product_category'       => (string) ( $row['category'] ?? 'general' ),
 					'store_country'          => $country,
 					'is_eligible_search'     => true,
-					'listing_has_variations' => false,
+					'listing_has_variations' => ! empty( $row['listing_has_variations'] ),
 				);
 				if ( ! empty( $row['image_url'] ) ) {
 					$rec['image_url'] = (string) $row['image_url'];
@@ -334,6 +421,9 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 					$rec['gtin'] = (string) $row['gtin'];
 				} elseif ( ! empty( $row['sku'] ) ) {
 					$rec['mpn'] = (string) $row['sku'];
+				}
+				if ( ! empty( $row['unit_measure'] ) ) {
+					$rec['unit_pricing_measure'] = (string) $row['unit_measure'];
 				}
 				$acp_items[] = $rec;
 			}
@@ -408,19 +498,50 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 							array(
 								'name'        => 'woocommerce/list-products',
 								'description' => 'Search published WooCommerce products (read-only).',
+								'inputSchema' => array(
+									'type'       => 'object',
+									'properties' => array(
+										'search'   => array( 'type' => 'string' ),
+										'per_page' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50 ),
+										'page'     => array( 'type' => 'integer', 'minimum' => 1 ),
+									),
+								),
 								'annotations' => array(
 									'readOnlyHint'    => true,
 									'destructiveHint' => false,
 									'idempotentHint'  => true,
+									'openWorldHint'   => false,
 								),
 							),
 							array(
 								'name'        => 'woocommerce/get-product',
-								'description' => 'Get live price, stock, and attributes for a single product ID (read-only).',
+								'description' => 'Get live price, stock, brand, GTIN, and attributes for a single product ID (read-only).',
+								'inputSchema' => array(
+									'type'       => 'object',
+									'properties' => array(
+										'id' => array( 'type' => 'integer', 'minimum' => 1 ),
+									),
+									'required'   => array( 'id' ),
+								),
 								'annotations' => array(
 									'readOnlyHint'    => true,
 									'destructiveHint' => false,
 									'idempotentHint'  => true,
+									'openWorldHint'   => false,
+								),
+							),
+							array(
+								'name'        => 'woocommerce/store-info',
+								'description' => 'Get store metadata, currency, top categories, and UCP/ACP/llms.txt endpoints (read-only).',
+								'inputSchema' => array(
+									'type'       => 'object',
+									'properties' => new stdClass(),
+								),
+								'annotations' => array(
+									'readOnlyHint'    => true,
+									'destructiveHint' => false,
+									'idempotentHint'  => true,
+									'openWorldHint'   => false,
 								),
 							),
 						),
@@ -459,6 +580,16 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 					200
 				);
 			}
+			if ( 'woocommerce/store-info' === $tool ) {
+				return new WP_REST_Response(
+					array(
+						'jsonrpc' => '2.0',
+						'id'      => $rpc_id,
+						'result'  => self::build_store_info(),
+					),
+					200
+				);
+			}
 		}
 
 		return new WP_REST_Response(
@@ -471,6 +602,47 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				),
 			),
 			400
+		);
+	}
+
+	/** @return array<string, mixed> */
+	private static function build_store_info() {
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'product_cat',
+				'number'     => 15,
+				'orderby'    => 'count',
+				'order'      => 'DESC',
+				'hide_empty' => true,
+			)
+		);
+		$cats = array();
+		if ( is_array( $terms ) ) {
+			foreach ( $terms as $term ) {
+				$link = get_term_link( $term );
+				if ( ! is_wp_error( $link ) ) {
+					$cats[] = array(
+						'name'  => wp_strip_all_tags( $term->name ),
+						'count' => (int) $term->count,
+						'url'   => $link,
+					);
+				}
+			}
+		}
+		return array(
+			'name'           => get_bloginfo( 'name' ),
+			'description'    => get_bloginfo( 'description' ),
+			'site_url'       => home_url( '/' ),
+			'currency'       => self::normalized_store_currency(),
+			'plugin_version' => self::VERSION,
+			'endpoints'      => array(
+				'ucp'      => home_url( '/.well-known/ucp' ),
+				'llms_txt' => home_url( '/llms.txt' ),
+				'acp_feed' => rest_url( self::REST_NS . '/acp-feed' ),
+				'catalog'  => rest_url( self::REST_NS . '/catalog' ),
+				'mcp'      => rest_url( self::REST_NS . '/mcp' ),
+			),
+			'top_categories' => $cats,
 		);
 	}
 
@@ -496,6 +668,54 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		return $out;
 	}
 
+	/** Extract product brand from product_brand taxonomy, pa_brand attribute, or _brand meta. */
+	private static function extract_product_brand( WC_Product $product ) {
+		$pid = $product->get_id();
+		if ( taxonomy_exists( 'product_brand' ) ) {
+			$brands = wp_get_post_terms( $pid, 'product_brand', array( 'fields' => 'names' ) );
+			if ( is_array( $brands ) && ! is_wp_error( $brands ) && ! empty( $brands ) ) {
+				return wp_strip_all_tags( (string) $brands[0] );
+			}
+		}
+		$pa_brand = trim( wp_strip_all_tags( (string) $product->get_attribute( 'pa_brand' ) ) );
+		if ( '' !== $pa_brand ) {
+			return $pa_brand;
+		}
+		$attr_brand = trim( wp_strip_all_tags( (string) $product->get_attribute( 'brand' ) ) );
+		if ( '' !== $attr_brand ) {
+			return $attr_brand;
+		}
+		$meta_brand = trim( wp_strip_all_tags( (string) $product->get_meta( '_brand', true ) ) );
+		return $meta_brand;
+	}
+
+	/** Extract GTIN / EAN / UPC from WooCommerce 9.2+ _global_unique_id or common meta keys. */
+	private static function extract_product_gtin( WC_Product $product ) {
+		foreach ( array( '_global_unique_id', '_gtin', '_ean', '_upc' ) as $key ) {
+			$val = trim( sanitize_text_field( (string) $product->get_meta( $key, true ) ) );
+			if ( '' !== $val ) {
+				return $val;
+			}
+		}
+		return '';
+	}
+
+	/** Extract unit-price measure (weight/volume) if configured on the product. */
+	private static function extract_unit_measure( WC_Product $product ) {
+		$weight = $product->get_weight();
+		if ( '' !== (string) $weight && is_numeric( $weight ) && (float) $weight > 0 ) {
+			$unit = (string) get_option( 'woocommerce_weight_unit', 'kg' );
+			return $weight . ' ' . $unit;
+		}
+		foreach ( array( 'pa_volume', 'pa_weight', 'volume', 'weight' ) as $attr ) {
+			$val = trim( wp_strip_all_tags( (string) $product->get_attribute( $attr ) ) );
+			if ( '' !== $val ) {
+				return $val;
+			}
+		}
+		return '';
+	}
+
 	/** @return array<string, mixed> */
 	private static function format_product( WC_Product $product ) {
 		$attrs = array();
@@ -505,18 +725,30 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				$attrs[ sanitize_key( (string) $attr_key ) ] = wp_strip_all_tags( $val );
 			}
 		}
-		$mod = $product->get_date_modified();
+		$cat_terms = wp_get_post_terms( $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
+		$category  = ( is_array( $cat_terms ) && ! is_wp_error( $cat_terms ) && ! empty( $cat_terms ) )
+			? wp_strip_all_tags( (string) $cat_terms[0] )
+			: 'general';
+		$img_id    = $product->get_image_id();
+		$img_url   = $img_id ? (string) wp_get_attachment_image_url( $img_id, 'full' ) : '';
+		$mod       = $product->get_date_modified();
 		return array(
-			'id'            => $product->get_id(),
-			'sku'           => (string) $product->get_sku(),
-			'name'          => wp_strip_all_tags( $product->get_name() ),
-			'price'         => self::normalize_price_minor( $product->get_price() ),
-			'regular_price' => self::normalize_price_minor( $product->get_regular_price() ),
-			'currency'      => self::normalized_store_currency(),
-			'in_stock'      => $product->is_in_stock(),
-			'permalink'     => get_permalink( $product->get_id() ),
-			'attributes'    => $attrs,
-			'updated_at'    => $mod ? $mod->date( DATE_ATOM ) : gmdate( DATE_ATOM ),
+			'id'                     => $product->get_id(),
+			'sku'                    => (string) $product->get_sku(),
+			'gtin'                   => self::extract_product_gtin( $product ),
+			'brand'                  => self::extract_product_brand( $product ),
+			'name'                   => wp_strip_all_tags( $product->get_name() ),
+			'category'               => $category,
+			'price'                  => self::normalize_price_minor( $product->get_price() ),
+			'regular_price'          => self::normalize_price_minor( $product->get_regular_price() ),
+			'currency'               => self::normalized_store_currency(),
+			'in_stock'               => $product->is_in_stock(),
+			'listing_has_variations' => $product->is_type( 'variable' ),
+			'image_url'              => $img_url,
+			'permalink'              => get_permalink( $product->get_id() ),
+			'unit_measure'           => self::extract_unit_measure( $product ),
+			'attributes'             => $attrs,
+			'updated_at'             => $mod ? $mod->date( DATE_ATOM ) : gmdate( DATE_ATOM ),
 		);
 	}
 
@@ -587,14 +819,14 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		);
 	}
 
-	/** Google 2026 compliant schema.org ProductGroup + Offer JSON-LD (category, CategoryCode, dynamic priceValidUntil). */
+	/** Google 2026 compliant schema.org ProductGroup (variable) & Product (simple) JSON-LD with brand, GTIN, CategoryCode & dynamic priceValidUntil. */
 	public static function render_product_group_jsonld() {
 		$opts = self::get_settings();
 		if ( empty( $opts['enable_jsonld'] ) || ! function_exists( 'is_product' ) || ! is_product() ) {
 			return;
 		}
 		$product = wc_get_product( get_the_ID() );
-		if ( ! $product || ! $product->is_type( 'variable' ) ) {
+		if ( ! $product ) {
 			return;
 		}
 		$cat_terms  = wp_get_post_terms( $product->get_id(), 'product_cat', array( 'fields' => 'names' ) );
@@ -607,8 +839,45 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				'codeValue' => $gpc_code,
 			);
 		}
+		$brand               = self::extract_product_brand( $product );
+		$gtin                = self::extract_product_gtin( $product );
 		$default_valid_until = gmdate( 'Y-m-d', time() + ( 30 * DAY_IN_SECONDS ) );
-		$varies_by           = array();
+
+		if ( ! $product->is_type( 'variable' ) ) {
+			$sale_end    = $product->get_date_on_sale_to();
+			$valid_until = ( $sale_end && $sale_end->getTimestamp() > time() )
+				? gmdate( 'Y-m-d', $sale_end->getTimestamp() )
+				: $default_valid_until;
+			$node = array(
+				'@context' => 'https://schema.org',
+				'@type'    => 'Product',
+				'name'     => wp_strip_all_tags( $product->get_name() ),
+				'sku'      => (string) ( $product->get_sku() ?: $product->get_id() ),
+				'url'      => get_permalink( $product->get_id() ),
+				'offers'   => array(
+					'@type'           => 'Offer',
+					'price'           => (string) self::normalize_price_minor( $product->get_price() ),
+					'priceCurrency'   => self::normalized_store_currency(),
+					'priceValidUntil' => $valid_until,
+					'itemCondition'   => 'https://schema.org/NewCondition',
+					'availability'    => $product->is_in_stock() ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+					'url'             => get_permalink( $product->get_id() ),
+				),
+			);
+			if ( '' !== $brand ) {
+				$node['brand'] = array( '@type' => 'Brand', 'name' => $brand );
+			}
+			if ( '' !== $gtin ) {
+				$node['gtin'] = $gtin;
+			}
+			if ( ! empty( $categories ) ) {
+				$node['category'] = 1 === count( $categories ) ? $categories[0] : $categories;
+			}
+			echo "\n<script type=\"application/ld+json\">" . wp_json_encode( $node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
+			return;
+		}
+
+		$varies_by = array();
 		foreach ( array_keys( $product->get_variation_attributes() ) as $attr_key ) {
 			$clean_attr = strtolower( str_replace( 'pa_', '', (string) $attr_key ) );
 			if ( false !== strpos( $clean_attr, 'color' ) || false !== strpos( $clean_attr, 'rang' ) ) {
@@ -627,6 +896,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			$valid_until = ( $sale_end && $sale_end->getTimestamp() > time() )
 				? gmdate( 'Y-m-d', $sale_end->getTimestamp() )
 				: $default_valid_until;
+			$v_gtin       = self::extract_product_gtin( $v ) ?: $gtin;
 			$variant_node = array(
 				'@type'  => 'Product',
 				'name'   => wp_strip_all_tags( $v->get_name() ),
@@ -641,6 +911,12 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 					'url'             => get_permalink( $v->get_id() ),
 				),
 			);
+			if ( '' !== $brand ) {
+				$variant_node['brand'] = array( '@type' => 'Brand', 'name' => $brand );
+			}
+			if ( '' !== $v_gtin ) {
+				$variant_node['gtin'] = $v_gtin;
+			}
 			if ( ! empty( $categories ) ) {
 				$variant_node['category'] = 1 === count( $categories ) ? $categories[0] : $categories;
 			}
@@ -657,6 +933,9 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			'url'            => get_permalink( $product->get_id() ),
 			'hasVariant'     => $variants,
 		);
+		if ( '' !== $brand ) {
+			$graph['brand'] = array( '@type' => 'Brand', 'name' => $brand );
+		}
 		if ( ! empty( $varies_by ) ) {
 			$graph['variesBy'] = array_values( array_unique( $varies_by ) );
 		}
@@ -677,37 +956,107 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		);
 	}
 
-	/** Pure-PHP 1-click store health linter (10x/100x currency outlier, zero price, specs, ACP readiness). */
+	/** Tokenize product title for deterministic cannibalization Jaccard check. */
+	private static function title_tokens( $title ) {
+		$lower  = function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $title, 'UTF-8' ) : strtolower( (string) $title );
+		$clean  = preg_replace( '/[^\p{L}\p{N}\s]+/u', ' ', $lower );
+		$parts  = preg_split( '/\s+/u', trim( (string) $clean ) );
+		$tokens = array();
+		if ( is_array( $parts ) ) {
+			foreach ( $parts as $tok ) {
+				if ( strlen( $tok ) >= 2 ) {
+					$tokens[ $tok ] = true;
+				}
+			}
+		}
+		return array_keys( $tokens );
+	}
+
+	/** Pure-PHP 1-click store health, ACP & SEO/GEO audit (10x/100x currency, specs, GEO score, OOS equity, cannibalization, unit-price). */
 	private static function run_local_health_check() {
+		$opts              = self::get_settings();
 		$products          = wc_get_products( array( 'status' => 'publish', 'limit' => 300 ) );
 		$prices            = array();
 		$zero_price        = array();
 		$no_specs          = array();
 		$acp_long_title    = array();
 		$acp_missing_id    = array();
+		$missing_brand     = array();
+		$oos_products      = array();
+		$missing_unit_spec = array();
+		$title_index       = array();
+		$geo_score_sum     = 0;
+
 		foreach ( $products as $p ) {
 			if ( ! ( $p instanceof WC_Product ) ) {
 				continue;
 			}
-			$name = wp_strip_all_tags( $p->get_name() );
-			$len  = function_exists( 'mb_strlen' ) ? mb_strlen( $name ) : strlen( $name );
-			if ( $len > 150 ) {
-				$acp_long_title[] = array( 'id' => $p->get_id(), 'name' => $name );
+			$pid   = $p->get_id();
+			$name  = wp_strip_all_tags( $p->get_name() );
+			$len   = function_exists( 'mb_strlen' ) ? mb_strlen( $name ) : strlen( $name );
+			$brand = self::extract_product_brand( $p );
+			$gtin  = self::extract_product_gtin( $p );
+			$sku   = trim( (string) $p->get_sku() );
+			$attrs = count( $p->get_attributes() );
+			$unit  = self::extract_unit_measure( $p );
+			$desc  = trim( wp_strip_all_tags( $p->get_short_description() . ' ' . $p->get_description() ) );
+			$words = '' === $desc ? 0 : count( preg_split( '/\s+/u', $desc ) );
+
+			// Deterministic GEO Readiness Score (0-100) per product
+			$geo = 0;
+			if ( ! empty( $opts['enable_jsonld'] ) ) {
+				$geo += 25;
 			}
-			$gtin_meta = (string) $p->get_meta( '_global_unique_id', true );
-			if ( '' === trim( $gtin_meta ) && '' === trim( (string) $p->get_sku() ) ) {
-				$acp_missing_id[] = array( 'id' => $p->get_id(), 'name' => $name );
+			if ( '' !== $brand ) {
+				$geo += 15;
+			} else {
+				$missing_brand[] = array( 'id' => $pid, 'name' => $name );
+			}
+			if ( '' !== $gtin || '' !== $sku ) {
+				$geo += 15;
+			} else {
+				$acp_missing_id[] = array( 'id' => $pid, 'name' => $name );
+			}
+			if ( $attrs >= 2 ) {
+				$geo += 20;
+			} elseif ( 1 === $attrs ) {
+				$geo += 10;
+			} else {
+				$no_specs[] = array( 'id' => $pid, 'name' => $name );
+			}
+			if ( $p->get_image_id() ) {
+				$geo += 10;
+			}
+			if ( $words >= 30 ) {
+				$geo += 15;
+			} elseif ( $words >= 10 ) {
+				$geo += 7;
+			}
+			$geo_score_sum += $geo;
+
+			if ( $len > 150 ) {
+				$acp_long_title[] = array( 'id' => $pid, 'name' => $name );
+			}
+			if ( ! $p->is_in_stock() ) {
+				$oos_products[] = array( 'id' => $pid, 'name' => $name );
+			}
+			if ( '' === $unit ) {
+				$missing_unit_spec[] = array( 'id' => $pid, 'name' => $name );
 			}
 			$pr = self::normalize_price_minor( $p->get_price() );
 			if ( $pr <= 0 ) {
-				$zero_price[] = array( 'id' => $p->get_id(), 'name' => $p->get_name() );
+				$zero_price[] = array( 'id' => $pid, 'name' => $name );
 			} else {
-				$prices[] = array( 'id' => $p->get_id(), 'name' => $p->get_name(), 'price' => $pr );
+				$prices[] = array( 'id' => $pid, 'name' => $name, 'price' => $pr );
 			}
-			if ( count( $p->get_attributes() ) === 0 ) {
-				$no_specs[] = array( 'id' => $p->get_id(), 'name' => $p->get_name() );
+
+			$toks = self::title_tokens( $name );
+			if ( count( $toks ) >= 3 ) {
+				$title_index[] = array( 'id' => $pid, 'name' => $name, 'tokens' => $toks );
 			}
 		}
+
+		// 10x / 100x currency scale outlier detection
 		$scale_10x = array();
 		if ( count( $prices ) >= 5 ) {
 			$vals = array_column( $prices, 'price' );
@@ -727,32 +1076,100 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				}
 			}
 		}
+
+		// Deterministic Title Cannibalization Detector (Jaccard >= 0.80, capped at 25 pairs)
+		$cannibalization = array();
+		$n_titles        = count( $title_index );
+		for ( $i = 0; $i < $n_titles && count( $cannibalization ) < 25; $i++ ) {
+			$a = $title_index[ $i ]['tokens'];
+			for ( $j = $i + 1; $j < $n_titles && count( $cannibalization ) < 25; $j++ ) {
+				$b     = $title_index[ $j ]['tokens'];
+				$inter = count( array_intersect( $a, $b ) );
+				if ( 0 === $inter ) {
+					continue;
+				}
+				$union = count( $a ) + count( $b ) - $inter;
+				if ( $union > 0 && ( $inter / $union ) >= 0.80 ) {
+					$cannibalization[] = array(
+						'id'     => $title_index[ $i ]['id'],
+						'name'   => $title_index[ $i ]['name'],
+						'other'  => $title_index[ $j ]['name'],
+						'other_id' => $title_index[ $j ]['id'],
+					);
+				}
+			}
+		}
+
+		$scanned = count( $products );
 		return array(
-			'scanned'        => count( $products ),
-			'zero_price'     => $zero_price,
-			'scale_10x'      => $scale_10x,
-			'no_specs'       => $no_specs,
-			'acp_long_title' => $acp_long_title,
-			'acp_missing_id' => $acp_missing_id,
+			'scanned'           => $scanned,
+			'avg_geo_score'     => $scanned > 0 ? (int) round( $geo_score_sum / $scanned ) : 0,
+			'zero_price'        => $zero_price,
+			'scale_10x'         => $scale_10x,
+			'no_specs'          => $no_specs,
+			'acp_long_title'    => $acp_long_title,
+			'acp_missing_id'    => $acp_missing_id,
+			'missing_brand'     => $missing_brand,
+			'oos_products'      => $oos_products,
+			'cannibalization'   => $cannibalization,
+			'missing_unit_spec' => $missing_unit_spec,
 		);
+	}
+
+	/** Render up to 10 clickable product edit links for an issue list in Admin. */
+	private static function render_issue_links( $items ) {
+		if ( empty( $items ) ) {
+			return;
+		}
+		echo '<div style="margin:4px 0 8px 12px;font-size:12px;">';
+		$shown = 0;
+		foreach ( $items as $row ) {
+			if ( $shown >= 10 ) {
+				echo '<span>…</span>';
+				break;
+			}
+			$edit = get_edit_post_link( absint( $row['id'] ) );
+			$lbl  = esc_html( (string) $row['name'] );
+			if ( $edit ) {
+				echo '<a href="' . esc_url( $edit ) . '" target="_blank" rel="noopener">#' . absint( $row['id'] ) . ' ' . $lbl . '</a>';
+			} else {
+				echo '#' . absint( $row['id'] ) . ' ' . $lbl;
+			}
+			if ( isset( $row['other'] ) ) {
+				echo ' &harr; ' . esc_html( (string) $row['other'] );
+			}
+			echo '<br>';
+			$shown++;
+		}
+		echo '</div>';
 	}
 
 	public static function render_admin_page() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		$opts  = self::get_settings();
-		$saved = false;
+		$opts    = self::get_settings();
+		$saved   = false;
+		$flushed = false;
+		if ( isset( $_POST['br_flush_cache'] ) && check_admin_referer( 'br_woo_flush' ) ) {
+			self::flush_cached_feeds();
+			$flushed = true;
+		}
 		if ( isset( $_POST['br_save_settings'] ) && check_admin_referer( 'br_woo_save' ) ) {
-			$opts['require_token']      = ! empty( $_POST['require_token'] );
-			$opts['enable_jsonld']      = ! empty( $_POST['enable_jsonld'] );
-			$opts['webhook_url']        = esc_url_raw( wp_unslash( $_POST['webhook_url'] ?? '' ) );
-			$opts['webhook_secret']     = sanitize_text_field( wp_unslash( $_POST['webhook_secret'] ?? '' ) );
-			$opts['rate_limit_per_min'] = max( 10, absint( $_POST['rate_limit_per_min'] ?? 60 ) );
+			$opts['require_token']            = ! empty( $_POST['require_token'] );
+			$opts['enable_jsonld']            = ! empty( $_POST['enable_jsonld'] );
+			$opts['enable_robots_governance'] = ! empty( $_POST['enable_robots_governance'] );
+			$opts['block_training_bots']      = ! empty( $_POST['block_training_bots'] );
+			$opts['llms_summary']             = sanitize_textarea_field( wp_unslash( $_POST['llms_summary'] ?? '' ) );
+			$opts['llms_policy_urls']         = sanitize_textarea_field( wp_unslash( $_POST['llms_policy_urls'] ?? '' ) );
+			$opts['webhook_url']              = esc_url_raw( wp_unslash( $_POST['webhook_url'] ?? '' ) );
+			$opts['webhook_secret']           = sanitize_text_field( wp_unslash( $_POST['webhook_secret'] ?? '' ) );
+			$opts['rate_limit_per_min']       = max( 10, absint( $_POST['rate_limit_per_min'] ?? 60 ) );
 			if ( empty( $opts['api_token'] ) ) {
 				$opts['api_token'] = wp_generate_password( 32, false, false );
 			}
 			update_option( self::OPTION_KEY, $opts, false );
+			self::flush_cached_feeds();
 			$saved = true;
 		}
 		$report  = isset( $_POST['br_run_health'] ) && check_admin_referer( 'br_woo_health' ) ? self::run_local_health_check() : null;
@@ -761,33 +1178,55 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		$acp_url = rest_url( self::REST_NS . '/acp-feed' );
 		?>
 		<div class="wrap" dir="<?php echo $is_rtl ? 'rtl' : 'ltr'; ?>">
-			<h1>Bazaar Radar — WooCommerce AI &amp; MCP Bridge (v<?php echo esc_html( self::VERSION ); ?>)</h1>
+			<h1>Bazaar Radar — WooCommerce AI, MCP &amp; SEO/GEO Bridge (v<?php echo esc_html( self::VERSION ); ?>)</h1>
 			<?php if ( $saved ) : ?>
-				<div class="notice notice-success"><p><?php echo $is_rtl ? 'تنظیمات ذخیره شد.' : 'Settings saved.'; ?></p></div>
+				<div class="notice notice-success"><p><?php echo $is_rtl ? 'تنظیمات ذخیره شد و کش /llms.txt و /acp-feed تازه‌سازی شد.' : 'Settings saved and /llms.txt + /acp-feed caches refreshed.'; ?></p></div>
+			<?php endif; ?>
+			<?php if ( $flushed ) : ?>
+				<div class="notice notice-info"><p><?php echo $is_rtl ? 'کش /llms.txt و /acp-feed پاک‌سازی شد.' : '/llms.txt and /acp-feed caches cleared.'; ?></p></div>
 			<?php endif; ?>
 
-			<div class="card" style="max-width:780px;padding:16px;margin-top:12px;">
-				<h2><?php echo $is_rtl ? '۱. معاینه‌فنی سلامت AI فروشگاه (رایگان و آنی)' : '1. Store AI-Readiness Health Check'; ?></h2>
-				<form method="post">
-					<?php wp_nonce_field( 'br_woo_health' ); ?>
-					<button type="submit" name="br_run_health" class="button button-primary">
-						<?php echo $is_rtl ? 'اجرای معاینه‌فنی (حداکثر ۳۰۰ محصول)' : 'Run Health Check (up to 300 products)'; ?>
-					</button>
-				</form>
+			<div class="card" style="max-width:820px;padding:16px;margin-top:12px;">
+				<h2><?php echo $is_rtl ? '۱. معاینه‌فنی سلامت AI، سئو و GEO فروشگاه (رایگان و آنی)' : '1. Store AI-Readiness, ACP & SEO/GEO Health Check'; ?></h2>
+				<div style="display:flex;gap:8px;flex-wrap:wrap;">
+					<form method="post">
+						<?php wp_nonce_field( 'br_woo_health' ); ?>
+						<button type="submit" name="br_run_health" class="button button-primary">
+							<?php echo $is_rtl ? 'اجرای معاینه‌فنی (حداکثر ۳۰۰ محصول)' : 'Run Health & GEO Check (up to 300 products)'; ?>
+						</button>
+					</form>
+					<form method="post">
+						<?php wp_nonce_field( 'br_woo_flush' ); ?>
+						<button type="submit" name="br_flush_cache" class="button">
+							<?php echo $is_rtl ? 'پاک‌سازی کش /llms.txt و /acp-feed' : 'Flush /llms.txt & /acp-feed Cache'; ?>
+						</button>
+					</form>
+				</div>
 				<?php if ( is_array( $report ) ) : ?>
-					<ul style="margin-top:12px;">
-						<li><strong><?php echo $is_rtl ? 'محصولات بررسی‌شده:' : 'Scanned:'; ?></strong> <?php echo absint( $report['scanned'] ); ?></li>
-						<li><strong><?php echo $is_rtl ? 'احتمال خطای ۱۰ یا ۱۰۰ برابری قیمت (ریال/تومان یا دلار/سنت):' : '10x / 100x Currency Scale Outliers:'; ?></strong> <?php echo count( $report['scale_10x'] ); ?></li>
-						<li><strong><?php echo $is_rtl ? 'محصولات بدون قیمت/صفر:' : 'Zero/Missing Price:'; ?></strong> <?php echo count( $report['zero_price'] ); ?></li>
-						<li><strong><?php echo $is_rtl ? 'محصولات بدون ویژگی فنی:' : 'Missing Technical Attributes:'; ?></strong> <?php echo count( $report['no_specs'] ); ?></li>
-						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — عنوان طولانی‌تر از ۱۵۰ کاراکتر:' : 'OpenAI ACP — Titles > 150 chars:'; ?></strong> <?php echo count( $report['acp_long_title'] ); ?></li>
-						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — بدون GTIN و SKU:' : 'OpenAI ACP — Missing GTIN & SKU:'; ?></strong> <?php echo count( $report['acp_missing_id'] ); ?></li>
+					<p style="margin-top:14px;font-size:15px;">
+						<strong><?php echo $is_rtl ? 'میانگین امتیاز آمادگی استناد AI (GEO):' : 'Average AI Citation Readiness (GEO Score):'; ?></strong>
+						<code><?php echo absint( $report['avg_geo_score'] ); ?> / 100</code>
+						(<?php echo $is_rtl ? 'محصولات بررسی‌شده:' : 'Scanned:'; ?> <?php echo absint( $report['scanned'] ); ?>)
+					</p>
+					<ul style="margin-top:8px;">
+						<li><strong><?php echo $is_rtl ? 'احتمال خطای ۱۰ یا ۱۰۰ برابری قیمت (ریال/تومان یا دلار/سنت):' : '10x / 100x Currency Scale Outliers:'; ?></strong> <?php echo count( $report['scale_10x'] ); ?><?php self::render_issue_links( $report['scale_10x'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'محصولات بدون قیمت/صفر:' : 'Zero/Missing Price:'; ?></strong> <?php echo count( $report['zero_price'] ); ?><?php self::render_issue_links( $report['zero_price'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'محصولات بدون ویژگی فنی:' : 'Missing Technical Attributes:'; ?></strong> <?php echo count( $report['no_specs'] ); ?><?php self::render_issue_links( $report['no_specs'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'محصولات بدون برند (brand):' : 'Missing Brand:'; ?></strong> <?php echo count( $report['missing_brand'] ); ?><?php self::render_issue_links( $report['missing_brand'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — عنوان طولانی‌تر از ۱۵۰ کاراکتر:' : 'OpenAI ACP — Titles > 150 chars:'; ?></strong> <?php echo count( $report['acp_long_title'] ); ?><?php self::render_issue_links( $report['acp_long_title'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — بدون GTIN و SKU:' : 'OpenAI ACP — Missing GTIN & SKU:'; ?></strong> <?php echo count( $report['acp_missing_id'] ); ?><?php self::render_issue_links( $report['acp_missing_id'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'هم‌نوع‌خواری احتمالی عنوان (Cannibalization):' : 'Potential Title Cannibalization Pairs:'; ?></strong> <?php echo count( $report['cannibalization'] ); ?><?php self::render_issue_links( $report['cannibalization'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'محصولات ناموجودِ منتشرشده (حفظ اعتبار OOS با HTTP 200):' : 'Published Out-of-Stock Products (OOS Equity preserved):'; ?></strong> <?php echo count( $report['oos_products'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'فاقد وزن/حجم (آمادگی قیمت واحد / Shrinkflation):' : 'Missing Weight/Volume (Unit-Price Readiness):'; ?></strong> <?php echo count( $report['missing_unit_spec'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'حاکمیت ربات‌های AI در robots.txt:' : 'robots.txt AI Crawler Governance:'; ?></strong>
+							<?php echo ! empty( $opts['enable_robots_governance'] ) ? ( $is_rtl ? 'فعال (جستجوی AI باز)' : 'Active (AI search allowed)' ) : ( $is_rtl ? 'غیرفعال (اختیاری)' : 'Off (opt-in below)' ); ?>
+						</li>
 					</ul>
 				<?php endif; ?>
 			</div>
 
-			<div class="card" style="max-width:780px;padding:16px;margin-top:12px;">
-				<h2><?php echo $is_rtl ? '۲. تنظیمات اتصال MCP، سئو و وب‌هوک لحظه‌ای' : '2. MCP, JSON-LD & Real-Time Webhook Settings'; ?></h2>
+			<div class="card" style="max-width:820px;padding:16px;margin-top:12px;">
+				<h2><?php echo $is_rtl ? '۲. تنظیمات اتصال MCP، سئو/GEO، /llms.txt و وب‌هوک لحظه‌ای' : '2. MCP, SEO/GEO, /llms.txt & Real-Time Webhook Settings'; ?></h2>
 				<form method="post">
 					<?php wp_nonce_field( 'br_woo_save' ); ?>
 					<table class="form-table">
@@ -796,7 +1235,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 							<td><code><?php echo esc_html( $mcp_url ); ?></code><br><small><code><?php echo esc_html( home_url( '/.well-known/ucp' ) ); ?></code></small></td>
 						</tr>
 						<tr>
-							<th>OpenAI ACP Feed (Cached)</th>
+							<th>OpenAI ACP Feed (5m Cached)</th>
 							<td><code><?php echo esc_html( $acp_url ); ?></code></td>
 						</tr>
 						<tr>
@@ -811,8 +1250,23 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 							</td>
 						</tr>
 						<tr>
-							<th>JSON-LD ProductGroup</th>
-							<td><label><input type="checkbox" name="enable_jsonld" value="1" <?php checked( ! empty( $opts['enable_jsonld'] ) ); ?>> <?php echo $is_rtl ? 'تزریق اسکیمای استاندارد واریانت‌ها برای سئو و ایجنت‌ها' : 'Emit schema.org ProductGroup JSON-LD for variable products'; ?></label></td>
+							<th>JSON-LD Product &amp; ProductGroup</th>
+							<td><label><input type="checkbox" name="enable_jsonld" value="1" <?php checked( ! empty( $opts['enable_jsonld'] ) ); ?>> <?php echo $is_rtl ? 'تزریق اسکیمای استاندارد گوگل ۲۰۲۶ (برند، GTIN، priceValidUntil و واریانت‌ها)' : 'Emit Google 2026 schema.org Product & ProductGroup JSON-LD (brand, GTIN, priceValidUntil)'; ?></label></td>
+						</tr>
+						<tr>
+							<th><?php echo $is_rtl ? 'حاکمیت ربات‌های AI در robots.txt' : 'robots.txt AI Crawler Governance'; ?></th>
+							<td>
+								<label><input type="checkbox" name="enable_robots_governance" value="1" <?php checked( ! empty( $opts['enable_robots_governance'] ) ); ?>> <?php echo $is_rtl ? 'مجاز کردن ربات‌های جستجوی خرید (OAI-SearchBot، PerplexityBot، Googlebot)' : 'Explicitly allow AI search/shopping bots (OAI-SearchBot, PerplexityBot, Googlebot)'; ?></label><br>
+								<label><input type="checkbox" name="block_training_bots" value="1" <?php checked( ! empty( $opts['block_training_bots'] ) ); ?>> <?php echo $is_rtl ? 'مسدود کردن خزنده‌های صرفاً آموزش مدل (GPTBot، CCBot، ClaudeBot، Google-Extended)' : 'Block training-only scrapers (GPTBot, CCBot, ClaudeBot, Google-Extended)'; ?></label>
+							</td>
+						</tr>
+						<tr>
+							<th><?php echo $is_rtl ? 'معرفی کوتاه فروشگاه در /llms.txt' : '/llms.txt Store Summary (optional)'; ?></th>
+							<td><textarea name="llms_summary" rows="2" class="large-text" placeholder="<?php echo esc_attr( get_bloginfo( 'description' ) ); ?>"><?php echo esc_textarea( (string) $opts['llms_summary'] ); ?></textarea></td>
+						</tr>
+						<tr>
+							<th><?php echo $is_rtl ? 'لینک‌های سیاست ارسال/مرجوعی در /llms.txt' : '/llms.txt Policy Links (Label|URL per line)'; ?></th>
+							<td><textarea name="llms_policy_urls" rows="3" class="large-text" placeholder="Shipping Policy|https://example.com/shipping&#10;Returns|https://example.com/returns"><?php echo esc_textarea( (string) $opts['llms_policy_urls'] ); ?></textarea></td>
 						</tr>
 						<tr>
 							<th><?php echo $is_rtl ? 'وب‌هوک تغییر قیمت/موجودی (HTTPS اختیاری)' : 'Price/Stock Webhook URL (HTTPS optional)'; ?></th>
