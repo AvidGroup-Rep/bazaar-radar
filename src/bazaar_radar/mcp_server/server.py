@@ -49,6 +49,7 @@ TOOL_NAMES: tuple[str, ...] = (
     "bazaar_catalog_search",
     "bazaar_create_checkout_link",
     "bazaar_check_compatibility",
+    "bazaar_audit_seo_geo",
 )
 
 
@@ -124,7 +125,7 @@ def create_mcp_server(
     source_providers: list[ISourceProvider] | None = None,
     signing_key_b64: str | None = None,
 ) -> MCPServer:
-    """Create the MIOU-Safe Bazaar Radar MCPServer with all 8 strictly annotated tools."""
+    """Create the MIOU-Safe Bazaar Radar MCPServer with all 9 strictly annotated tools."""
     settings = get_settings()
     if catalog_provider is None or source_providers is None:
         discovered_catalog, discovered_sources = discover_plugins().resolve_providers()
@@ -477,5 +478,48 @@ def create_mcp_server(
             "finding_count": len(findings),
             "findings": [f.model_dump() for f in findings],
         }
+
+    @mcp.tool(
+        name="bazaar_audit_seo_geo",
+        description=(
+            "Run deterministic e-commerce SEO & GEO (AI Search Readiness) checks: "
+            "AI crawler robots.txt governance, faceted URL bloat, product-page GEO score (0-100), "
+            "and /llms.txt validation (< 0.5 ms, zero external LLM keys)."
+        ),
+        annotations=ToolAnnotations(
+            title="Audit E-Commerce SEO & GEO Readiness",
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=False,
+        ),
+        structured_output=True,
+    )
+    def tool_audit_seo_geo(
+        robots_txt: str | None = None,
+        urls: list[str] | None = None,
+        page_html: str | None = None,
+        product_highlights: list[str] | None = None,
+        llms_txt: str | None = None,
+    ) -> dict[str, Any]:
+        from bazaar_radar.seo import (
+            audit_faceted_urls,
+            audit_robots_txt,
+            score_page_geo_readiness,
+            validate_llms_txt,
+        )
+
+        result: dict[str, Any] = {}
+        if robots_txt is not None:
+            result["crawler_governance"] = audit_robots_txt(robots_txt).model_dump()
+        if urls is not None:
+            result["facet_audit"] = audit_faceted_urls(urls).model_dump()
+        if page_html is not None:
+            result["geo_readiness"] = score_page_geo_readiness(
+                page_html, product_highlights=product_highlights or []
+            ).model_dump()
+        if llms_txt is not None:
+            result["llms_txt_validation"] = validate_llms_txt(llms_txt).model_dump()
+        return result
 
     return mcp

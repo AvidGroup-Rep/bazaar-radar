@@ -65,6 +65,11 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 - **<mark>Anti-Slop Reviews, 30-Day Research & Alert Lane</mark>:** Pulls public RSS, web pages, and YouTube transcripts; collapses copy-pasted promo posts (`SimHash` + `MinHashLSH`), flags coordinated review rings (`NetworkX`), strips low-information reviews (*"arrived fast, 5 stars"*) before your LLM sees them, and isolates urgent low-engagement warnings (recalls, tariffs, gateway outages) into a dedicated **`Alert Lane`**.
 - **<mark>Regret Math, Fake-Discount Detection & Post-Purchase `Shadow Guard`</mark>:** Spots 60–90 day pre-sale markups (`detect_fake_discount`), computes true **Total Landed Cost** (item + shipping + installment fee), and watches active orders during your cancellation/return window for sudden price drops (`ShadowGuard`).
 - **<mark>Zero-Bias Ranking & Crawl-Cost Guards</mark>:** Organic ranking is CI-tested (`50-case gate`) so sponsored/affiliated flags have strictly `0.0` effect on rank order. Built-in `DomainLayoutDriftGuard`, `compute_adaptive_recrawl_hours` (`AIMD`), and `build_canonical_cache_key` cut crawl waste and repeated LLM/search queries by 60–80%.
+- **<mark>E-Commerce SEO & GEO Audit Suite (`bazaar_audit_seo_geo` + `seo-audit` CLI)</mark> (`< 0.5 ms`):**
+  - **AI Crawler Governance:** Audits `robots.txt` separating shopping/search bots (`OAI-SearchBot`, `PerplexityBot`, `Googlebot`) from training-only bots (`GPTBot`, `Google-Extended`, `CCBot`).
+  - **Faceted URL Bloat & Out-of-Stock Equity Guard:** Catches crawl-trap params (`?sort=`, `?utm_*`), multi-filter index bloat, hard-404 equity loss, and `InStock` schema vs. `out_of_stock` feed drift.
+  - **Cannibalization Detector:** Reuses `Spec-Veto ER` + `MinHashLSH` to consolidate competing product URLs without merging distinct variants.
+  - **GEO Readiness Scorer (0–100) & Cached `/llms.txt`:** Scores first-100-word spec density, spec tables, `hasMerchantReturnPolicy`/`shippingDetails`, and `product_highlight` bullets; WooCommerce plugin `v0.6.0` serves a 6-hour Transient-cached + `ETag/304` `/llms.txt` automatically.
 - **<mark>Cryptographic Receipts & Google AP2-Ready Mandates</mark>:** Every verified offer can emit an `Ed25519`-signed `SignedDecisionReceipt` (`W3C PROV-O` + `RFC 8785 JCS`) and an optional **`PurchaseMandateDraft` (`AP2-Mandate-Draft-v1`)** binding the exact SKU hash, price ceiling, seller, and expiry with fail-closed verification.
 
 ---
@@ -120,7 +125,7 @@ Manual skill placement (copy `skills/bazaar-radar/`):
 
 ## MCP Server Setup (`MIOU-Safe-v1`)
 
-Bazaar Radar exposes **8 annotated MCP tools** (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`, strict JSON schemas) plus `GET /.well-known/ucp`.
+Bazaar Radar exposes **9 annotated MCP tools** (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`, strict JSON schemas) plus `GET /.well-known/ucp`.
 
 ### Google Antigravity (`mcp_config.json`) & Claude Desktop (`claude_desktop_config.json`)
 ```json
@@ -152,7 +157,7 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 }
 ```
 
-### All 8 MCP Tools
+### All 9 MCP Tools
 
 | Tool | `readOnlyHint` | `openWorldHint` | What It Does |
 | :--- | :---: | :---: | :--- |
@@ -162,6 +167,7 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 | `bazaar_verify_offer_evidence` | `true` | `true` | `W3C PROV-O` claim reconciliation + `Ed25519` signed receipt |
 | `bazaar_assess_regret` | `true` | `false` | 30-day buy-now vs. wait verdict |
 | `bazaar_check_compatibility` | `true` | `false` | Electronics & skincare compatibility, conflict, and missing-accessory checks |
+| `bazaar_audit_seo_geo` | `true` | `false` | AI crawler `robots.txt`, faceted URL bloat, GEO score (0–100), and `/llms.txt` audit |
 | `bazaar_catalog_search` | `true` | `false` | Search through registered `ICatalogProvider` plugins |
 | `bazaar_create_checkout_link` | `false` | `false` | Idempotent checkout URL + optional `AP2` `PurchaseMandateDraft` (never auto-charges) |
 

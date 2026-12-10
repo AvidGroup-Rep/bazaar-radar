@@ -79,6 +79,11 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 - **<mark>پژوهش ۳۰ روزه ضد رپورتاژ + <code dir="ltr">Alert Lane</code> + <span dir="ltr">YouTube</span></mark>:** فیدهای RSS عمومی، صفحات وب و زیرنویس ویدیوهای یوتیوب را می‌خواند، رپورتاژهای تکراری را با <code dir="ltr">SimHash + MinHashLSH</code> جمع می‌کند، حلقه‌های نظر فیک را با <code dir="ltr">NetworkX</code> می‌گیرد، نظرات بی‌محتوا را پیش از LLM حذف می‌کند و هشدارهای فوری (فراخوان کالا، اختلال درگاه، تعرفه) را در <code dir="ltr">Alert Lane</code> جدا نگه می‌دارد.
 - **<mark>تحلیل پشیمانی، تخفیف صوری و <code dir="ltr">Shadow Guard</code> پس از خرید</mark>:** قیمت‌سازی ۶۰ تا ۹۰ روزه پیش از حراج را لو می‌دهد (<code dir="ltr">detect_fake_discount</code>)، **قیمت تمام‌شده واقعی (`Total Landed Cost`)** را محاسبه می‌کند و پس از خرید، در بازه لغو/مرجوعی افت قیمت ناگهانی را رصد می‌کند (<code dir="ltr">ShadowGuard</code>).
 - **<mark>رتبه‌بندی بدون سوگیری (`Zero-Bias`) و گارد کاهش هزینه خزش</mark>:** پرچم تبلیغاتی یا وابستگی فروشنده دقیقاً <code dir="ltr">0.0</code> اثر روی رتبه دارد (تست‌شده با ۵۰ سناریو). ابزارهای <code dir="ltr">DomainLayoutDriftGuard</code>، <code dir="ltr">AIMD Recrawl</code> و <code dir="ltr">build_canonical_cache_key</code> هزینه خزش تکراری و تماس‌های LLM را ۶۰ تا ۸۰ درصد کم می‌کنند.
+- **<mark>بسته کامل سئو فروشگاهی و GEO (<code dir="ltr">bazaar_audit_seo_geo</code> + دستور <code dir="ltr">seo-audit</code>)</mark> (<code dir="ltr">< 0.5 ms</code>):**
+  - **ممیز ربات‌های AI در <code dir="ltr">robots.txt</code>:** تفکیک ربات‌های جستجوی خرید (<code dir="ltr">OAI-SearchBot</code>، <code dir="ltr">PerplexityBot</code>، <code dir="ltr">Googlebot</code>) از ربات‌های آموزش مدل (<code dir="ltr">GPTBot</code>، <code dir="ltr">Google-Extended</code>).
+  - **گارد انفجار فیلترها و کالاهای ناموجود (`OOS`):** شناسایی تله‌های بودجه خزش (<code dir="ltr">?sort=</code>، ترکیب چندفیلتری)، هشدار حذف صفحات پربک‌لینک (<code dir="ltr">404</code>) و تضاد <code dir="ltr">InStock</code> صفحه با <code dir="ltr">out_of_stock</code> فید.
+  - **شکارچی هم‌نوع‌خواری (`Cannibalization`):** استفاده از <code dir="ltr">Spec-Veto ER</code> + <code dir="ltr">MinHashLSH</code> برای شناسایی صفحات محصول رقیب و پیشنهاد دقیق <code dir="ltr">canonical</code>.
+  - **امتیازدهی آمادگی استناد AI (`GEO 0–100`) و سرو کش‌شده <code dir="ltr">/llms.txt</code>:** ارزیابی چگالی مشخصات در ۱۰۰ کلمه اول، جدول فنی، سیاست مرجوعی/ارسال و <code dir="ltr">product_highlight</code>؛ پلاگین ووکامرس <code dir="ltr">v0.6.0</code> مسیر <code dir="ltr">/llms.txt</code> را با **کش ۶ ساعته <code dir="ltr">Transient + ETag/304</code>** بدون کوچک‌ترین افت سرعت سرو می‌کند.
 - **<mark>رسید امضاشده <code dir="ltr">Ed25519</code> و پیش‌نویس حکم خرید <span dir="ltr">Google AP2</span></mark>:** برای هر پیشنهاد، رسید <code dir="ltr">SignedDecisionReceipt</code> (`W3C PROV-O`) و در صورت نیاز <code dir="ltr">PurchaseMandateDraft</code> (`AP2-Mandate-Draft-v1`) با سقف قیمت، هش SKU و تاریخ انقضا صادر و رمزنگاری می‌کند.
 
 ---
@@ -145,7 +150,7 @@ npx skills add AvidGroup-Rep/bazaar-radar
 
 ## اتصال سرور MCP (`MIOU-Safe-v1`)
 
-بازار رادار **۸ ابزار استاندارد و برچسب‌گذاری‌شده MCP** به‌همراه <code dir="ltr">GET /.well-known/ucp</code> ارائه می‌دهد.
+بازار رادار **۹ ابزار استاندارد و برچسب‌گذاری‌شده MCP** به‌همراه <code dir="ltr">GET /.well-known/ucp</code> ارائه می‌دهد.
 
 ### تنظیم در Antigravity (`mcp_config.json`) و Claude Desktop
 </div>
@@ -182,7 +187,7 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 
 <div dir="rtl">
 
-### جدول ۸ ابزار MCP
+### جدول ۹ ابزار MCP
 
 | ابزار | فقط‌خواندنی | دسترسی وب | کاربرد |
 | ---: | :---: | :---: | ---: |
@@ -192,6 +197,7 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 | <code dir="ltr">bazaar_verify_offer_evidence</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | تطبیق شواهد <code dir="ltr">W3C PROV-O</code> و صدور رسید امضاشده <code dir="ltr">Ed25519</code> |
 | <code dir="ltr">bazaar_assess_regret</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | تحلیل «الان بخرم یا صبر کنم؟» بر اساس موقعیت ۳۰ روزه قیمت |
 | <code dir="ltr">bazaar_check_compatibility</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | بررسی سازگاری و تداخل تخصصی الکترونیک و آرایشی-پوستی |
+| <code dir="ltr">bazaar_audit_seo_geo</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | ممیزی <code dir="ltr">robots.txt</code> ربات‌های AI، انفجار فیلترها، امتیاز GEO و <code dir="ltr">/llms.txt</code> |
 | <code dir="ltr">bazaar_catalog_search</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | جستجو در پلاگین‌های کاتالوگ ثبت‌شده (<code dir="ltr">ICatalogProvider</code>) |
 | <code dir="ltr">bazaar_create_checkout_link</code> | <code dir="ltr">false</code> | <code dir="ltr">false</code> | ساخت لینک خرید + پیش‌نویس اختیاری <code dir="ltr">AP2 Mandate</code> (بدون برداشت خودکار) |
 

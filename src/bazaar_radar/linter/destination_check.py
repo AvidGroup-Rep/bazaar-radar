@@ -137,6 +137,7 @@ async def check_destination_truth(
     price_tolerance_ratio: float = 0.01,
     locales_dir: Path | None = None,
     now: datetime | None = None,
+    check_policies: bool = False,
 ) -> list[LintIssue]:
     """Fetch live item URL via SafeFetcher and check price, stock & Google 2026 JSON-LD rules."""
     if not item.url:
@@ -213,5 +214,57 @@ async def check_destination_truth(
                 field="priceValidUntil",
             )
         )
+
+    if check_policies:
+        if (
+            "hasMerchantReturnPolicy" not in doc.raw_html
+            and "MerchantReturnPolicy" not in doc.raw_html
+        ):
+            issues.append(
+                LintIssue(
+                    item_id=item.item_id,
+                    code="MISSING_RETURN_POLICY_SCHEMA",
+                    severity="warning",
+                    message=(
+                        "Page JSON-LD lacks hasMerchantReturnPolicy "
+                        "(recommended for Google 2026 Merchant Listings & AI Mode)."
+                    ),
+                    field="hasMerchantReturnPolicy",
+                )
+            )
+        if (
+            "shippingDetails" not in doc.raw_html
+            and "OfferShippingDetails" not in doc.raw_html
+        ):
+            issues.append(
+                LintIssue(
+                    item_id=item.item_id,
+                    code="MISSING_SHIPPING_DETAILS_SCHEMA",
+                    severity="warning",
+                    message=(
+                        "Page JSON-LD lacks shippingDetails "
+                        "(recommended for Google 2026 Merchant Listings & AI Mode)."
+                    ),
+                    field="shippingDetails",
+                )
+            )
+        feed_gtin = item.attributes.get("gtin")
+        if (
+            isinstance(feed_gtin, str)
+            and feed_gtin.strip()
+            and feed_gtin.strip() not in doc.raw_html
+        ):
+            issues.append(
+                LintIssue(
+                    item_id=item.item_id,
+                    code="DESTINATION_GTIN_PARITY_MISMATCH",
+                    severity="warning",
+                    message=(
+                        f"Feed GTIN '{feed_gtin.strip()}' not found in live "
+                        "destination HTML/JSON-LD."
+                    ),
+                    field="gtin",
+                )
+            )
 
     return issues

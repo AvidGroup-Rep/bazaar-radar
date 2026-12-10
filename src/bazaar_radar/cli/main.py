@@ -276,3 +276,44 @@ def mcp(
         server.run(transport="streamable-http")
     else:
         server.run(transport="stdio")
+
+
+@app.command(name="seo-audit")
+def seo_audit(
+    robots_path: Annotated[
+        Path | None, typer.Option("--robots", help="Path to local robots.txt file.")
+    ] = None,
+    html_path: Annotated[
+        Path | None, typer.Option("--html", help="Path to local product/category HTML file.")
+    ] = None,
+    llms_path: Annotated[
+        Path | None, typer.Option("--llms-txt", help="Path to local llms.txt file.")
+    ] = None,
+    url: Annotated[
+        list[str] | None, typer.Option("--url", help="Storefront URL(s) to check for facet bloat.")
+    ] = None,
+) -> None:
+    """Run deterministic e-commerce SEO & GEO readiness checks on local files and URLs."""
+    from bazaar_radar.seo import (
+        audit_faceted_urls,
+        audit_robots_txt,
+        score_page_geo_readiness,
+        validate_llms_txt,
+    )
+
+    output: dict[str, object] = {}
+    if robots_path is not None:
+        output["crawler_governance"] = audit_robots_txt(
+            robots_path.read_text(encoding="utf-8")
+        ).model_dump()
+    if url:
+        output["facet_audit"] = audit_faceted_urls(url).model_dump()
+    if html_path is not None:
+        output["geo_readiness"] = score_page_geo_readiness(
+            html_path.read_text(encoding="utf-8")
+        ).model_dump()
+    if llms_path is not None:
+        output["llms_txt_validation"] = validate_llms_txt(
+            llms_path.read_text(encoding="utf-8")
+        ).model_dump()
+    console.print_json(json.dumps(output, ensure_ascii=False))

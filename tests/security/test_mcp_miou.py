@@ -24,7 +24,7 @@ async def test_mcp_server_declares_all_7_tools_with_miou_annotations() -> None:
     by_name = {t.name: t for t in tools}
 
     assert set(by_name) == set(TOOL_NAMES)
-    assert len(by_name) == 8
+    assert len(by_name) == 9
 
     for name, tool in by_name.items():
         assert tool.annotations is not None, f"Tool '{name}' missing MIOU annotations"

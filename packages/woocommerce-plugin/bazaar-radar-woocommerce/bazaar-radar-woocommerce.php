@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Bazaar Radar — Agentic Commerce & AI-Readiness for WooCommerce
  * Plugin URI:  https://github.com/AvidGroup-Rep/bazaar-radar
- * Description: Exposes read-only Google UCP-over-MCP (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp) and OpenAI/Stripe ACP (/wp-json/bazaar-radar/v1/acp-feed) endpoints with Transient cache + ETag/304, built-in 10x/100x currency & spec health linter, JSON-LD ProductGroup, and opt-in HMAC price-change webhooks.
- * Version:     0.5.0
+ * Description: Exposes read-only Google UCP-over-MCP (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp), OpenAI/Stripe ACP (/acp-feed), and cached /llms.txt with Transient cache + ETag/304, built-in 10x/100x & ACP health linter, JSON-LD ProductGroup, and opt-in HMAC price-change webhooks.
+ * Version:     0.6.0
  * Author:      Bazaar Radar Contributors
  * License:     Apache-2.0
  * License URI: https://www.apache.org/licenses/LICENSE-2.0
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Bazaar_Radar_WooCommerce_Bridge {
-	const VERSION       = '0.5.0';
+	const VERSION       = '0.6.0';
 	const OPTION_KEY    = 'bazaar_radar_woo_settings';
 	const REST_NS       = 'bazaar-radar/v1';
 
@@ -68,16 +68,83 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		return is_array( $saved ) ? array_merge( $defaults, $saved ) : $defaults;
 	}
 
-	/** Serve GET /.well-known/ucp directly without requiring custom .htaccess rules. */
+	/** Serve GET /.well-known/ucp and cached GET /llms.txt directly without .htaccess rules or frontend slowdown. */
 	public static function serve_well_known_ucp() {
 		$req_uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-		$path    = (string) wp_parse_url( $req_uri, PHP_URL_PATH );
-		if ( rtrim( $path, '/' ) !== '/.well-known/ucp' ) {
-			return;
+		$path    = rtrim( (string) wp_parse_url( $req_uri, PHP_URL_PATH ), '/' );
+		if ( '/.well-known/ucp' === $path ) {
+			nocache_headers();
+			header( 'Content-Type: application/json; charset=utf-8' );
+			echo wp_json_encode( self::build_ucp_manifest(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+			exit;
 		}
-		nocache_headers();
-		header( 'Content-Type: application/json; charset=utf-8' );
-		echo wp_json_encode( self::build_ucp_manifest(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+		if ( '/llms.txt' === $path ) {
+			self::serve_cached_llms_txt();
+		}
+	}
+
+	/** Serve 6-hour Transient-cached /llms.txt with ETag/304 (0 DB queries on repeated AI crawler polls). */
+	private static function serve_cached_llms_txt() {
+		$cache_key = 'br_llms_txt_v06';
+		$cached    = get_transient( $cache_key );
+		if ( is_array( $cached ) && isset( $cached['etag'], $cached['body'] ) ) {
+			$etag = (string) $cached['etag'];
+			$body = (string) $cached['body'];
+		} else {
+			$name  = get_bloginfo( 'name' );
+			$desc  = get_bloginfo( 'description' ) ?: 'Online storefront powered by WooCommerce.';
+			$home  = home_url( '/' );
+			$lines = array(
+				'# ' . $name,
+				'',
+				'> ' . $desc,
+				'',
+				'## Agent & Commerce Endpoints',
+				'- [UCP Discovery Manifest](' . home_url( '/.well-known/ucp' ) . '): Machine-readable store capabilities and MCP endpoint.',
+				'- [OpenAI ACP Product Feed](' . rest_url( self::REST_NS . '/acp-feed' ) . '): Cached, paginated product catalog feed.',
+				'',
+			);
+			$terms = get_terms(
+				array(
+					'taxonomy'   => 'product_cat',
+					'number'     => 20,
+					'orderby'    => 'count',
+					'order'      => 'DESC',
+					'hide_empty' => true,
+				)
+			);
+			if ( is_array( $terms ) && ! empty( $terms ) ) {
+				$lines[] = '## Top Categories';
+				foreach ( $terms as $term ) {
+					$link = get_term_link( $term );
+					if ( ! is_wp_error( $link ) ) {
+						$lines[] = '- [' . wp_strip_all_tags( $term->name ) . '](' . $link . ')';
+					}
+				}
+				$lines[] = '';
+			}
+			$lines[] = '## Storefront';
+			$lines[] = '- [Shop Home](' . $home . ')';
+			$body    = implode( "\n", $lines ) . "\n";
+			$etag    = '"' . md5( $body ) . '"';
+			set_transient(
+				$cache_key,
+				array(
+					'etag' => $etag,
+					'body' => $body,
+				),
+				21600
+			);
+		}
+		$if_none = isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) ? trim( (string) wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) : '';
+		header( 'ETag: ' . $etag );
+		header( 'Cache-Control: public, max-age=21600' );
+		if ( '' !== $if_none && $if_none === $etag ) {
+			status_header( 304 );
+			exit;
+		}
+		header( 'Content-Type: text/plain; charset=utf-8' );
+		echo $body;
 		exit;
 	}
 
