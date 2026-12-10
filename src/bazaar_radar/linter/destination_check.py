@@ -266,5 +266,41 @@ async def check_destination_truth(
                     field="gtin",
                 )
             )
+        feed_brand = item.attributes.get("brand")
+        if (
+            isinstance(feed_brand, str)
+            and feed_brand.strip()
+            and feed_brand.strip().lower() not in doc.raw_html.lower()
+        ):
+            issues.append(
+                LintIssue(
+                    item_id=item.item_id,
+                    code="DESTINATION_BRAND_PARITY_MISMATCH",
+                    severity="warning",
+                    message=(
+                        f"Feed brand '{feed_brand.strip()}' not found in live "
+                        "destination HTML/JSON-LD."
+                    ),
+                    field="brand",
+                )
+            )
+        highlights = item.attributes.get("product_highlight")
+        if isinstance(highlights, list):
+            valid_hl = [
+                str(h).strip() for h in highlights if 3 <= len(str(h).strip()) <= 150
+            ]
+            if len(valid_hl) < 2 or len(valid_hl) > 10:
+                issues.append(
+                    LintIssue(
+                        item_id=item.item_id,
+                        code="INVALID_PRODUCT_HIGHLIGHTS",
+                        severity="warning",
+                        message=(
+                            "Google AI Mode recommends 2-10 concise product_highlight "
+                            "bullets (<= 150 chars each)."
+                        ),
+                        field="product_highlight",
+                    )
+                )
 
     return issues

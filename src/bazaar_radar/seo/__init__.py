@@ -12,6 +12,7 @@ from bazaar_radar.seo.crawler_governance import (
 from bazaar_radar.seo.geo_and_llms import (
     GeoReadinessReport,
     LlmsTxtValidationReport,
+    check_llms_txt_links,
     generate_llms_txt,
     score_page_geo_readiness,
     validate_llms_txt,
@@ -41,6 +42,7 @@ __all__ = [
     "audit_faceted_urls",
     "audit_oos_lifecycle",
     "audit_robots_txt",
+    "check_llms_txt_links",
     "detect_cannibalization",
     "generate_llms_txt",
     "recommend_robots_policy",

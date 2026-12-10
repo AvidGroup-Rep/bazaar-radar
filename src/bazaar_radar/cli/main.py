@@ -59,6 +59,13 @@ def lint(
             help="Fetch live destination URLs via SafeFetcher and check JSON-LD price/stock drift.",
         ),
     ] = False,
+    check_policies: Annotated[
+        bool,
+        typer.Option(
+            "--check-policies",
+            help="With --check-destination, also audit return/shipping schema & GTIN/brand parity.",
+        ),
+    ] = False,
     spec: Annotated[
         str,
         typer.Option(
@@ -96,7 +103,12 @@ def lint(
                     fetcher = SafeFetcher()
                     batches = await asyncio.gather(
                         *(
-                            check_destination_truth(i, fetcher=fetcher, locale=lang)
+                            check_destination_truth(
+                                i,
+                                fetcher=fetcher,
+                                locale=lang,
+                                check_policies=check_policies,
+                            )
                             for i in url_items
                         )
                     )

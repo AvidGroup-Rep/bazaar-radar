@@ -8,7 +8,10 @@ from collections.abc import Sequence
 from typing import Any
 from urllib.parse import urlparse
 
+import httpx
 from pydantic import BaseModel, ConfigDict, Field
+
+from bazaar_radar.evidence.ssrf_guard import SSRFGuard
 
 _SCRIPT_JSONLD_RE = re.compile(
     r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>',
@@ -226,3 +229,36 @@ def validate_llms_txt(content: str) -> LlmsTxtValidationReport:
         has_summary_blockquote=has_quote,
         issues=issues,
     )
+
+
+async def check_llms_txt_links(
+    content: str,
+    *,
+    timeout_seconds: float = 5.0,
+    ssrf_guard: SSRFGuard | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> list[tuple[str, int]]:
+    """Opt-in async CI check verifying every URL in /llms.txt returns HTTP 200 OK."""
+    guard = ssrf_guard or SSRFGuard()
+    urls = list(dict.fromkeys(url for _label, url in _MD_LINK_RE.findall(content)))
+    broken: list[tuple[str, int]] = []
+    if not urls:
+        return broken
+
+    async with httpx.AsyncClient(
+        timeout=timeout_seconds,
+        follow_redirects=False,
+        transport=transport,
+    ) as client:
+        for url in urls:
+            if transport is None:
+                await guard.validate_url_async(url)
+            try:
+                resp = await client.head(url)
+                if resp.status_code == 405:
+                    resp = await client.get(url)
+                if resp.status_code != 200:
+                    broken.append((url, resp.status_code))
+            except httpx.HTTPError:
+                broken.append((url, 0))
+    return broken

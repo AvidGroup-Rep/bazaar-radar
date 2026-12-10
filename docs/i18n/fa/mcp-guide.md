@@ -1,8 +1,8 @@
 <div dir="rtl">
 
-# راهنمای اتصال MCP، UCP و AP2 (`v0.5.0`)
+# راهنمای اتصال MCP، UCP و AP2 (`v0.6.0`)
 
-بازار رادار **۸ ابزار استاندارد MCP** با برچسب‌های امنیتی <code dir="ltr">MIOU-Safe-v1</code> روی <code dir="ltr">stdio</code> یا <code dir="ltr">Streamable HTTP</code> (<code dir="ltr">POST /mcp/</code>) به‌همراه <code dir="ltr">GET /.well-known/ucp</code> ارائه می‌دهد و به هیچ کلید API خارجی نیاز ندارد.
+بازار رادار **۹ ابزار استاندارد MCP** با برچسب‌های امنیتی <code dir="ltr">MIOU-Safe-v1</code> روی <code dir="ltr">stdio</code> یا <code dir="ltr">Streamable HTTP</code> (<code dir="ltr">POST /mcp/</code>) به‌همراه <code dir="ltr">GET /.well-known/ucp</code> ارائه می‌دهد و به هیچ کلید API خارجی نیاز ندارد.
 
 ## راه‌اندازی سریع (مستقیم از PyPI)
 
@@ -55,7 +55,7 @@ curl -s http://127.0.0.1:8088/.well-known/ucp
 
 <div dir="rtl">
 
-## جدول هر ۸ ابزار MCP
+## جدول هر ۹ ابزار MCP
 
 | ابزار | فقط‌خواندنی | دسترسی وب | ورودی‌ها و خروجی اصلی |
 | ---: | :---: | :---: | ---: |
@@ -65,6 +65,7 @@ curl -s http://127.0.0.1:8088/.well-known/ucp
 | <code dir="ltr">bazaar_verify_offer_evidence</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">claims</code>، <code dir="ltr">seller_key</code>، <code dir="ltr">variant_id</code> ← رسید <code dir="ltr">SignedDecisionReceipt</code> امضاشده با <code dir="ltr">Ed25519</code> |
 | <code dir="ltr">bazaar_assess_regret</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">current_price_minor</code>، <code dir="ltr">price_history</code> ← تحلیل «الان بخرم یا صبر کنم؟» |
 | <code dir="ltr">bazaar_check_compatibility</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">texts</code>، <code dir="ltr">locale</code>، <code dir="ltr">user_constraints</code> ← هشدارهای سازگاری و تداخل الکترونیک و پوستی |
+| <code dir="ltr">bazaar_audit_seo_geo</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">robots_txt</code>، <code dir="ltr">urls</code>، <code dir="ltr">page_html</code>، <code dir="ltr">llms_txt</code>، <code dir="ltr">catalog_pages</code> ← ممیزی ربات‌های AI، فیلترها، هم‌نوع‌خواری، OOS و امتیاز GEO |
 | <code dir="ltr">bazaar_catalog_search</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">query</code>، <code dir="ltr">locale</code>، <code dir="ltr">limit</code> ← جستجو در پلاگین‌های <code dir="ltr">ICatalogProvider</code> |
 | <code dir="ltr">bazaar_create_checkout_link</code> | <code dir="ltr">false</code> | <code dir="ltr">false</code> | <code dir="ltr">seller_key</code>، <code dir="ltr">variant_id</code>، **<code dir="ltr">include_ap2_mandate_draft</code>** ← لینک خرید + پیش‌نویس اختیاری حکم <code dir="ltr">AP2</code> (صفر برداشت وجه) |
 

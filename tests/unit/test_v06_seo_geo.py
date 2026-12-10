@@ -231,3 +231,90 @@ def test_seo_geo_hot_path_latency() -> None:
         score_page_geo_readiness("<p>65W 112g charger</p><table><tr><td>65W</td></tr></table>")
     elapsed_ms = (time.perf_counter() - start) * 1000.0
     assert (elapsed_ms / 200.0) < 0.5
+
+
+@pytest.mark.asyncio
+async def test_llms_txt_ci_link_checker_brand_parity_and_mcp_catalog_pages() -> None:
+    import httpx
+
+    from bazaar_radar.seo import check_llms_txt_links
+
+    def _handler(req: httpx.Request) -> httpx.Response:
+        if str(req.url).endswith("/broken"):
+            return httpx.Response(404)
+        return httpx.Response(200)
+
+    llms_doc = (
+        "# Demo Store\n\n> Summary\n\n"
+        "- [Good](https://shop.example.com/ok)\n"
+        "- [Dead](https://shop.example.com/broken)\n"
+    )
+    broken = await check_llms_txt_links(llms_doc, transport=httpx.MockTransport(_handler))
+    assert broken == [("https://shop.example.com/broken", 404)]
+
+    # Verify brand parity + invalid product_highlight in destination_check
+    class _BrandStubFetcher(SafeFetcher):
+        async def fetch(self, url: str) -> FetchedDocument:
+            html = (
+                '<script type="application/ld+json">'
+                '{"@type":"Product","offers":{"@type":"Offer","price":"39.99",'
+                '"hasMerchantReturnPolicy":{"@type":"MerchantReturnPolicy"},'
+                '"shippingDetails":{"@type":"OfferShippingDetails"}}}'
+                "</script>"
+            )
+            return FetchedDocument(
+                requested_url=url,
+                final_url=url,
+                status_code=200,
+                content_type="text/html",
+                raw_html=html,
+                extracted_text="",
+                fetched_at=datetime.now(UTC),
+            )
+
+    item = FeedItemInput(
+        item_id="sku-brand-1",
+        title="Anker 65W",
+        category="usb_charger",
+        price=39.99,
+        currency="USD",
+        url="https://shop.example.com/p/anker-65w",
+        attributes={"brand": "Anker", "product_highlight": ["Only one bullet"]},
+    )
+    issues = await check_destination_truth(
+        item, fetcher=_BrandStubFetcher(), check_policies=True
+    )
+    codes = {i.code for i in issues}
+    assert "DESTINATION_BRAND_PARITY_MISMATCH" in codes
+    assert "INVALID_PRODUCT_HIGHLIGHTS" in codes
+
+    # Verify catalog_pages cannibalization + OOS via bazaar_audit_seo_geo MCP tool
+    server = create_mcp_server()
+    res = await server.call_tool(
+        "bazaar_audit_seo_geo",
+        {
+            "locale": "en",
+            "catalog_pages": [
+                {
+                    "url": "https://shop.example.com/p/anker-65w",
+                    "title": "Anker 65W USB-C Charger",
+                    "category": "usb_charger",
+                    "has_backlinks": True,
+                },
+                {
+                    "url": "https://shop.example.com/sale/anker-65w-promo",
+                    "title": "Anker 65W USB-C Charger Sale",
+                    "category": "usb_charger",
+                    "in_stock": False,
+                    "http_status": 404,
+                    "has_backlinks": True,
+                },
+            ],
+        },
+    )
+    assert isinstance(res, CallToolResult)
+    assert res.is_error is False
+    out = res.structured_content
+    assert isinstance(out, dict)
+    assert len(out["cannibalization"]) == 1
+    assert any(f["code"] == "OOS_HARD_404_EQUITY_LOSS" for f in out["oos_lifecycle"])

@@ -501,10 +501,15 @@ def create_mcp_server(
         page_html: str | None = None,
         product_highlights: list[str] | None = None,
         llms_txt: str | None = None,
+        catalog_pages: list[dict[str, Any]] | None = None,
+        locale: str = "en",
     ) -> dict[str, Any]:
         from bazaar_radar.seo import (
+            CatalogPageInput,
             audit_faceted_urls,
+            audit_oos_lifecycle,
             audit_robots_txt,
+            detect_cannibalization,
             score_page_geo_readiness,
             validate_llms_txt,
         )
@@ -520,6 +525,16 @@ def create_mcp_server(
             ).model_dump()
         if llms_txt is not None:
             result["llms_txt_validation"] = validate_llms_txt(llms_txt).model_dump()
+        if catalog_pages is not None:
+            parsed_pages = [
+                CatalogPageInput.model_validate(p, strict=False) for p in catalog_pages
+            ]
+            result["cannibalization"] = [
+                c.model_dump() for c in detect_cannibalization(parsed_pages, locale=locale)
+            ]
+            result["oos_lifecycle"] = [
+                f.model_dump() for f in audit_oos_lifecycle(parsed_pages)
+            ]
         return result
 
     return mcp

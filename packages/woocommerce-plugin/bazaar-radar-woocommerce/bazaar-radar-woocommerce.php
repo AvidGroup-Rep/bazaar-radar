@@ -800,6 +800,10 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 							<td><code><?php echo esc_html( $acp_url ); ?></code></td>
 						</tr>
 						<tr>
+							<th>AI /llms.txt (6h Cached)</th>
+							<td><code><?php echo esc_html( home_url( '/llms.txt' ) ); ?></code></td>
+						</tr>
+						<tr>
 							<th><?php echo $is_rtl ? 'احراز هویت با توکن فقط‌خواندنی' : 'Require Read-Only Token'; ?></th>
 							<td>
 								<label><input type="checkbox" name="require_token" value="1" <?php checked( ! empty( $opts['require_token'] ) ); ?>> <?php echo $is_rtl ? 'فعال‌سازی هدر X-Bazaar-Radar-Token' : 'Enforce X-Bazaar-Radar-Token header'; ?></label><br>

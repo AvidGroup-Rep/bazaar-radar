@@ -1,6 +1,6 @@
-# MCP, UCP & AP2 Integration Guide (`v0.5.0`)
+# MCP, UCP & AP2 Integration Guide (`v0.6.0`)
 
-Bazaar Radar exposes **8 MIOU-Safe annotated MCP tools** over `stdio` or Stateless Streamable HTTP (`POST /mcp/`), plus `GET /.well-known/ucp` for automatic discovery. Zero external LLM API keys are needed.
+Bazaar Radar exposes **9 MIOU-Safe annotated MCP tools** over `stdio` or Stateless Streamable HTTP (`POST /mcp/`), plus `GET /.well-known/ucp` for automatic discovery. Zero external LLM API keys are needed.
 
 ## Quick Setup (Direct from PyPI)
 
@@ -29,7 +29,7 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 curl -s http://127.0.0.1:8088/.well-known/ucp
 ```
 
-## All 8 MCP Tools
+## All 9 MCP Tools
 
 | Tool | `readOnlyHint` | `openWorldHint` | Key Inputs & Output |
 | :--- | :---: | :---: | :--- |
@@ -39,6 +39,7 @@ curl -s http://127.0.0.1:8088/.well-known/ucp
 | `bazaar_verify_offer_evidence` | `true` | `true` | `claims`, `seller_key`, `variant_id`, `price_text` → `Ed25519` `SignedDecisionReceipt` |
 | `bazaar_assess_regret` | `true` | `false` | `current_price_minor`, `price_history` → 30-day buy-now vs. wait verdict |
 | `bazaar_check_compatibility` | `true` | `false` | `texts`, `locale`, `user_constraints` → electronics & skincare conflict/missing-accessory findings |
+| `bazaar_audit_seo_geo` | `true` | `false` | `robots_txt`, `urls`, `page_html`, `llms_txt`, `catalog_pages` → AI crawler governance, facet bloat, cannibalization, OOS equity, GEO score (0–100) |
 | `bazaar_catalog_search` | `true` | `false` | `query`, `locale`, `limit` → live offers from registered `ICatalogProvider` plugins |
 | `bazaar_create_checkout_link` | `false` | `false` | `seller_key`, `variant_id`, `qty`, **`include_ap2_mandate_draft`**, `max_price_minor`, `currency` → checkout URL + optional `Ed25519`-signed **`PurchaseMandateDraft`** (`AP2-Mandate-Draft-v1`, zero fund movement) |
 
