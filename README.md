@@ -6,6 +6,8 @@
 
 **Fast, deterministic commerce intelligence for AI shopping agents and online stores — zero LLM API keys, under 5 ms.**
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-avidgroup-rep-bazaar-radar-fe151966/badge.svg)](https://www.tensorblock.co/mcp/servers/github-avidgroup-rep-bazaar-radar-fe151966)
+
 [![PyPI](https://img.shields.io/pypi/v/bazaar-radar?color=2563eb&style=flat-square)](https://pypi.org/project/bazaar-radar/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-475569?style=flat-square)](LICENSE)
 [![Zero API Keys](https://img.shields.io/badge/LLM_API_Keys-Zero_Required-10b981?style=flat-square)](#why-bazaar-radar-exists)
