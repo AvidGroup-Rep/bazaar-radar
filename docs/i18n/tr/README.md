@@ -27,16 +27,16 @@ Bir dil modelini doğrudan ürün beslemelerine veya alışveriş sayfalarına b
 
 **Bazaar Radar bunların tamamını Python 3.12+ içinde deterministik olarak çözer.** Sıcak yollar **5 ms altında** çalışır, tarayıcı çerezlerini okumaz, her yönlendirmede `SSRF` kontrolü yapar ve harici **LLM API anahtarı gerektirmez**.
 
-## Öne Çıkan Özellikler (`v0.6.0`)
+## Öne Çıkan Özellikler (`v0.7.0`)
 - **Çift Protokol Feed Denetleyicisi (`Google UCP + OpenAI/Stripe ACP 2026`) & Tek Tıkla WooCommerce Eklentisi:** Mağazanızı hem Google Gemini hem ChatGPT Shopping için okunabilir yapın — `Transient + ETag/304` önbellekli `/acp-feed` ve `/llms.txt`, isteğe bağlı `robots.txt` yönetimi ve yönetim panelinde GEO puanı denetimi (müşteri sayfalarında sıfır yavaşlama).
 - **E-Ticaret SEO ve GEO Denetimi (`bazaar_audit_seo_geo` + `seo-audit`, `< 0.5 ms`):** `robots.txt` içinde yapay zekâ arama ve eğitim botlarını ayırır; filtre URL şişmesini, anahtar kelime yamyamlığını (`Cannibalization`), stok dışı (`OOS`) sayfa değerini, GEO puanını (`0–100`) ve `/llms.txt` dosyasını denetler.
 - **Spec-Veto Ürün Eşleştirme (`< 0.2 ms`):** `GTIN/MPN` bloklama ve sert özellik vetosu (`30ml != 50ml`, `2-pack != 4-pack`, `128GB != 256GB`).
-- **GS1 / GTIN Doğrulama + Open Beauty & Food Facts Köprüsü:** Hatalı barkodları matematiksel olarak eler; isteğe bağlı olarak açık veri setlerinden içerik/alerjen bilgisi çeker.
+- **GS1 / GTIN Doğrulama + Open Beauty, Food & Products Facts Köprüsü:** Hatalı ve mağaza içi tartı barkodlarını eler; kategoriye göre açık veri setlerinden otomatik marka ve içerik bilgisi çeker.
 - **Birim Fiyat & Shrinkflation Koruması:** `100g / 100ml / 1 adet` birim fiyatlarını hesaplar ve gizli gramaj düşüşlerini yakalar.
 - **Sahte Ürün, Repack & Fiziksel Tutarlılık Radarı:** Başlıkta "Orijinal" yazıp açıklamada "Grade A / Kutusuz" gizleyen ilanları ve fiziksel olarak imkânsız değerleri işaretler.
 - **Uyumluluk ve Çakışma Kuralları (`bazaar_check_compatibility`):** Elektronik (`E-Marker`, `PPS`, kutuda adaptör yok) ve cilt bakımı (`Retinol + AHA/BHA`) uyarıları.
 - **9 MCP Aracı + `Ed25519` İmzalı Makbuz ve `Google AP2` Satın Alma Taslağı:** Otomatik ödeme yapmadan kriptografik fiyat tavanı ve geçerlilik kanıtı üretir.
-- **30 Günlük Pazar Araştırması + `Alert Lane` + `Shadow Guard`:** RSS, web ve YouTube transkriptlerini tarar; sahte yorumları ve 60–90 günlük yapay indirimleri yakalar; satın alma sonrası fiyat düşüşlerini izler.
+- **API'siz Arama (`SearXNG / ddgs`), `BM25` Budama (`0.43 ms`) & Çoklu Format `HTTP/2` Kontrolü:** `JSON-LD`, `Microdata` ve `OpenGraph` verilerini `0.15 ms` içinde çıkarır; RSS, web ve YouTube transkriptlerindeki gürültüyü ~%78 azaltır; sahte yorumları ve 60–90 günlük yapay indirimleri yakalar.
 - **Tek Sunucu Kütüphane Modu, Resmi Bağlayıcılar ve Haftalık Google Şema Takibi:** FastAPI/Taskiq içinde `< 10 MB` RAM ile çalışır (`AIMD Recrawl` + `Layout Drift Guard`); Shopify/WooCommerce bağlayıcıları ve haftalık Schema.org güncelleme takibi içerir.
 
 ## Hızlı Kurulum

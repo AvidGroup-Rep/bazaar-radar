@@ -20,8 +20,8 @@ uvx bazaar-radar lint feed.json --lang fa --spec acp
 # بررسی هم‌زمان هر دو استاندارد با کد خروجی 2 برای CI/CD
 uvx bazaar-radar lint feed.json --lang fa --spec both --fail-on-error
 
-# بررسی زنده صفحات مقصد (تطابق JSON-LD ProductGroup و اختلاف قیمت/موجودی)
-uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination
+# بررسی زنده صفحات مقصد (JSON-LD / Microdata / OpenGraph) و تطبیق بارکد با OpenFacts
+uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination --check-open-facts
 ```
 
 </div>
@@ -34,7 +34,7 @@ uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination
 - **<code dir="ltr">CURRENCY_SCALE_MISMATCH_10X</code> و <code dir="ltr">100X</code>:** کشف قیمت‌های ۱۰ برابر اشتباه (ریال/تومان) یا ۱۰۰ برابر اشتباه (دلار/سنت) نسبت به میانه دسته.
 - **<code dir="ltr">MISSING_REQUIRED_SPEC</code> و <code dir="ltr">VAGUE_CLAIM_WITHOUT_SPEC</code>:** شناسایی کمبود مشخصات الزامی (مثلاً ادعای «فست شارژ» بدون ثبت وات).
 - **<code dir="ltr">STALE_PRICE_OBSERVATION</code> و <code dir="ltr">EXPIRED_PRICE_VALID_UNTIL</code>:** کنترل تازگی قیمت و انقضای <code dir="ltr">priceValidUntil</code> گوگل ۲۰۲۶.
-- **تطبیق زنده مقصد (<code dir="ltr">--check-destination</code>):** بررسی قیمت، موجودی، برند (<code dir="ltr">brand</code>) و نکات کلیدی (<code dir="ltr">product_highlight</code>) صفحه محصول از طریق <code dir="ltr">SSRFGuard</code>.
+- **تطبیق زنده مقصد و بارکد (<code dir="ltr">--check-destination</code> و <code dir="ltr">--check-open-facts</code>):** با اتصال پایدار <code dir="ltr">HTTP/2</code>، ادغام درخواست واریانت‌های هم‌آدرس (<code dir="ltr">Singleflight</code>) و مدارقطع‌کن دامنه (<code dir="ltr">0.00 ms</code> روی <code dir="ltr">429</code>/CAPTCHA)، داده‌های ساختاریافته را از هر سه فرمت <code dir="ltr">JSON-LD</code>، <code dir="ltr">Microdata</code> و <code dir="ltr">OpenGraph</code> استخراج می‌کند و اختلاف قیمت، موجودی، برند، <code dir="ltr">product_highlight</code>، مغایرت عددی مشخصات فنی (<code dir="ltr">DESTINATION_SPEC_MISMATCH</code>)، لینک‌های مرده <code dir="ltr">404</code> (<code dir="ltr">DESTINATION_HTTP_ERROR</code>) و مغایرت برند بارکد در دیتاست‌های OpenFacts (<code dir="ltr">OPEN_FACTS_BRAND_MISMATCH</code>) را گزارش می‌دهد.
 
 ### ۲. قواعد OpenAI / Stripe ACP 2026 (`spec="acp"` یا `"both"`)
 - **<code dir="ltr">ACP_TITLE_TOO_LONG</code>:** رد عنوان‌های طولانی‌تر از ۱۵۰ کاراکتر.

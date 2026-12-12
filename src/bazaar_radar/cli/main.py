@@ -14,6 +14,7 @@ from rich.console import Console
 from rich.table import Table
 
 from bazaar_radar.config import get_settings
+from bazaar_radar.connectors.open_facts import OpenFactsClient
 from bazaar_radar.errors import BazaarRadarError, make_problem
 from bazaar_radar.evidence.fetcher import SafeFetcher
 from bazaar_radar.evidence.prov_receipt import verify_decision_receipt
@@ -25,8 +26,11 @@ from bazaar_radar.memory.sqlite_store import SqliteCompactMemoryStore
 from bazaar_radar.models import SignedDecisionReceipt
 from bazaar_radar.normalizer.engine import normalize_query
 from bazaar_radar.normalizer.locale_loader import load_locale
+from bazaar_radar.ports.source_port import ISourceProvider
 from bazaar_radar.research.orchestrator import ResearchOrchestrator
+from bazaar_radar.research.providers.metasearch_provider import MetaSearchSourceProvider
 from bazaar_radar.research.providers.rss_provider import RssSourceProvider
+from bazaar_radar.research.providers.web_provider import WebSourceProvider
 
 app = typer.Typer(
     name="bazaar-radar",
@@ -66,6 +70,13 @@ def lint(
             help="With --check-destination, also audit return/shipping schema & GTIN/brand parity.",
         ),
     ] = False,
+    check_open_facts: Annotated[
+        bool,
+        typer.Option(
+            "--check-open-facts",
+            help="Cross-check item GTINs against Open Beauty/Food/Products Facts (0 API keys).",
+        ),
+    ] = False,
     spec: Annotated[
         str,
         typer.Option(
@@ -96,23 +107,30 @@ def lint(
             max_price_age_hours=max_age_hours,
             spec=spec,  # type: ignore[arg-type]
         )
-        if check_destination:
-            url_items = [item for item in items if item.url]
-            if url_items:
+        if check_destination or check_open_facts:
+            target_items = [
+                item
+                for item in items
+                if (check_destination and item.url)
+                or (check_open_facts and item.attributes.get("gtin"))
+            ]
+            if target_items:
                 async def _run_dest() -> list[LintIssue]:
-                    fetcher = SafeFetcher()
-                    batches = await asyncio.gather(
-                        *(
-                            check_destination_truth(
-                                i,
-                                fetcher=fetcher,
-                                locale=lang,
-                                check_policies=check_policies,
+                    of_client = OpenFactsClient() if check_open_facts else None
+                    async with SafeFetcher() as fetcher:
+                        batches = await asyncio.gather(
+                            *(
+                                check_destination_truth(
+                                    i if check_destination else i.model_copy(update={"url": None}),
+                                    fetcher=fetcher,
+                                    locale=lang,
+                                    check_policies=check_policies,
+                                    open_facts_client=of_client,
+                                )
+                                for i in target_items
                             )
-                            for i in url_items
                         )
-                    )
-                    return [issue for batch in batches for issue in batch]
+                        return [issue for batch in batches for issue in batch]
 
                 extra = asyncio.run(_run_dest())
                 merged = [*report.issues, *extra]
@@ -194,12 +212,32 @@ def research(
     feed_url: Annotated[
         list[str] | None, typer.Option("--rss", help="Public RSS/Atom feed URL(s).")
     ] = None,
+    web_url: Annotated[
+        list[str] | None, typer.Option("--url", help="Public web page URL(s) to fetch & prune.")
+    ] = None,
+    web_search: Annotated[
+        bool,
+        typer.Option(
+            "--web-search",
+            help="Enable zero-API web search via SearXNG (and optional ddgs fallback).",
+        ),
+    ] = False,
+    searxng_url: Annotated[
+        str | None,
+        typer.Option("--searxng-url", help="Override local SearXNG base URL (e.g. http://127.0.0.1:8888)."),
+    ] = None,
     lang: Annotated[str, typer.Option("--lang", "-l", help="Locale code (en|fa).")] = "en",
     window_days: Annotated[int, typer.Option("--days", help="Recency window in days.")] = 30,
 ) -> None:
     """Run 30-day multi-source market research with anti-slop scoring and alert preservation."""
-    urls = feed_url or []
-    providers = [RssSourceProvider(feed_urls=urls)] if urls else []
+    settings = get_settings()
+    providers: list[ISourceProvider] = []
+    if feed_url:
+        providers.append(RssSourceProvider(feed_urls=feed_url))
+    if web_url:
+        providers.append(WebSourceProvider(urls=web_url))
+    if web_search or searxng_url or settings.searxng_url:
+        providers.append(MetaSearchSourceProvider(searxng_url=searxng_url))
     orch = ResearchOrchestrator(providers)
     try:
         summary = asyncio.run(orch.research(query, locale=lang, window_days=window_days))

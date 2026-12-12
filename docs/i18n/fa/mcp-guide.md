@@ -1,6 +1,6 @@
 <div dir="rtl">
 
-# راهنمای اتصال MCP، UCP و AP2 (`v0.6.0`)
+# راهنمای اتصال MCP، UCP و AP2 (`v0.7.0`)
 
 بازار رادار **۹ ابزار استاندارد MCP** با برچسب‌های امنیتی <code dir="ltr">MIOU-Safe-v1</code> روی <code dir="ltr">stdio</code> یا <code dir="ltr">Streamable HTTP</code> (<code dir="ltr">POST /mcp/</code>) به‌همراه <code dir="ltr">GET /.well-known/ucp</code> ارائه می‌دهد و به هیچ کلید API خارجی نیاز ندارد.
 
@@ -60,7 +60,7 @@ curl -s http://127.0.0.1:8088/.well-known/ucp
 | ابزار | فقط‌خواندنی | دسترسی وب | ورودی‌ها و خروجی اصلی |
 | ---: | :---: | :---: | ---: |
 | <code dir="ltr">bazaar_normalize_query</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">query</code>، <code dir="ltr">locale</code> ← متن تمیز، مترادف‌ها و مبلغ دقیق <code dir="ltr">Decimal</code> |
-| <code dir="ltr">bazaar_research_market</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">query</code>، <code dir="ltr">rss_urls</code>، <code dir="ltr">window_days</code> ← نتایج ۳۰ روزه بدون رپورتاژ + <code dir="ltr">Alert Lane</code> |
+| <code dir="ltr">bazaar_research_market</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">query</code>، <code dir="ltr">rss_urls</code>، <code dir="ltr">web_urls</code>، <code dir="ltr">enable_web_search</code>، <code dir="ltr">window_days</code> ← نتایج ۳۰ روزه (جستجوی بدون API <code dir="ltr">SearXNG/ddgs</code> + هرس <code dir="ltr">BM25</code>) + <code dir="ltr">Alert Lane</code> |
 | <code dir="ltr">bazaar_lint_feed</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">items</code>، <code dir="ltr">locale</code>، **<code dir="ltr">spec</code> (<code dir="ltr">ucp\|acp\|both</code>)** ← گزارش <code dir="ltr">LintReport</code> |
 | <code dir="ltr">bazaar_verify_offer_evidence</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | <code dir="ltr">claims</code>، <code dir="ltr">seller_key</code>، <code dir="ltr">variant_id</code> ← رسید <code dir="ltr">SignedDecisionReceipt</code> امضاشده با <code dir="ltr">Ed25519</code> |
 | <code dir="ltr">bazaar_assess_regret</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | <code dir="ltr">current_price_minor</code>، <code dir="ltr">price_history</code> ← تحلیل «الان بخرم یا صبر کنم؟» |

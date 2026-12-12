@@ -59,8 +59,8 @@
 <div dir="ltr">
 
 ```bash
-# معاینه‌فنی فید بر اساس هر دو استاندارد Google UCP و OpenAI/Stripe ACP 2026
-uvx bazaar-radar lint feed.json --lang fa --spec both --fail-on-error
+# معاینه‌فنی فید + تطبیق زنده مقصد (JSON-LD / Microdata / OpenGraph) و راستی‌آزمایی بارکد در OpenFacts
+uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination --check-open-facts --fail-on-error
 
 # ممیزی قطعی سئو فروشگاهی و آمادگی استناد AI (GEO)
 uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt
@@ -75,11 +75,12 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 
 ### ۲. برای ایجنت‌های خرید، مارکت‌پلیس‌ها و تیم‌های کاتالوگ
 - **<mark>تطبیق‌دهنده کالا با وتوی سخت مشخصات</mark> (<code dir="ltr">Spec-Veto ER</code> · زیر ۰.۲ میلی‌ثانیه):** محصولات یکسان در سایت‌های مختلف را با <code dir="ltr">GTIN/MPN</code> ادغام می‌کند و با وتوی سخت مانع ادغام اشتباه واریانت‌ها (<code dir="ltr">30ml ≠ 50ml</code>، کد رنگ آرایشی، پک ۲ تایی ≠ ۴ تایی، <code dir="ltr">128GB ≠ 256GB</code>) می‌شود — بدون اینکه شبکه <code dir="ltr">5G</code> گوشی را با ۵ گرم اشتباه بگیرد! فقط ۲ تا ۵ درصد موارد واقعاً مبهم برای بررسی به LLM ارجاع می‌شوند.
-- **<mark>اعتبارسنجی <code dir="ltr">GS1 / GTIN</code> + پل <span dir="ltr">Open Beauty & Food Facts</span></mark>:** چک‌دیجیت بارکدهای <code dir="ltr">GTIN-8/12/13/14</code> را زیر ۰.۰۱ میلی‌ثانیه راستی‌آزمایی می‌کند، لینک‌های <code dir="ltr">GS1 Digital Link</code> را می‌خواند و در صورت نیاز ترکیبات و آلرژن‌های آرایشی/غذایی را با کش محلی از دیتاست‌های آزاد جهانی می‌گیرد.
+- **<mark>اعتبارسنجی <code dir="ltr">GS1 / GTIN</code> + پل خودکار <span dir="ltr">Open Beauty, Food & Products Facts</span></mark>:** چک‌دیجیت بارکدهای <code dir="ltr">GTIN-8/12/13/14</code> را زیر ۰.۰۱ میلی‌ثانیه راستی‌آزمایی می‌کند، بارکدهای داخلی ترازویی فروشگاه‌ها (<code dir="ltr">02/04/20–29</code>) را پیش از تماس شبکه رد می‌کند و بر اساس دسته کالا، برند و ترکیبات را به‌صورت خودکار (<code dir="ltr">lookup_gtin_auto</code> و <code dir="ltr">--check-open-facts</code>) از هر سه دیتاست آزاد جهانی می‌گیرد.
+- **<mark>فچر امن <code dir="ltr">HTTP/2</code>، استخراج چندفرمته (<code dir="ltr">0.15 ms</code>) و تطبیق <code dir="ltr">Zero-LLM</code> مشخصات</mark>:** با استخر اتصال پایدار <code dir="ltr">HTTP/2</code>، ادغام درخواست‌های هم‌زمان واریانت‌ها (<code dir="ltr">Singleflight</code>)، سقف استریم <code dir="ltr">400 KB</code> و مدارقطع‌کن دامنه (<code dir="ltr">0.00 ms</code> روی <code dir="ltr">429</code> یا صفحات CAPTCHA بدون تلاش برای دور زدن چالش) صفحات را می‌خواند و هم‌زمان از <code dir="ltr">JSON-LD</code>، <code dir="ltr">Microdata</code> و <code dir="ltr">OpenGraph</code> قیمت، موجودی و تناقض مشخصات فنی (<code dir="ltr">DESTINATION_SPEC_MISMATCH</code>) را استخراج می‌کند.
 - **<mark>نرمال‌ساز قیمت واحد و شکارچی کم‌فروشی (<code dir="ltr">Shrinkflation</code>)</mark>:** حجم و وزن فارسی/انگلیسی (<code dir="ltr">3 x 50ml</code>، <code dir="ltr">1.2 کیلوگرم</code>، <code dir="ltr">بسته ۴ عددی</code>) را به قیمت واحد استاندارد (هر ۱۰۰ گرم / ۱۰۰ میل / عدد / متر) تبدیل می‌کند و کوچک‌شدن پنهان بسته‌بندی را لو می‌دهد.
 - **<mark>رادار کالای فیک، ریپک و تناقض فیزیکی</mark>:** تضاد عنوان «اصلی» با توضیحات «های‌کپی / گرید A / بدون جعبه»، کف قیمت غیرعادی برندها و مشخصات غیرممکن فیزیکی (مثل پاوربانک ۲۰ هزار با وزن ۱۱۰ گرم) را در <code dir="ltr">< 0.2 ms</code> مشخص می‌کند.
 - **<mark>قواعد سازگاری الکترونیک و پوستی (<code dir="ltr">bazaar_check_compatibility</code>)</mark>:** در زیر ۰.۰۵ میلی‌ثانیه تداخل‌های تخصصی مثل نیاز شارژر بالای ۶۰ وات به کابل <code dir="ltr">E-Marker</code>، نیاز سامسونگ ۴۵ وات به <code dir="ltr">PPS</code>، نبود آداپتور در جعبه گوشی و تداخل رتینول با اسیدهای <code dir="ltr">AHA/BHA</code> را هشدار می‌دهد.
-- **<mark>پژوهش ۳۰ روزه ضد رپورتاژ + <code dir="ltr">Alert Lane</code> + <span dir="ltr">YouTube</span></mark>:** فیدهای RSS عمومی، صفحات وب و زیرنویس ویدیوهای یوتیوب را می‌خواند، رپورتاژهای تکراری را با <code dir="ltr">SimHash + MinHashLSH</code> جمع می‌کند، حلقه‌های نظر فیک را با <code dir="ltr">NetworkX</code> می‌گیرد، نظرات بی‌محتوا را پیش از LLM حذف می‌کند و هشدارهای فوری (فراخوان کالا، اختلال درگاه، تعرفه) را در <code dir="ltr">Alert Lane</code> جدا نگه می‌دارد.
+- **<mark>جستجوی بدون API (<code dir="ltr">SearXNG / ddgs</code>)، هرس <code dir="ltr">BM25</code> (<code dir="ltr">0.43 ms</code>) و پژوهش ۳۰ روزه ضد رپورتاژ</mark>:** با سایدکار محلی <code dir="ltr">SearXNG</code> (<code dir="ltr">ops/searxng/</code>) یا پشتیبان اختیاری <code dir="ltr">ddgs</code> در کنار RSS و زیرنویس یوتیوب منابع را پیدا می‌کند، جداول فنی را به Markdown تمیز تبدیل و حدود ۷۸٪ متن‌های اضافی صفحه را با <code dir="ltr">BM25</code> خالص پایتون هرس می‌کند، رپورتاژهای تکراری (<code dir="ltr">SimHash + MinHashLSH</code>) و حلقه‌های نظر فیک (<code dir="ltr">NetworkX</code>) را می‌گیرد و هشدارهای فوری را در <code dir="ltr">Alert Lane</code> نگه می‌دارد.
 - **<mark>تحلیل پشیمانی، تخفیف صوری و <code dir="ltr">Shadow Guard</code> پس از خرید</mark>:** قیمت‌سازی ۶۰ تا ۹۰ روزه پیش از حراج را لو می‌دهد (<code dir="ltr">detect_fake_discount</code>)، **قیمت تمام‌شده واقعی (`Total Landed Cost`)** را محاسبه می‌کند و پس از خرید، در بازه لغو/مرجوعی افت قیمت ناگهانی را رصد می‌کند (<code dir="ltr">ShadowGuard</code>).
 - **<mark>رتبه‌بندی بدون سوگیری (`Zero-Bias`) و گارد کاهش هزینه خزش</mark>:** پرچم تبلیغاتی یا وابستگی فروشنده دقیقاً <code dir="ltr">0.0</code> اثر روی رتبه دارد (تست‌شده با ۵۰ سناریو). ابزارهای <code dir="ltr">DomainLayoutDriftGuard</code>، <code dir="ltr">AIMD Recrawl</code> و <code dir="ltr">build_canonical_cache_key</code> هزینه خزش تکراری و تماس‌های LLM را ۶۰ تا ۸۰ درصد کم می‌کنند.
 - **<mark>بسته کامل سئو فروشگاهی و GEO (<code dir="ltr">bazaar_audit_seo_geo</code> + دستور <code dir="ltr">seo-audit</code>)</mark> (<code dir="ltr">< 0.5 ms</code>):**
@@ -195,7 +196,7 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 | ابزار | فقط‌خواندنی | دسترسی وب | کاربرد |
 | ---: | :---: | :---: | ---: |
 | <code dir="ltr">bazaar_normalize_query</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | اصلاح یونیکد/جهت متن، مترادف‌های محاوره‌ای و تبدیل قطعی ارز |
-| <code dir="ltr">bazaar_research_market</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | پژوهش ۳۰ روزه چندمنبعی، حذف رپورتاژ و حفظ هشدارهای فوری |
+| <code dir="ltr">bazaar_research_market</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | پژوهش ۳۰ روزه (RSS، وب، جستجوی بدون API <code dir="ltr">SearXNG/ddgs</code>)، هرس <code dir="ltr">BM25</code> و <code dir="ltr">Alert Lane</code> |
 | <code dir="ltr">bazaar_lint_feed</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | معاینه‌فنی دوگانه <code dir="ltr">UCP + ACP</code>، خطای ۱۰/۱۰۰ برابری ارز، مشخصات و TTL |
 | <code dir="ltr">bazaar_verify_offer_evidence</code> | <code dir="ltr">true</code> | <code dir="ltr">true</code> | تطبیق شواهد <code dir="ltr">W3C PROV-O</code> و صدور رسید امضاشده <code dir="ltr">Ed25519</code> |
 | <code dir="ltr">bazaar_assess_regret</code> | <code dir="ltr">true</code> | <code dir="ltr">false</code> | تحلیل «الان بخرم یا صبر کنم؟» بر اساس موقعیت ۳۰ روزه قیمت |
@@ -245,6 +246,8 @@ uvx bazaar-radar normalize "شارژر فست شارژ تایپ سی زیر ۲.�
 | ضد رپورتاژ <code dir="ltr">SimHash + MinHashLSH</code> (۲۰ سند) | <code dir="ltr">2.75 ms</code> | <code dir="ltr">< 5.0 ms</code> | **PASS** |
 | تطبیق کالا (<code dir="ltr">Spec-Veto ER</code>) + <code dir="ltr">GS1</code> + سازگاری | <code dir="ltr">< 0.20 ms</code> | <code dir="ltr">< 1.0 ms</code> | **PASS** |
 | قیمت واحد / کم‌فروشی + رادار کالای فیک | <code dir="ltr">< 0.20 ms</code> | <code dir="ltr">< 0.5 ms</code> | **PASS** |
+| استخراج چندفرمته صفحه (<code dir="ltr">JSON-LD + Microdata + OG</code>) | <code dir="ltr">0.15 ms</code> | <code dir="ltr">< 2.0 ms</code> | **PASS** |
+| هرس متن <code dir="ltr">BM25</code> خالص پایتون (~۷۸٪ حذف نویز) | <code dir="ltr">0.43 ms</code> | <code dir="ltr">< 2.0 ms</code> | **PASS** |
 | امضا و تأیید <code dir="ltr">Ed25519</code> (رسید و حکم <code dir="ltr">AP2</code>) | <code dir="ltr">0.19 ms</code> | <code dir="ltr">< 1.0 ms</code> | **PASS** |
 | تست فشار هم‌زمان ۶۰ درخواست API/MCP | <code dir="ltr">p50 3.33 ms · 0.47 MiB</code> | صفر خطا | **PASS** |
 | حافظه یادگیرنده برای ۱۰ میلیون رویداد سالانه | <code dir="ltr">< 50 MB</code> | <code dir="ltr">< 100 MB</code> | **PASS** |

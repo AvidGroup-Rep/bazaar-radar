@@ -50,8 +50,8 @@ Point an LLM straight at raw product feeds or live shopping pages and the same u
 > 2. **Dual-Protocol Feed Linter (`UCP + ACP`) & SEO/GEO Audit:** Catch 10x/100x price typos, titles over 150 chars, `"N/A"` brand placeholders, bad GTIN check digits, missing category specs, live checkout price/brand drift, and `robots.txt`/facet/OOS SEO issues locally or in CI.
 
 ```bash
-# Lint any JSON feed against BOTH Google UCP and OpenAI/Stripe ACP 2026 rules
-uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
+# Lint with live destination parity (JSON-LD + Microdata + OpenGraph) & OpenFacts barcode check
+uvx bazaar-radar lint feed.json --lang en --spec both --check-destination --check-open-facts --fail-on-error
 
 # Run deterministic SEO & GEO audit (robots.txt, facet URLs, HTML, /llms.txt)
 uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt
@@ -62,11 +62,12 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
 
 ### 2. For Shopping Agents, Marketplaces & Catalog Teams
 - **<mark>Spec-Veto Entity Resolution</mark> (`< 0.2 ms`):** Merges identical SKUs across noisy websites using exact `GTIN`/`MPN` blocking and hard spec vetoes (`30 ml != 50 ml`, cosmetic `shade 01 != 02`, `2-pack != 4-pack`, `128 GB != 256 GB` — while never confusing `5G` cellular tags with `5 g` weight). Only the 2–5% truly ambiguous pairs get flagged for LLM review.
-- **<mark>GS1 / GTIN Check-Digit + Open Beauty & Food Facts</mark>:** Mathematically rejects fake/typo barcodes (`GTIN-8/12/13/14`) in `< 0.01 ms`, parses **GS1 Digital Link** URIs, and offers an opt-in async, SSRF-guarded, LRU-cached bridge to **Open Beauty Facts** and **Open Food Facts** (`to_evidence_claims`).
+- **<mark>GS1 / GTIN Check-Digit + Open Beauty, Food & Products Facts</mark>:** Mathematically rejects fake/typo barcodes (`GTIN-8/12/13/14`) in `< 0.01 ms`, skips internal store-scale prefixes (`02`/`04`/`20–29`) before hitting the network, parses **GS1 Digital Link** URIs, and auto-routes opt-in lookups across **Open Beauty, Food, and Products Facts** (`lookup_gtin_auto` + `--check-open-facts`).
+- **<mark>HTTP/2 SafeFetcher, Multi-Format Extraction (`0.15 ms`) & Zero-LLM Spec Parity</mark>:** Reuses a persistent `HTTP/2` pool with Singleflight variant deduplication (10 color/size variants sharing one URL trigger 1 request), caps streams at `400 KB`, trips a `0.00 ms` protective domain cooldown on `429` or CAPTCHA pages without ever attempting to bypass challenges, and extracts `JSON-LD` + HTML `Microdata` + `OpenGraph` + `additionalProperty` specs to catch live price, stock, and numeric spec drift (`DESTINATION_SPEC_MISMATCH`).
 - **<mark>Unit-Price Normalizer & Shrinkflation Guard</mark>:** Parses bilingual quantities (`3 x 50 ml`, `1.2 kg`, `4-pack`) into standardized unit prices (`per 100 g`, `per 100 ml`, `per 1 pc`, `per 1 m`) and flags hidden pack-size drops (`500 g -> 420 g` at the same shelf price).
 - **<mark>Counterfeit, Repack & Physical-Sanity Guard</mark>:** Catches title-vs-description contradictions (title claims `"Original"` while description hides `"Grade A / Repack / No Box"`), suspicious brand price floors, and physically impossible specs (like a `20,000 mAh` powerbank claiming `110 g`).
 - **<mark>Compatibility & Conflict Rules (`bazaar_check_compatibility`)</mark>:** Sub-0.05 ms declarative YAML rules catching electronics mismatches (`> 60W` USB-C needing a `5A E-Marker` cable, Samsung `45W` needing `PPS`, Lightning vs. USB-C, missing adapter in box) and skincare conflicts (`Retinol + AHA/BHA`, comedogenic oils on oily skin, fragrance on sensitive skin).
-- **<mark>Anti-Slop Reviews, 30-Day Research & Alert Lane</mark>:** Pulls public RSS, web pages, and YouTube transcripts; collapses copy-pasted promo posts (`SimHash` + `MinHashLSH`), flags coordinated review rings (`NetworkX`), strips low-information reviews (*"arrived fast, 5 stars"*) before your LLM sees them, and isolates urgent low-engagement warnings (recalls, tariffs, gateway outages) into a dedicated **`Alert Lane`**.
+- **<mark>Zero-API Search (`SearXNG` / `ddgs`), `BM25` Context Pruner (`0.43 ms`) & 30-Day Anti-Slop</mark>:** Discovers web sources through a local `SearXNG` sidecar (`ops/searxng/`, `trust_env=False`) or opt-in `ddgs` fallback alongside RSS and YouTube transcripts; preserves Markdown spec tables, prunes ~78% of page boilerplate via pure-Python `BM25` while pinning `[Structured Product Data]` at the top, collapses copy-pasted promo posts (`SimHash` + `MinHashLSH`), flags review rings (`NetworkX`), and isolates urgent warnings into **`Alert Lane`**.
 - **<mark>Regret Math, Fake-Discount Detection & Post-Purchase `Shadow Guard`</mark>:** Spots 60–90 day pre-sale markups (`detect_fake_discount`), computes true **Total Landed Cost** (item + shipping + installment fee), and watches active orders during your cancellation/return window for sudden price drops (`ShadowGuard`).
 - **<mark>Zero-Bias Ranking & Crawl-Cost Guards</mark>:** Organic ranking is CI-tested (`50-case gate`) so sponsored/affiliated flags have strictly `0.0` effect on rank order. Built-in `DomainLayoutDriftGuard`, `compute_adaptive_recrawl_hours` (`AIMD`), and `build_canonical_cache_key` cut crawl waste and repeated LLM/search queries by 60–80%.
 - **<mark>E-Commerce SEO & GEO Audit Suite (`bazaar_audit_seo_geo` + `seo-audit` CLI)</mark> (`< 0.5 ms`):**
@@ -166,7 +167,7 @@ args = ["bazaar-radar", "mcp", "--transport", "stdio"]
 | Tool | `readOnlyHint` | `openWorldHint` | What It Does |
 | :--- | :---: | :---: | :--- |
 | `bazaar_normalize_query` | `true` | `false` | Unicode/BiDi cleanup, `O(n)` synonyms, exact currency extraction |
-| `bazaar_research_market` | `true` | `true` | 30-day multi-source research, anti-slop dedup, `Alert Lane` |
+| `bazaar_research_market` | `true` | `true` | 30-day research (RSS, URLs, zero-API `SearXNG`/`ddgs`), `BM25` pruning, `Alert Lane` |
 | `bazaar_lint_feed` | `true` | `true` | Dual Google UCP + OpenAI ACP (`spec=ucp\|acp\|both`), 10x/100x typos, specs, TTL |
 | `bazaar_verify_offer_evidence` | `true` | `true` | `W3C PROV-O` claim reconciliation + `Ed25519` signed receipt |
 | `bazaar_assess_regret` | `true` | `false` | 30-day buy-now vs. wait verdict |
@@ -232,6 +233,8 @@ Measured offline on Python 3.12+ (`uv run pytest tests/benchmarks/test_storage_c
 | Anti-slop `SimHash` + `MinHashLSH` (20 docs) | $\color{#0284c7}{\textsf{2.75 ms}}$ | `< 5.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
 | Spec-Veto ER + GS1 check-digit + Compatibility | $\color{#0284c7}{\textsf{< 0.20 ms}}$ | `< 1.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
 | Unit-price / Shrinkflation + Counterfeit guard | $\color{#0284c7}{\textsf{< 0.20 ms}}$ | `< 0.5 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
+| Multi-format page extract (`JSON-LD + Microdata + OG`) | $\color{#0284c7}{\textsf{0.15 ms}}$ | `< 2.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
+| Pure-Python `BM25` context pruner (~78% noise cut) | $\color{#0284c7}{\textsf{0.43 ms}}$ | `< 2.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
 | `Ed25519` receipt / AP2 mandate sign + verify | $\color{#0284c7}{\textsf{0.19 ms}}$ | `< 1.0 ms` | $\color{#16a34a}{\textsf{PASS}}$ |
 | 60x concurrent API/MCP burst (`preflight.py`) | $\color{#0284c7}{\textsf{p50 3.33 ms · 0.47 MiB}}$ | `0 errors` | $\color{#16a34a}{\textsf{PASS}}$ |
 | Compact brain storage (10M simulated annual events) | $\color{#7c3aed}{\textsf{< 50 MB}}$ | `< 100 MB` | $\color{#16a34a}{\textsf{PASS}}$ |
@@ -273,7 +276,7 @@ Every store owner or catalog team can tune accuracy without editing Python code 
 1. **Add a language pack in under 30 minutes:** Drop 5 schema-validated files under `locales/<lang>/` and run `uv run pytest tests/unit/test_locale_packs.py`. Guide: [ADD_NEW_LOCALE.md](docs/i18n/ADD_NEW_LOCALE.md).
 2. **Official connectors & WordPress plugin (`bazaar_radar.connectors`):**
    - **WordPress / WooCommerce plugin (`packages/woocommerce-plugin/`):** Zero-Composer, HPOS-ready, PHP 7.4–8.4 plugin with `/.well-known/ucp`, 3-tool read-only MCP, 5-min Transient-cached + `ETag/304` OpenAI ACP feed (`/acp-feed`), 6-hour cached `/llms.txt`, opt-in `robots.txt` AI crawler governance, Google 2026 `Product`/`ProductGroup` JSON-LD, 1-click Admin Health + GEO Score + Cannibalization audit, and optional `HMAC-SHA256` price/stock webhooks.
-   - **`WooCommerceMcpCatalogAdapter`, `ShopifyUcpCatalogAdapter`, & `OpenFactsClient`:** Query stores over MCP/UCP or enrich barcodes from Open Beauty/Food Facts instead of scraping brittle HTML.
+   - **`WooCommerceMcpCatalogAdapter`, `ShopifyUcpCatalogAdapter`, & `OpenFactsClient`:** Query stores over MCP/UCP or enrich barcodes across Open Beauty, Food, and Products Facts instead of scraping brittle HTML.
    - **`ExternalMcpBridge` (disabled by default):** Bridge vetted external MCP servers behind explicit allowlists, `SSRFGuard`, `readOnlyHint=true`, and anti-poisoning sanitization.
 3. **Private plugins (Open-Core):** Register proprietary marketplace adapters in a separate package under `[project.entry-points."bazaar_radar.plugins"]` — loaded automatically by `discover_plugins()` with zero core edits.
 

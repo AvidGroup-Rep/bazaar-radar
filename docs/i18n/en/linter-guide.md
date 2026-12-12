@@ -14,8 +14,8 @@ uvx bazaar-radar lint feed.json --lang en --spec acp
 # Dual check (Google UCP + OpenAI ACP) with CI exit code 2 on errors
 uvx bazaar-radar lint feed.json --lang en --spec both --fail-on-error
 
-# Also verify live destination pages (JSON-LD ProductGroup & price/stock drift)
-uvx bazaar-radar lint feed.json --lang en --spec both --check-destination
+# Also verify live destination pages (JSON-LD + Microdata + OpenGraph) & OpenFacts GTIN registry
+uvx bazaar-radar lint feed.json --lang en --spec both --check-destination --check-open-facts
 ```
 
 ## What It Checks
@@ -24,7 +24,7 @@ uvx bazaar-radar lint feed.json --lang en --spec both --check-destination
 - **`CURRENCY_SCALE_MISMATCH_10X` / `100X`:** Flags prices ~10x off (Rial/Toman) or ~100x off (dollars/cents) from the category median.
 - **`MISSING_REQUIRED_SPEC` & `VAGUE_CLAIM_WITHOUT_SPEC`:** Catches missing technical fields (e.g. `"fast charge"` without `wattage_w`).
 - **`STALE_PRICE_OBSERVATION` & `EXPIRED_PRICE_VALID_UNTIL`:** Enforces price freshness TTLs and Google 2026 `Offer.priceValidUntil` rules.
-- **Live Destination Check (`--check-destination`):** Validates `Product` / `ProductGroup` / `Offer` JSON-LD against feed price, stock, `brand`, and `product_highlight` parity through `SSRFGuard`.
+- **Live Destination & Barcode Check (`--check-destination`, `--check-open-facts`):** Fetches product pages over a shared `HTTP/2` pool (`400 KB` stream cap, Singleflight variant dedup, `0.00 ms` cooldown on `429`/CAPTCHA), extracts `JSON-LD` + HTML `Microdata` + `OpenGraph` + `additionalProperty` (`0.15 ms/page`), catches price, stock, `brand`, `product_highlight`, and numeric spec conflicts (`DESTINATION_SPEC_MISMATCH`), reports dead links (`DESTINATION_HTTP_ERROR`), and optionally cross-checks GTIN brands against Open Beauty/Food/Products Facts (`OPEN_FACTS_BRAND_MISMATCH`).
 
 ### 2. OpenAI/Stripe ACP 2026 Rules (`spec="acp"` or `"both"`)
 - **`ACP_TITLE_TOO_LONG`:** Rejects titles over 150 characters.

@@ -1,4 +1,4 @@
-# MCP, UCP & AP2 Integration Guide (`v0.6.0`)
+# MCP, UCP & AP2 Integration Guide (`v0.7.0`)
 
 Bazaar Radar exposes **9 MIOU-Safe annotated MCP tools** over `stdio` or Stateless Streamable HTTP (`POST /mcp/`), plus `GET /.well-known/ucp` for automatic discovery. Zero external LLM API keys are needed.
 
@@ -34,7 +34,7 @@ curl -s http://127.0.0.1:8088/.well-known/ucp
 | Tool | `readOnlyHint` | `openWorldHint` | Key Inputs & Output |
 | :--- | :---: | :---: | :--- |
 | `bazaar_normalize_query` | `true` | `false` | `query`, `locale` → normalized text, synonyms, exact `Decimal` money |
-| `bazaar_research_market` | `true` | `true` | `query`, `rss_urls`, `locale`, `window_days` → deduplicated 30d findings + `Alert Lane` |
+| `bazaar_research_market` | `true` | `true` | `query`, `rss_urls`, `web_urls`, `enable_web_search`, `locale`, `window_days` → deduplicated 30d findings (`SearXNG`/`ddgs` + `BM25`-pruned Markdown) + `Alert Lane` |
 | `bazaar_lint_feed` | `true` | `true` | `items`, `locale`, `max_price_age_hours`, **`spec` (`ucp\|acp\|both`)** → `LintReport` |
 | `bazaar_verify_offer_evidence` | `true` | `true` | `claims`, `seller_key`, `variant_id`, `price_text` → `Ed25519` `SignedDecisionReceipt` |
 | `bazaar_assess_regret` | `true` | `false` | `current_price_minor`, `price_history` → 30-day buy-now vs. wait verdict |

@@ -90,10 +90,15 @@ def create_app(
         transport_security=transport_security,
     )
 
+    shared_fetcher = fetcher or SafeFetcher()
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-        async with mcp_server.session_manager.run():
-            yield
+        try:
+            async with mcp_server.session_manager.run():
+                yield
+        finally:
+            await shared_fetcher.aclose()
 
     app = FastAPI(
         title="Bazaar Radar API",
@@ -125,7 +130,7 @@ def create_app(
         if not payload.check_destination:
             return report
 
-        active_fetcher = fetcher or SafeFetcher()
+        active_fetcher = shared_fetcher
         url_items = [item for item in payload.items if item.url]
         if not url_items:
             return report

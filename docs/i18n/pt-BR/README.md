@@ -27,16 +27,16 @@ Ligue um LLM direto em feeds de produtos ou páginas de lojas e os mesmos proble
 
 **O Bazaar Radar resolve tudo isso de forma determinística em Python 3.12+.** Cada caminho crítico roda em **menos de 5 ms**, não lê cookies do navegador, aplica proteção `SSRF` em todo redirecionamento e **não exige chaves de API de LLM**.
 
-## Principais recursos (`v0.6.0`)
+## Principais recursos (`v0.7.0`)
 - **Validador duplo `Google UCP + OpenAI/Stripe ACP 2026` e plugin WooCommerce em 1 clique:** prepara sua loja para Google Gemini e ChatGPT Shopping com `/acp-feed` e `/llms.txt` em cache (`Transient + ETag/304`), governança opcional de `robots.txt` e auditoria GEO no painel — **zero lentidão nas páginas dos clientes**.
 - **Auditoria SEO & GEO para e-commerce (`bazaar_audit_seo_geo` + `seo-audit`, `< 0.5 ms`):** audita `robots.txt` (bots de busca IA vs. bots de treinamento), excesso de URLs de filtros (`Facet Bloat`), canibalização, páginas sem estoque (`OOS`), nota GEO (`0–100`) e `/llms.txt`.
 - **Unificação de produtos com veto rígido (`Spec-Veto ER`):** bloqueio exato por `GTIN/MPN` e veto automático de variantes incompatíveis (`30ml != 50ml`, `2-pack != 4-pack`, `128GB != 256GB`).
-- **Validador `GS1 / GTIN` + ponte `Open Beauty & Food Facts`:** valida códigos de barras em `< 0.01 ms` e enriquece ingredientes/alérgenos sob demanda sem chave de API.
+- **Validador `GS1 / GTIN` + ponte `Open Beauty, Food & Products Facts`:** valida códigos de barras em `< 0.01 ms`, filtra prefixos internos de balança e busca marca/ingredientes automaticamente sem chave de API.
 - **Preço unitário e detector de reduflação (`Shrinkflation`):** normaliza para `100 g / 100 ml / 1 un.` e flagra redução oculta de embalagem.
 - **Detector de falsificados e sanidade física:** identifica contradições ("Original" no título vs "Réplica / Sem caixa" na descrição) e especificações fisicamente impossíveis.
 - **Regras de compatibilidade (`bazaar_check_compatibility`):** alertas em `< 0.05 ms` para eletrônicos (`E-Marker`, `PPS`) e skincare (`Retinol + AHA/BHA`).
 - **9 ferramentas MCP + recibos `Ed25519` e rascunhos `Google AP2`:** comprovação criptográfica sem cobrança automática.
-- **Pesquisa de 30 dias + `Alert Lane` + `Shadow Guard`:** coleta RSS, web e legendas do YouTube; filtra avaliações falsas, identifica descontos maquiados (60–90 dias) e monitora quedas de preço pós-compra.
+- **Busca sem API (`SearXNG / ddgs`), poda `BM25` (`0.43 ms`) e checagem `HTTP/2` multiformato:** extrai `JSON-LD`, `Microdata` e `OpenGraph` em `0.15 ms`, corta ~78% do ruído HTML, coleta RSS e legendas do YouTube, filtra avaliações falsas e identifica descontos maquiados (60–90 dias).
 - **Modo biblioteca em servidor único, conectores e sync semanal do Google Schema:** roda in-process em FastAPI/Taskiq (`< 10 MB` RAM, ranking `Zero-Bias`, `AIMD Recrawl`) com adaptadores para Shopify e WooCommerce.
 
 ## Instalação rápida

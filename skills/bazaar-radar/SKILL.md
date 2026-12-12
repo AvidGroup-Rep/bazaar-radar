@@ -1,18 +1,18 @@
 ---
 name: bazaar-radar
 description: >
-  Multilingual agentic commerce intelligence (v0.6.0): deterministic currency normalization
-  (IRT/IRR/USD/EUR), Spec-Veto entity resolution, GS1/GTIN validation, unit-price &
-  shrinkflation detection, counterfeit physics guard, compatibility rules, dual UCP+ACP
-  merchant feed linter, 30-day anti-slop research, W3C PROV-O Ed25519 receipts + AP2
-  mandate drafts, and deterministic e-commerce SEO/GEO audits (robots.txt AI governance,
-  facet bloat, cannibalization, OOS equity, GEO score, /llms.txt). Use when normalizing
-  product queries, linting feeds, auditing e-commerce SEO/GEO, checking product
-  compatibility or authenticity, detecting fake reviews/slop, or verifying offers.
+  Multilingual agentic commerce intelligence (v0.7.0): deterministic currency normalization
+  (IRT/IRR/USD/EUR), Spec-Veto entity resolution, GS1/GTIN validation + Open Beauty/Food/Products
+  Facts auto-routing, unit-price & shrinkflation detection, counterfeit physics guard,
+  compatibility rules, dual UCP+ACP merchant feed linter with HTTP/2 multi-format destination
+  checks (JSON-LD/Microdata/OpenGraph), zero-API SearXNG/ddgs 30-day anti-slop research with
+  BM25 pruning, W3C PROV-O Ed25519 receipts + AP2 mandate drafts, and e-commerce SEO/GEO audits.
+  Use when normalizing product queries, linting feeds, auditing e-commerce SEO/GEO, checking
+  product compatibility or authenticity, detecting fake reviews/slop, or verifying offers.
 license: Apache-2.0
 ---
 
-# Bazaar Radar Agent Skill (`v0.6.0`)
+# Bazaar Radar Agent Skill (`v0.7.0`)
 
 Use `bazaar-radar` whenever a task involves multilingual commerce data (`en`, `fa`), merchant feed QA (`Google UCP` + `OpenAI/Stripe ACP 2026`), e-commerce SEO/GEO readiness, price-scale or shrinkflation verification, product compatibility, anti-slop review analysis, or `UCP-over-MCP` tool invocation.
 
@@ -32,8 +32,8 @@ If installed globally (`uv tool install bazaar-radar` or `pip install bazaar-rad
 uvx bazaar-radar lint feed.json --lang fa --spec both
 uvx bazaar-radar lint feed.json --lang en --spec both --json --fail-on-error
 
-# Lint with live destination JSON-LD parity (price, stock, brand, product_highlight)
-uvx bazaar-radar lint feed.json --lang en --spec both --check-destination
+# Lint with live destination parity (JSON-LD + Microdata + OpenGraph) & OpenFacts GTIN check
+uvx bazaar-radar lint feed.json --lang en --spec both --check-destination --check-open-facts
 
 # Deterministic e-commerce SEO & GEO audit (robots.txt, facet URLs, HTML, /llms.txt)
 uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.html --llms llms.txt --check-llms-links
@@ -42,8 +42,8 @@ uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.ht
 uvx bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.۵ میلیون تومان" --lang fa
 uvx bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
 
-# 30-day multi-source anti-slop market research with Alert Lane
-uvx bazaar-radar research "65W GaN USB-C charger" --rss https://example.com/feed.xml --lang en
+# 30-day multi-source anti-slop market research (RSS, URLs, or zero-API SearXNG/ddgs search)
+uvx bazaar-radar research "65W GaN USB-C charger" --rss https://example.com/feed.xml --web-search --lang en
 
 # Verify an Ed25519 SignedDecisionReceipt
 uvx bazaar-radar verify receipt.json --public-key "<base64-pubkey>"
@@ -76,5 +76,5 @@ uvx bazaar-radar mcp --transport stdio
 
 - **Identity & Compliance:** `bazaar_radar.normalizer.entity_matcher` (`Spec-Veto ER`), `bazaar_radar.normalizer.gs1` (GS1 Modulo-10 GTIN), `bazaar_radar.normalizer.compatibility`
 - **Authenticity & Value:** `bazaar_radar.evidence.authenticity` (counterfeit & physics guard), `bazaar_radar.regret.unit_price` (per-100g/100ml + shrinkflation), `bazaar_radar.regret.shadow_guard`
-- **SEO & GEO (`v0.6.0`):** `bazaar_radar.seo` (`audit_robots_txt`, `recommend_robots_policy`, `audit_faceted_urls`, `detect_cannibalization`, `audit_oos_lifecycle`, `score_page_geo_readiness`, `generate_llms_txt`, `validate_llms_txt`, `check_llms_txt_links`)
-- **Storefront Bridges:** `bazaar_radar.connectors` (`WooCommerceMcpCatalogAdapter`, `ShopifyUcpCatalogAdapter`, `OpenFactsClient`) and 1-click WooCommerce plugin in `packages/woocommerce-plugin/`
+- **SEO & GEO (`v0.6.0+`):** `bazaar_radar.seo` (`audit_robots_txt`, `recommend_robots_policy`, `audit_faceted_urls`, `detect_cannibalization`, `audit_oos_lifecycle`, `score_page_geo_readiness`, `generate_llms_txt`, `validate_llms_txt`, `check_llms_txt_links`)
+- **Zero-API Search & Storefront Bridges (`v0.7.0`):** `bazaar_radar.research.providers.MetaSearchSourceProvider`, `bazaar_radar.research.bm25_prune`, `bazaar_radar.connectors` (`WooCommerceMcpCatalogAdapter`, `ShopifyUcpCatalogAdapter`, `OpenFactsClient.lookup_gtin_auto`) and 1-click WooCommerce plugin in `packages/woocommerce-plugin/`

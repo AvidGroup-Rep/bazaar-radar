@@ -38,7 +38,9 @@ from bazaar_radar.ports.catalog_port import ICatalogProvider
 from bazaar_radar.ports.source_port import ISourceProvider
 from bazaar_radar.regret.analyzer import PriceHistorySummary, RegretAnalyzer, RegretAssessment
 from bazaar_radar.research.orchestrator import ResearchOrchestrator, ResearchSummary
+from bazaar_radar.research.providers.metasearch_provider import MetaSearchSourceProvider
 from bazaar_radar.research.providers.rss_provider import RssSourceProvider
+from bazaar_radar.research.providers.web_provider import WebSourceProvider
 
 TOOL_NAMES: tuple[str, ...] = (
     "bazaar_normalize_query",
@@ -186,10 +188,16 @@ def create_mcp_server(
         locale: str = "en",
         window_days: int = 30,
         rss_urls: list[str] | None = None,
+        web_urls: list[str] | None = None,
+        enable_web_search: bool = False,
     ) -> ResearchSummary:
         providers: list[ISourceProvider] = list(source_providers or [])
         if rss_urls:
             providers.append(RssSourceProvider(feed_urls=rss_urls))
+        if web_urls:
+            providers.append(WebSourceProvider(urls=web_urls))
+        if enable_web_search or settings.searxng_url:
+            providers.append(MetaSearchSourceProvider())
         orch = ResearchOrchestrator(providers)
         return await orch.research(query, locale=locale, window_days=window_days)
 

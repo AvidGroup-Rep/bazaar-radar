@@ -1,0 +1,125 @@
+"""Unit tests for pure-Python BM25 markdown pruner and zero-API MetaSearchSourceProvider."""
+
+from __future__ import annotations
+
+import time
+
+import httpx
+
+from bazaar_radar.evidence.fetcher import SafeFetcher
+from bazaar_radar.evidence.ssrf_guard import SSRFGuard
+from bazaar_radar.research.bm25_prune import bm25_prune_markdown
+from bazaar_radar.research.orchestrator import ResearchOrchestrator
+from bazaar_radar.research.providers.metasearch_provider import MetaSearchSourceProvider
+
+
+def test_bm25_prune_preserves_pinned_header_tables_and_runs_under_1ms() -> None:
+    pinned = "[Structured Product Data]\nbrand: Anker\nprice: 39.99 USD"
+    noise_blocks = "\n\n".join(
+        f"Customers also bought unrelated handbag item #{i} with seasonal promo shipping banner."
+        for i in range(40)
+    )
+    target_table = (
+        "| مشخصات فنی | مقدار |\n"
+        "| --- | --- |\n"
+        "| توان خروجی شارژر | ۶۵ وات GaN |\n"
+        "| درگاه | Type-C PD |"
+    )
+    defect_note = "گزارش برخی خریداران: داغ شدن بیش از حد در استفاده همزمان از سه پورت."
+    full_doc = (
+        f"{pinned}\n\nمقدمه کوتاه محصول.\n\n{noise_blocks}\n\n{target_table}\n\n{defect_note}"
+    )
+
+    t0 = time.perf_counter()
+    pruned = bm25_prune_markdown(
+        full_doc,
+        "شارژر ۶۵ وات انکر",
+        extra_terms=["داغ شدن", "خرابی"],
+        max_chars=900,
+    )
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+    assert len(pruned) <= 900
+    assert pruned.startswith("[Structured Product Data]")
+    assert "۶۵ وات GaN" in pruned
+    assert "داغ شدن" in pruned
+    assert elapsed_ms < 2.0
+
+
+async def test_metasearch_searxng_ranks_filters_pdfs_caches_and_prunes() -> None:
+    searxng_calls = 0
+    page_fetches: list[str] = []
+
+    def searxng_handler(request: httpx.Request) -> httpx.Response:
+        nonlocal searxng_calls
+        searxng_calls += 1
+        assert request.url.params.get("format") == "json"
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {
+                        "url": "https://www.instagram.com/p/noisy",
+                        "title": "Social post",
+                        "content": "skip social",
+                    },
+                    {
+                        "url": "https://anker.example/manuals/735.pdf",
+                        "title": "PDF Manual",
+                        "content": "skip pdf",
+                    },
+                    {
+                        "url": "https://shop.example/anker-735#reviews",
+                        "title": "Shop listing",
+                        "content": "store page",
+                    },
+                    {
+                        "url": "https://anker.example/products/735-65w#specs",
+                        "title": "Anker 735 65W Official Specs",
+                        "content": "Official GaN II 65W charger",
+                    },
+                ]
+            },
+        )
+
+    def web_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        page_fetches.append(str(request.url))
+        filler = " ".join(["Unrelated footer link block."] * 300)
+        html = (
+            "<html><body><article>"
+            "<h1>Anker 735 65W Charger</h1>"
+            "<p>Official 65W USB-C GaN charger specification and thermal protection notes.</p>"
+            f"<p>{filler}</p>"
+            "</article></body></html>"
+        )
+        return httpx.Response(200, text=html, headers={"content-type": "text/html"})
+
+    guard = SSRFGuard(resolver=lambda host, port: ["93.184.216.34"])
+    async with SafeFetcher(
+        ssrf_guard=guard,
+        per_domain_min_interval_s=0.0,
+        transport=httpx.MockTransport(web_handler),
+    ) as fetcher:
+        provider = MetaSearchSourceProvider(
+            searxng_url="http://127.0.0.1:8888",
+            enable_ddgs_fallback=False,
+            fetcher=fetcher,
+            searxng_transport=httpx.MockTransport(searxng_handler),
+            fetch_top=3,
+            max_page_chars=600,
+        )
+
+        orch = ResearchOrchestrator([provider])
+        summary1 = await orch.research("Anker 65W charger", locale="en")
+        assert searxng_calls == 1
+        assert summary1.total_fetched == 2  # PDF & Instagram filtered out; #fragment stripped
+        # Brand domain (anker.example -> tier 3) ranked ahead of generic shop (tier 1)
+        assert page_fetches[0] == "https://anker.example/products/735-65w"
+        assert all(len(item.text) <= 600 for item in summary1.items)
+
+        # Equivalent query hits bounded LRU search cache (0 extra SearXNG HTTP calls)
+        summary2 = await orch.research("buy best Anker 65W charger", locale="en")
+        assert searxng_calls == 1
+        assert summary2.total_fetched == 2

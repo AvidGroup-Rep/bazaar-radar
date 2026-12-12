@@ -39,16 +39,16 @@
 
 <div dir="rtl">
 
-## أبرز المزايا (الإصدار `v0.6.0`)
+## أبرز المزايا (الإصدار `v0.7.0`)
 - **فحص مزدوج لملفات المتاجر (<code dir="ltr">Google UCP + OpenAI/Stripe ACP 2026</code>) + إضافة <span dir="ltr">WooCommerce</span> بنقرة واحدة:** اجعل متجرك مقروءاً لـ <span dir="ltr">Gemini</span> و<span dir="ltr">ChatGPT Shopping</span> معاً عبر <code dir="ltr">/acp-feed</code> و<code dir="ltr">/llms.txt</code> المخزّنين مؤقتاً (<code dir="ltr">Transient + ETag/304</code>) وحوكمة <code dir="ltr">robots.txt</code> الاختيارية دون أي إبطاء لصفحات العملاء.
 - **حزمة سئو التجارة الإلكترونية و<code dir="ltr">GEO</code> (<code dir="ltr">bazaar_audit_seo_geo</code> + <code dir="ltr">seo-audit</code>):** تدقيق <code dir="ltr">robots.txt</code> (فصل روبوتات البحث عن روبوتات التدريب)، كشف تضخم الفلاتر (<code dir="ltr">Facet Bloat</code>) وتكرار الصفحات (<code dir="ltr">Cannibalization</code>)، حماية الصفحات غير المتوفرة (<code dir="ltr">OOS</code>) وتقييم جاهزية الاستشهاد (<code dir="ltr">GEO 0–100</code>).
 - **مطابقة المنتجات مع فيتو المواصفات (<code dir="ltr">Spec-Veto ER</code>):** يمنع دمج الأحجام أو الألوان أو العبوات المختلفة (<code dir="ltr">30ml ≠ 50ml</code>، <code dir="ltr">2-pack ≠ 4-pack</code>) ويدعم المطابقة الدقيقة عبر <code dir="ltr">GTIN/MPN</code>.
-- **التحقق الرياضي من <code dir="ltr">GS1 / GTIN</code> + جسر <span dir="ltr">Open Beauty & Food Facts</span>:** يرفض الباركودات غير الصالحة في <code dir="ltr">< 0.01 ms</code> ويجلب المكونات ومسببات الحساسية عند الطلب دون مفتاح API.
+- **التحقق الرياضي من <code dir="ltr">GS1 / GTIN</code> + جسر <span dir="ltr">Open Beauty, Food & Products Facts</span>:** يرفض الباركودات غير الصالحة وأكواد الميزان الداخلية في <code dir="ltr">< 0.01 ms</code> ويجلب العلامة التجارية والمكونات تلقائياً دون مفتاح API.
 - **سعر الوحدة وكاشف تقليص العبوة (<code dir="ltr">Shrinkflation</code>):** يحسب السعر لكل 100 غرام / 100 مل / قطعة ويكشف الزيادة المخفية في سعر الوحدة.
 - **رادار المنتجات المقلدة والتناقض الفيزيائي:** يكشف التناقض بين العنوان «أصلي» والوصف «هاي كوبي / بدون علبة» والمواصفات المستحيلة فيزيائياً.
 - **قواعد التوافق والتعارض (<code dir="ltr">bazaar_check_compatibility</code>):** تنبيهات فورية للإلكترونيات (<code dir="ltr">E-Marker</code>، <code dir="ltr">PPS</code>، شاحن غير مرفق) والعناية بالبشرة (تعارض الريتينول مع <code dir="ltr">AHA/BHA</code>).
 - **إيصالات موقّعة <code dir="ltr">Ed25519</code> ومسودات تفويض شراء <span dir="ltr">Google AP2</span>:** إثبات مشفّر للسعر الأقصى وتاريخ الصلاحية دون أي سحب مالي تلقائي.
-- **بحث سوق 30 يوماً + <code dir="ltr">Alert Lane</code> + <span dir="ltr">Shadow Guard</span>:** يقرأ RSS وصفحات الويب وترجمات YouTube، يزيل المقالات المكررة والمراجعات الوهمية، يكشف الخصومات الوهمية (60–90 يوماً) ويراقب انخفاض السعر بعد الشراء.
+- **بحث سوق 30 يوماً بدون API (<code dir="ltr">SearXNG / ddgs</code>) + تشذيب <code dir="ltr">BM25</code> + فحص <code dir="ltr">HTTP/2</code> متعدد الصيغ:** يستخرج <code dir="ltr">JSON-LD</code> و<code dir="ltr">Microdata</code> و<code dir="ltr">OpenGraph</code> في <code dir="ltr">0.15 ms</code>، يزيل ~78% من ضجيج الصفحات عبر <code dir="ltr">BM25</code>، يكشف الخصومات الوهمية (60–90 يوماً) ويراقب انخفاض السعر بعد الشراء.
 - **وضع المكتبة المدمجة + موصلات رسمية + مزامنة أسبوعية لمخططات Google:** يعمل مباشرة داخل FastAPI/Taskiq بأقل من 10 ميغابايت RAM، مع موصلات Shopify/WooCommerce ومراقبة أسبوعية لتحديثات Schema.org.
 
 ## التثبيت والتشغيل السريع
