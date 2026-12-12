@@ -197,7 +197,11 @@ def create_mcp_server(
         if web_urls:
             providers.append(WebSourceProvider(urls=web_urls))
         if enable_web_search or settings.searxng_url:
-            providers.append(MetaSearchSourceProvider())
+            providers.append(
+                MetaSearchSourceProvider(
+                    enable_ddgs_fallback=True if enable_web_search else None,
+                )
+            )
         orch = ResearchOrchestrator(providers)
         return await orch.research(query, locale=locale, window_days=window_days)
 

@@ -123,3 +123,66 @@ async def test_metasearch_searxng_ranks_filters_pdfs_caches_and_prunes() -> None
         summary2 = await orch.research("buy best Anker 65W charger", locale="en")
         assert searxng_calls == 1
         assert summary2.total_fetched == 2
+
+
+async def test_metasearch_zero_docker_ddgs_fallback(monkeypatch: object) -> None:
+    import importlib.util
+    import sys
+    import types
+
+    import pytest
+
+    assert isinstance(monkeypatch, pytest.MonkeyPatch)
+    mp = monkeypatch
+
+    fake_ddgs_mod = types.ModuleType("ddgs")
+
+    class _FakeDDGS:
+        def __init__(self, **_kwargs: object) -> None:
+            pass
+
+        def text(self, _query: str, max_results: int = 10) -> list[dict[str, str]]:
+            _ = max_results
+            return [
+                {
+                    "href": "https://anker.example/products/nano-65w",
+                    "title": "Anker Nano 65W Specs",
+                    "body": "Zero-Docker ddgs fallback result",
+                }
+            ]
+
+    fake_ddgs_mod.DDGS = _FakeDDGS  # type: ignore[attr-defined]
+    mp.setitem(sys.modules, "ddgs", fake_ddgs_mod)
+    mp.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name: object() if name == "ddgs" else None,
+    )
+
+    guard = SSRFGuard(resolver=lambda host, port: ["93.184.216.34"])
+    async with SafeFetcher(
+        ssrf_guard=guard,
+        per_domain_min_interval_s=0.0,
+        transport=httpx.MockTransport(
+            lambda req: httpx.Response(404)
+            if req.url.path == "/robots.txt"
+            else httpx.Response(
+                200,
+                text=(
+                    "<html><body><article><p>Anker Nano 65W USB-C charger specs.</p>"
+                    "</article></body></html>"
+                ),
+                headers={"content-type": "text/html"},
+            )
+        ),
+    ) as fetcher:
+        # searxng_url=None (no Docker container running!) -> falls back straight to pure-Python ddgs
+        provider = MetaSearchSourceProvider(
+            searxng_url=None,
+            enable_ddgs_fallback=True,
+            ddgs_min_interval_s=0.0,
+            fetcher=fetcher,
+        )
+        summary = await ResearchOrchestrator([provider]).research("Anker 65W", locale="en")
+        assert summary.total_fetched == 1
+        assert summary.items[0].source_uri == "https://anker.example/products/nano-65w"

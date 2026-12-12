@@ -11,7 +11,7 @@ flowchart LR
   EV --> VER["3. Verifier, Dual Linter & SEO/GEO\nGoogle UCP + OpenAI ACP · SEO/GEO · PROV-O + Ed25519 · AP2 Mandate"]
   VER --> MEM["4. Learning Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
   VER --> REG["5. Regret & Value\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price · Shadow Guard"]
-  MEM --> OUT["6. Interfaces\nPython Library · CLI · /linter UI · 9 MCP Tools · WooCommerce v0.6"]
+  MEM --> OUT["6. Interfaces\nPython Library · CLI · /linter UI · 9 MCP Tools · WooCommerce v0.7"]
   REG --> OUT
 ```
 

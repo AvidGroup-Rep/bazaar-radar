@@ -1,4 +1,4 @@
-# Bazaar Radar for WooCommerce (`v0.6.0` — 1-Click WordPress Plugin)
+# Bazaar Radar for WooCommerce (`v0.7.0` — 1-Click WordPress Plugin)
 
 Zero-dependency, HPOS-compatible, read-only WordPress plugin that makes any WooCommerce store readable by **Google Gemini (`UCP`)**, **ChatGPT Shopping (`ACP`)**, **Perplexity**, **Claude**, **Cursor**, **Codex**, and **Antigravity** — with zero impact on customer page loads.
 
@@ -9,8 +9,8 @@ Zero-dependency, HPOS-compatible, read-only WordPress plugin that makes any WooC
 - **`GET /wp-json/bazaar-radar/v1/catalog`** — Paginated catalog JSON with `ETag/304`.
 - **`GET /llms.txt`** — **6-hour Transient-cached + `ETag/304`** Markdown index of your store, UCP/ACP endpoints, top categories, and shipping/returns policy URLs.
 - **Opt-In `robots.txt` AI Crawler Governance** — Explicitly allows AI shopping search bots (`OAI-SearchBot`, `PerplexityBot`, `Googlebot`) while optionally blocking training-only scrapers (`GPTBot`, `CCBot`, `ClaudeBot`, `Google-Extended`).
-- **1-Click Store Health & SEO/GEO Audit (`WooCommerce -> Bazaar Radar AI`)** — Scores store GEO readiness (`0–100`) and catches 10x/100x price typos, zero prices, missing attributes/brand/GTIN, ACP titles > 150 chars, title cannibalization pairs, OOS equity, and unit-price readiness, with clickable edit links (RTL Persian & LTR English).
-- **Google 2026 JSON-LD (`Product` & `ProductGroup`)** — Emits `brand`, `gtin`, `CategoryCode`, and dynamic `priceValidUntil`.
+- **1-Click Store Health & SEO/GEO Audit (`WooCommerce -> Bazaar Radar AI`)** — Scores store GEO readiness (`0–100`) and catches 10x/100x price typos, zero prices, missing attributes/brand/GTIN, invalid or internal store-scale GS1 GTINs (`02/04/20-29`), ACP titles > 150 chars, title cannibalization pairs, OOS equity, and unit-price readiness, with clickable edit links (RTL Persian & LTR English).
+- **Google 2026 JSON-LD (`Product` & `ProductGroup`)** — Emits `brand`, GS1-validated `gtin`, `additionalProperty` (`PropertyValue` product attributes & weight), `CategoryCode`, and dynamic `priceValidUntil`.
 - **Opt-In Real-Time Webhooks** — Non-blocking `HMAC-SHA256` signed HTTPS pings on price or stock updates.
 
 ## Install in 5 Seconds

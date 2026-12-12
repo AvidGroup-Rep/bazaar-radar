@@ -74,7 +74,7 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
   - **AI Crawler Governance:** Audits `robots.txt` separating shopping/search bots (`OAI-SearchBot`, `PerplexityBot`, `Googlebot`) from training-only bots (`GPTBot`, `Google-Extended`, `CCBot`).
   - **Faceted URL Bloat & Out-of-Stock Equity Guard:** Catches crawl-trap params (`?sort=`, `?utm_*`), multi-filter index bloat, hard-404 equity loss, and `InStock` schema vs. `out_of_stock` feed drift.
   - **Cannibalization Detector:** Reuses `Spec-Veto ER` + `MinHashLSH` to consolidate competing product URLs without merging distinct variants.
-  - **GEO Readiness Scorer (0–100) & Cached `/llms.txt`:** Scores first-100-word spec density, spec tables, `hasMerchantReturnPolicy`/`shippingDetails`, and `product_highlight` bullets; WooCommerce plugin `v0.6.0` serves a 6-hour Transient-cached + `ETag/304` `/llms.txt` automatically.
+  - **GEO Readiness Scorer (0–100) & Cached `/llms.txt`:** Scores first-100-word spec density, spec tables, `hasMerchantReturnPolicy`/`shippingDetails`, and `product_highlight` bullets; WooCommerce plugin `v0.7.0` serves a 6-hour Transient-cached + `ETag/304` `/llms.txt` automatically.
 - **<mark>Cryptographic Receipts & Google AP2-Ready Mandates</mark>:** Every verified offer can emit an `Ed25519`-signed `SignedDecisionReceipt` (`W3C PROV-O` + `RFC 8785 JCS`) and an optional **`PurchaseMandateDraft` (`AP2-Mandate-Draft-v1`)** binding the exact SKU hash, price ceiling, seller, and expiry with fail-closed verification.
 
 ---
@@ -88,7 +88,7 @@ flowchart LR
   EV --> REC["3. Verifier, Dual Linter & SEO/GEO\nGoogle UCP + OpenAI ACP · SEO/GEO · PROV-O + Ed25519 · AP2 Mandate"]
   REC --> MEM["4. Compact / Unlimited Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
   REC --> REG["5. Regret & Value Math\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price & Shrinkflation"]
-  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 9 MCP Tools · WooCommerce v0.6"]
+  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 9 MCP Tools · WooCommerce v0.7"]
   REG --> IFACE
 ```
 

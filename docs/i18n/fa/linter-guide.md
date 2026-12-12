@@ -43,7 +43,7 @@ uvx bazaar-radar lint feed.json --lang fa --spec both --check-destination --chec
 - **<code dir="ltr">ACP_INVALID_VARIANT_STRUCTURE</code>:** در صورت وجود واریانت، الزام وجود <code dir="ltr">group_id</code> مجزا و <code dir="ltr">variant_dict</code> معتبر.
 - **خروجی استاندارد ACP:** تابع <code dir="ltr">export_acp_feed_record(item)</code> در پایتون رکورد آماده JSONL بدون فیلدهای <code dir="ltr">null</code> می‌سازد.
 
-### ۳. گاردهای خزش کم‌هزینه و پلاگین ووکامرس `v0.6.0`
+### ۳. گاردهای خزش کم‌هزینه و پلاگین ووکامرس `v0.7.0`
 - **<code dir="ltr">lint_single_offer()</code> (<code dir="ltr">< 0.05 ms</code>):** گیت قرنطینه لحظه‌ای برای خزشگران با حجم میلیونی.
 - **<code dir="ltr">DomainLayoutDriftGuard</code> و <code dir="ltr">compute_adaptive_recrawl_hours()</code> (<code dir="ltr">AIMD</code>):** توقف خودکار خزش سایتِ تغییرساختاریافته و کاهش ۶۰–۷۵٪ درخواست‌های تکراری.
 - **پلاگین ووکامرس <code dir="ltr">v0.6.0</code> (<code dir="ltr">~15 KB</code>):** مسیر <code dir="ltr">/wp-json/bazaar-radar/v1/acp-feed</code> با **کش ۵ دقیقه‌ای <code dir="ltr">Transient + ETag/304</code>**، مسیر <code dir="ltr">/llms.txt</code> با **کش ۶ ساعته**، حاکمیت اختیاری <code dir="ltr">robots.txt</code> و گزارش یک‌کلیکه سلامت + امتیاز **GEO (۰ تا ۱۰۰)**، هم‌نوع‌خواری عنوان و لینک مستقیم ویرایش محصولات در پیشخوان ادمین.

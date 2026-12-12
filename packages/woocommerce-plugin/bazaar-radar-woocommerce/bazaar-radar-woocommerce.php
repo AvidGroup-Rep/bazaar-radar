@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Bazaar Radar — Agentic Commerce & AI-Readiness for WooCommerce
  * Plugin URI:  https://github.com/AvidGroup-Rep/bazaar-radar
- * Description: Exposes read-only Google UCP-over-MCP (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp), OpenAI/Stripe ACP (/acp-feed), cached /llms.txt (Transient + ETag/304), opt-in robots.txt AI crawler governance, 1-click SEO/GEO & 10x/100x health linter, Google 2026 JSON-LD ProductGroup/Product, and HMAC price-change webhooks.
- * Version:     0.6.0
+ * Description: Exposes read-only Google UCP-over-MCP (/.well-known/ucp & /wp-json/bazaar-radar/v1/mcp), OpenAI/Stripe ACP (/acp-feed), cached /llms.txt (Transient + ETag/304), opt-in robots.txt AI crawler governance, 1-click SEO/GEO, GS1 GTIN & 10x/100x health linter, Google 2026 JSON-LD ProductGroup/Product with additionalProperty specs, and HMAC price-change webhooks.
+ * Version:     0.7.0
  * Author:      Bazaar Radar Contributors
  * License:     Apache-2.0
  * License URI: https://www.apache.org/licenses/LICENSE-2.0
@@ -19,10 +19,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Bazaar_Radar_WooCommerce_Bridge {
-	const VERSION        = '0.6.0';
+	const VERSION        = '0.7.0';
 	const OPTION_KEY     = 'bazaar_radar_woo_settings';
 	const REST_NS        = 'bazaar-radar/v1';
-	const LLMS_CACHE_KEY = 'br_llms_txt_v06';
+	const LLMS_CACHE_KEY = 'br_llms_txt_v07';
 
 	/** @var array<int, bool> */
 	private static $webhook_sent_ids = array();
@@ -96,7 +96,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		}
 		$rules = array(
 			'',
-			'# Bazaar Radar v0.6.0 — AI Search & Commerce Crawler Governance',
+			'# Bazaar Radar v0.7.0 — AI Search & Commerce Crawler Governance',
 			'User-agent: OAI-SearchBot',
 			'Allow: /',
 			'',
@@ -700,6 +700,85 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		return '';
 	}
 
+	/** Validate GS1 Modulo-10 check digit and reject dummy zeros or internal store-scale prefixes (02/04/20-29). */
+	public static function is_valid_global_gtin( $raw_code ) {
+		$digit_map = array(
+			'۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+			'۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+			'٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+			'٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+		);
+		$norm   = strtr( trim( (string) $raw_code ), $digit_map );
+		$digits = preg_replace( '/[\s\-_]+/', '', $norm );
+		if ( ! is_string( $digits ) || '' === $digits || ! ctype_digit( $digits ) ) {
+			return false;
+		}
+		$len = strlen( $digits );
+		if ( ! in_array( $len, array( 8, 12, 13, 14 ), true ) ) {
+			return false;
+		}
+		if ( '' === ltrim( $digits, '0' ) ) {
+			return false;
+		}
+		if ( in_array( $len, array( 12, 13, 14 ), true ) ) {
+			$ean13 = ( 14 === $len && '0' === $digits[0] ) ? substr( $digits, 1 ) : str_pad( $digits, 13, '0', STR_PAD_LEFT );
+			if ( 13 === strlen( $ean13 ) ) {
+				$p2 = substr( $ean13, 0, 2 );
+				if ( '02' === $p2 || '04' === $p2 || ( (int) $p2 >= 20 && (int) $p2 <= 29 ) ) {
+					return false;
+				}
+			}
+		}
+		$sum = 0;
+		for ( $i = $len - 2, $pos = 0; $i >= 0; $i--, $pos++ ) {
+			$weight = ( 0 === ( $pos % 2 ) ) ? 3 : 1;
+			$sum   += ( (int) $digits[ $i ] ) * $weight;
+		}
+		$expected = ( 10 - ( $sum % 10 ) ) % 10;
+		return $expected === (int) $digits[ $len - 1 ];
+	}
+
+	/** Build Schema.org PropertyValue entries from already-loaded WooCommerce product attributes & weight. */
+	private static function extract_additional_properties_jsonld( WC_Product $product ) {
+		$props = array();
+		$count = 0;
+		foreach ( $product->get_attributes() as $attr_key => $attr_obj ) {
+			if ( $count >= 20 ) {
+				break;
+			}
+			$clean_key = strtolower( str_replace( 'pa_', '', (string) $attr_key ) );
+			if ( in_array( $clean_key, array( 'brand', 'برند' ), true ) ) {
+				continue;
+			}
+			$val = trim( wp_strip_all_tags( (string) $product->get_attribute( $attr_key ) ) );
+			if ( '' === $val ) {
+				continue;
+			}
+			$label = function_exists( 'wc_attribute_label' )
+				? trim( wp_strip_all_tags( (string) wc_attribute_label( (string) $attr_key, $product ) ) )
+				: $clean_key;
+			if ( '' === $label ) {
+				$label = $clean_key;
+			}
+			$props[] = array(
+				'@type' => 'PropertyValue',
+				'name'  => $label,
+				'value' => $val,
+			);
+			$count++;
+		}
+		$weight = $product->get_weight();
+		if ( '' !== (string) $weight && is_numeric( $weight ) && (float) $weight > 0 ) {
+			$props[] = array(
+				'@type'    => 'PropertyValue',
+				'name'     => 'weight',
+				'value'    => (string) $weight,
+				'unitText' => (string) get_option( 'woocommerce_weight_unit', 'kg' ),
+			);
+		}
+		return $props;
+	}
+
 	/** Extract unit-price measure (weight/volume) if configured on the product. */
 	private static function extract_unit_measure( WC_Product $product ) {
 		$weight = $product->get_weight();
@@ -844,6 +923,8 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		}
 		$brand               = self::extract_product_brand( $product );
 		$gtin                = self::extract_product_gtin( $product );
+		$gtin_valid          = ( '' !== $gtin && self::is_valid_global_gtin( $gtin ) );
+		$add_props           = self::extract_additional_properties_jsonld( $product );
 		$default_valid_until = gmdate( 'Y-m-d', time() + ( 30 * DAY_IN_SECONDS ) );
 
 		if ( ! $product->is_type( 'variable' ) ) {
@@ -870,11 +951,14 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			if ( '' !== $brand ) {
 				$node['brand'] = array( '@type' => 'Brand', 'name' => $brand );
 			}
-			if ( '' !== $gtin ) {
+			if ( $gtin_valid ) {
 				$node['gtin'] = $gtin;
 			}
 			if ( ! empty( $categories ) ) {
 				$node['category'] = 1 === count( $categories ) ? $categories[0] : $categories;
+			}
+			if ( ! empty( $add_props ) ) {
+				$node['additionalProperty'] = $add_props;
 			}
 			echo "\n<script type=\"application/ld+json\">" . wp_json_encode( $node, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
 			return;
@@ -917,7 +1001,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			if ( '' !== $brand ) {
 				$variant_node['brand'] = array( '@type' => 'Brand', 'name' => $brand );
 			}
-			if ( '' !== $v_gtin ) {
+			if ( '' !== $v_gtin && self::is_valid_global_gtin( $v_gtin ) ) {
 				$variant_node['gtin'] = $v_gtin;
 			}
 			if ( ! empty( $categories ) ) {
@@ -944,6 +1028,9 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		}
 		if ( ! empty( $categories ) ) {
 			$graph['category'] = 1 === count( $categories ) ? $categories[0] : $categories;
+		}
+		if ( ! empty( $add_props ) ) {
+			$graph['additionalProperty'] = $add_props;
 		}
 		echo "\n<script type=\"application/ld+json\">" . wp_json_encode( $graph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) . "</script>\n";
 	}
@@ -984,6 +1071,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		$no_specs          = array();
 		$acp_long_title    = array();
 		$acp_missing_id    = array();
+		$invalid_gtin      = array();
 		$missing_brand     = array();
 		$oos_products      = array();
 		$missing_unit_spec = array();
@@ -1014,6 +1102,9 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				$geo += 15;
 			} else {
 				$missing_brand[] = array( 'id' => $pid, 'name' => $name );
+			}
+			if ( '' !== $gtin && ! self::is_valid_global_gtin( $gtin ) ) {
+				$invalid_gtin[] = array( 'id' => $pid, 'name' => $name . ' (' . $gtin . ')' );
 			}
 			if ( '' !== $gtin || '' !== $sku ) {
 				$geo += 15;
@@ -1112,6 +1203,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 			'no_specs'          => $no_specs,
 			'acp_long_title'    => $acp_long_title,
 			'acp_missing_id'    => $acp_missing_id,
+			'invalid_gtin'      => $invalid_gtin,
 			'missing_brand'     => $missing_brand,
 			'oos_products'      => $oos_products,
 			'cannibalization'   => $cannibalization,
@@ -1218,6 +1310,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 						<li><strong><?php echo $is_rtl ? 'محصولات بدون برند (brand):' : 'Missing Brand:'; ?></strong> <?php echo count( $report['missing_brand'] ); ?><?php self::render_issue_links( $report['missing_brand'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — عنوان طولانی‌تر از ۱۵۰ کاراکتر:' : 'OpenAI ACP — Titles > 150 chars:'; ?></strong> <?php echo count( $report['acp_long_title'] ); ?><?php self::render_issue_links( $report['acp_long_title'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'آمادگی OpenAI ACP — بدون GTIN و SKU:' : 'OpenAI ACP — Missing GTIN & SKU:'; ?></strong> <?php echo count( $report['acp_missing_id'] ); ?><?php self::render_issue_links( $report['acp_missing_id'] ); ?></li>
+						<li><strong><?php echo $is_rtl ? 'بارکد GTIN نامعتبر یا داخلی/ترازویی (GS1 Modulo-10):' : 'Invalid or In-Store Scale GTIN (GS1 Modulo-10):'; ?></strong> <?php echo count( $report['invalid_gtin'] ); ?><?php self::render_issue_links( $report['invalid_gtin'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'هم‌نوع‌خواری احتمالی عنوان (Cannibalization):' : 'Potential Title Cannibalization Pairs:'; ?></strong> <?php echo count( $report['cannibalization'] ); ?><?php self::render_issue_links( $report['cannibalization'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'محصولات ناموجودِ منتشرشده (حفظ اعتبار OOS با HTTP 200):' : 'Published Out-of-Stock Products (OOS Equity preserved):'; ?></strong> <?php echo count( $report['oos_products'] ); ?></li>
 						<li><strong><?php echo $is_rtl ? 'فاقد وزن/حجم (آمادگی قیمت واحد / Shrinkflation):' : 'Missing Weight/Volume (Unit-Price Readiness):'; ?></strong> <?php echo count( $report['missing_unit_spec'] ); ?></li>
@@ -1254,7 +1347,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 						</tr>
 						<tr>
 							<th>JSON-LD Product &amp; ProductGroup</th>
-							<td><label><input type="checkbox" name="enable_jsonld" value="1" <?php checked( ! empty( $opts['enable_jsonld'] ) ); ?>> <?php echo $is_rtl ? 'تزریق اسکیمای استاندارد گوگل ۲۰۲۶ (برند، GTIN، priceValidUntil و واریانت‌ها)' : 'Emit Google 2026 schema.org Product & ProductGroup JSON-LD (brand, GTIN, priceValidUntil)'; ?></label></td>
+							<td><label><input type="checkbox" name="enable_jsonld" value="1" <?php checked( ! empty( $opts['enable_jsonld'] ) ); ?>> <?php echo $is_rtl ? 'تزریق اسکیمای استاندارد گوگل ۲۰۲۶ (برند، GTIN معتبر GS1، ویژگی‌های additionalProperty، priceValidUntil و واریانت‌ها)' : 'Emit Google 2026 schema.org Product & ProductGroup JSON-LD (brand, GS1-validated GTIN, additionalProperty specs, priceValidUntil)'; ?></label></td>
 						</tr>
 						<tr>
 							<th><?php echo $is_rtl ? 'حاکمیت ربات‌های AI در robots.txt' : 'robots.txt AI Crawler Governance'; ?></th>

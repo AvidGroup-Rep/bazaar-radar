@@ -237,7 +237,12 @@ def research(
     if web_url:
         providers.append(WebSourceProvider(urls=web_url))
     if web_search or searxng_url or settings.searxng_url:
-        providers.append(MetaSearchSourceProvider(searxng_url=searxng_url))
+        providers.append(
+            MetaSearchSourceProvider(
+                searxng_url=searxng_url,
+                enable_ddgs_fallback=True if web_search else None,
+            )
+        )
     orch = ResearchOrchestrator(providers)
     try:
         summary = asyncio.run(orch.research(query, locale=lang, window_days=window_days))

@@ -87,7 +87,7 @@ uvx bazaar-radar serve --host 127.0.0.1 --port 8088
   - **ممیز ربات‌های AI در <code dir="ltr">robots.txt</code>:** تفکیک ربات‌های جستجوی خرید (<code dir="ltr">OAI-SearchBot</code>، <code dir="ltr">PerplexityBot</code>، <code dir="ltr">Googlebot</code>) از ربات‌های آموزش مدل (<code dir="ltr">GPTBot</code>، <code dir="ltr">Google-Extended</code>).
   - **گارد انفجار فیلترها و کالاهای ناموجود (`OOS`):** شناسایی تله‌های بودجه خزش (<code dir="ltr">?sort=</code>، ترکیب چندفیلتری)، هشدار حذف صفحات پربک‌لینک (<code dir="ltr">404</code>) و تضاد <code dir="ltr">InStock</code> صفحه با <code dir="ltr">out_of_stock</code> فید.
   - **شکارچی هم‌نوع‌خواری (`Cannibalization`):** استفاده از <code dir="ltr">Spec-Veto ER</code> + <code dir="ltr">MinHashLSH</code> برای شناسایی صفحات محصول رقیب و پیشنهاد دقیق <code dir="ltr">canonical</code>.
-  - **امتیازدهی آمادگی استناد AI (`GEO 0–100`) و سرو کش‌شده <code dir="ltr">/llms.txt</code>:** ارزیابی چگالی مشخصات در ۱۰۰ کلمه اول، جدول فنی، سیاست مرجوعی/ارسال و <code dir="ltr">product_highlight</code>؛ پلاگین ووکامرس <code dir="ltr">v0.6.0</code> مسیر <code dir="ltr">/llms.txt</code> را با **کش ۶ ساعته <code dir="ltr">Transient + ETag/304</code>** بدون کوچک‌ترین افت سرعت سرو می‌کند.
+  - **امتیازدهی آمادگی استناد AI (`GEO 0–100`) و سرو کش‌شده <code dir="ltr">/llms.txt</code>:** ارزیابی چگالی مشخصات در ۱۰۰ کلمه اول، جدول فنی، سیاست مرجوعی/ارسال و <code dir="ltr">product_highlight</code>؛ پلاگین ووکامرس <code dir="ltr">v0.7.0</code> مسیر <code dir="ltr">/llms.txt</code> را با **کش ۶ ساعته <code dir="ltr">Transient + ETag/304</code>** بدون کوچک‌ترین افت سرعت سرو می‌کند.
 - **<mark>رسید امضاشده <code dir="ltr">Ed25519</code> و پیش‌نویس حکم خرید <span dir="ltr">Google AP2</span></mark>:** برای هر پیشنهاد، رسید <code dir="ltr">SignedDecisionReceipt</code> (`W3C PROV-O`) و در صورت نیاز <code dir="ltr">PurchaseMandateDraft</code> (`AP2-Mandate-Draft-v1`) با سقف قیمت، هش SKU و تاریخ انقضا صادر و رمزنگاری می‌کند.
 
 ---
@@ -105,7 +105,7 @@ flowchart LR
   EV --> REC["3. Verifier, Dual Linter & SEO/GEO\nGoogle UCP + OpenAI ACP · SEO/GEO · PROV-O + Ed25519 · AP2 Mandate"]
   REC --> MEM["4. Compact / Unlimited Brain\nWITHOUT ROWID SQLite · O(1) Bayesian Trust · 2KB LogQuantileSketch"]
   REC --> REG["5. Regret & Value Math\nBuy-Now vs Wait · 60-90d Fake Discount · Unit-Price & Shadow Guard"]
-  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 9 MCP Tools · WooCommerce v0.6"]
+  MEM --> IFACE["6. Interfaces\nPyPI Lib · CLI · /linter UI · /.well-known/ucp · 9 MCP Tools · WooCommerce v0.7"]
   REG --> IFACE
 ```
 

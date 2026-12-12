@@ -39,7 +39,7 @@ uvx bazaar-radar lint feed.json --lang en --spec both --check-destination --chec
 - **`DomainLayoutDriftGuard`:** Halts crawling a domain automatically if error or extreme-price rates spike across the last 50 pages.
 - **`compute_adaptive_recrawl_hours()` (`AIMD`):** Halves recrawl intervals when prices move; backs off by `1.5x` when prices stay flat.
 
-### 4. WooCommerce Plugin (`v0.6.0`) — Zero Storefront Slowdown
+### 4. WooCommerce Plugin (`v0.7.0`) — Zero Storefront Slowdown
 Install `bazaar-radar-woocommerce.zip` (`~15 KB`) from GitHub Releases to expose:
 - `GET /wp-json/bazaar-radar/v1/acp-feed`: Paginated (`per_page <= 50`) OpenAI ACP feed backed by a **5-minute WordPress Transient cache + `ETag/304`** (0 DB queries on repeated polls; zero frontend impact), including `brand`, `gtin`/`mpn`, `image_url`, `unit_pricing_measure`, and `listing_has_variations`.
 - `GET /llms.txt` & opt-in `robots.txt` AI Crawler Governance: 6-hour Transient-cached `/llms.txt` with `ETag/304` and customizable policy links.
