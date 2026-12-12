@@ -209,15 +209,14 @@ class MetaSearchSourceProvider:
                         "language": "fa-IR" if locale == "fa" else "en-US",
                     },
                 )
-                if resp.status_code != 200:
-                    return []
-                payload: dict[str, Any] = resp.json()
-            except (httpx.HTTPError, ValueError):
-                return []
+                resp.raise_for_status()
+                payload = resp.json()
+            except (httpx.HTTPError, ValueError) as exc:
+                raise RuntimeError(f"SearXNG request failed ({type(exc).__name__})") from exc
 
-        raw_results = payload.get("results")
+        raw_results = payload.get("results") if isinstance(payload, dict) else None
         if not isinstance(raw_results, list):
-            return []
+            raise RuntimeError("Invalid SearXNG results")
         hits: list[dict[str, str]] = []
         for item in raw_results[: max(limit, 20)]:
             if not isinstance(item, dict):
@@ -238,9 +237,9 @@ class MetaSearchSourceProvider:
             return []
         now = time.monotonic()
         if now < self._ddgs_cooldown_until:
-            return []
+            raise RuntimeError("ddgs temporarily unavailable during cooldown")
         if importlib.util.find_spec("ddgs") is None:
-            return []
+            raise RuntimeError("Install bazaar-radar[search] or configure SearXNG")
 
         jitter = (secrets.randbelow(400) / 1000.0) if self._ddgs_interval > 0 else 0.0
         scheduled = max(now, self._ddgs_next_slot)
@@ -269,21 +268,29 @@ class MetaSearchSourceProvider:
 
         try:
             return await asyncio.to_thread(_sync_ddgs)
-        except Exception:
+        except Exception as exc:
             if self._ddgs_cooldown_s > 0:
                 self._ddgs_cooldown_until = time.monotonic() + self._ddgs_cooldown_s
-            return []
+            raise RuntimeError(f"ddgs returned no usable response ({type(exc).__name__})") from exc
 
     async def search_urls(
         self, query: str, locale: str = "en", limit: int = 15
     ) -> list[dict[str, str]]:
         """Return ranked candidate URLs from cache -> SearXNG (1A) -> optional ddgs (1B)."""
+        if limit <= 0:
+            return []
         key = _search_cache_key(query, locale, locales_dir=self._locales_dir)
+        key = f"{key}:{limit}"
         cached_ok, cached_hits = self._cache_get(key)
         if cached_ok:
             return _clean_and_rank_hits(cached_hits, query, fetch_top=min(limit, self._fetch_top))
 
-        hits = await self._query_searxng(query, locale, limit)
+        try:
+            hits = await self._query_searxng(query, locale, limit)
+        except RuntimeError:
+            if not self._enable_ddgs:
+                raise
+            hits = []
         if not hits:
             hits = await self._query_ddgs_fallback(query, limit)
 

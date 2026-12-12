@@ -36,8 +36,17 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		add_filter( 'robots_txt', array( __CLASS__, 'filter_robots_txt' ), 20, 2 );
 		add_action( 'woocommerce_update_product', array( __CLASS__, 'maybe_dispatch_webhook' ), 20, 1 );
 		add_action( 'woocommerce_product_set_stock', array( __CLASS__, 'maybe_dispatch_stock_webhook' ), 20, 1 );
-		add_action( 'edited_product_cat', array( __CLASS__, 'flush_cached_feeds' ), 20, 0 );
-		add_action( 'created_product_cat', array( __CLASS__, 'flush_cached_feeds' ), 20, 0 );
+		$feed_changes = array(
+			'edited_product_cat', 'created_product_cat', 'delete_product_cat',
+			'woocommerce_new_product', 'woocommerce_update_product',
+			'woocommerce_delete_product', 'woocommerce_trash_product',
+			'woocommerce_product_set_stock', 'woocommerce_variation_set_stock',
+			'woocommerce_product_set_stock_status', 'woocommerce_variation_set_stock_status',
+			'woocommerce_update_product_variation',
+		);
+		foreach ( $feed_changes as $hook ) {
+			add_action( $hook, array( __CLASS__, 'flush_cached_feeds' ), 20, 0 );
+		}
 	}
 
 	public static function activate() {
@@ -76,13 +85,10 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		return is_array( $saved ) ? array_merge( $defaults, $saved ) : $defaults;
 	}
 
-	/** Flush /llms.txt and first 10 pages of /acp-feed transient caches cleanly. */
+	/** Invalidate every page size without enumerating transient keys. */
 	public static function flush_cached_feeds() {
 		delete_transient( self::LLMS_CACHE_KEY );
-		for ( $p = 1; $p <= 10; $p++ ) {
-			delete_transient( 'br_acp_feed_v06_' . $p . '_25' );
-			delete_transient( 'br_acp_feed_v06_' . $p . '_50' );
-		}
+		update_option( 'br_acp_generation', wp_generate_uuid4(), false );
 	}
 
 	/** Opt-in robots.txt AI crawler governance: allow AI shopping search bots, optionally block training scrapers. */
@@ -380,10 +386,11 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 	public static function rest_acp_feed( $request ) {
 		$page      = max( 1, absint( $request->get_param( 'page' ) ?: 1 ) );
 		$per_page  = min( 50, max( 1, absint( $request->get_param( 'per_page' ) ?: 25 ) ) );
+		$generation = get_option( 'br_acp_generation', 'initial' );
 		$cache_key = 'br_acp_feed_v06_' . $page . '_' . $per_page;
 		$cached    = get_transient( $cache_key );
 
-		if ( is_array( $cached ) && isset( $cached['etag'], $cached['payload'] ) ) {
+		if ( is_array( $cached ) && isset( $cached['etag'], $cached['payload'], $cached['generation'] ) && $cached['generation'] === $generation ) {
 			$etag    = (string) $cached['etag'];
 			$payload = $cached['payload'];
 		} else {
@@ -439,6 +446,7 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 				array(
 					'etag'    => $etag,
 					'payload' => $payload,
+					'generation' => $generation,
 				),
 				300
 			);
@@ -852,7 +860,10 @@ final class Bazaar_Radar_WooCommerce_Bridge {
 		if ( 'IRHT' === $cur ) {
 			return (int) round( $val * 1000 );
 		}
-		return (int) round( $val );
+		// Feed and JSON-LD prices are expressed in the displayed currency.
+		$precision = in_array( $cur, array( 'IRR', 'IRT' ), true ) ? 0 : wc_get_price_decimals();
+		$amount    = round( $val, $precision );
+		return floor( $amount ) === $amount ? (int) $amount : $amount;
 	}
 
 	/** Opt-in non-blocking HMAC-SHA256 webhook on product price/stock update (zero crawl lag). */

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ from bazaar_radar.cli import main as cli_module
 from bazaar_radar.cli.main import app as cli_app
 from bazaar_radar.evidence.fetcher import SafeFetcher
 from bazaar_radar.evidence.ssrf_guard import SSRFGuard
+from bazaar_radar.linter.models import FeedItemInput, LintIssue
 from bazaar_radar.mcp_server import server as mcp_server_module
 from bazaar_radar.models import NormalizedMoney
 from bazaar_radar.plugins import PluginRegistry
@@ -173,3 +175,32 @@ async def test_mcp_server_auto_discovers_catalog_plugin(monkeypatch: pytest.Monk
     )
     assert result is not None
     assert "demo.example/checkout/s-1/v-9?qty=2" in str(result)
+
+
+def test_destination_workers_are_bounded_and_preserve_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    workers: set[asyncio.Task[Any] | None] = set()
+
+    async def check(item: FeedItemInput, **kwargs: Any) -> list[LintIssue]:
+        workers.add(asyncio.current_task())
+        await asyncio.sleep(0.01 if item.item_id == "0" else 0)
+        return [LintIssue(item_id=item.item_id, code="TEST", severity="warning", message="test")]
+
+    monkeypatch.setattr("bazaar_radar.web_api.app.check_destination_truth", check)
+    items = [
+        {
+            "item_id": str(i),
+            "title": "Charger",
+            "category": "charger",
+            "price": 39,
+            "url": f"https://shop.example/{i}",
+        }
+        for i in range(50)
+    ]
+    with TestClient(create_app()) as client:
+        response = client.post("/api/v1/lint", json={"items": items, "check_destination": True})
+    assert response.status_code == 200
+    assert len(workers) == 10
+    ids = [issue["item_id"] for issue in response.json()["issues"] if issue["code"] == "TEST"]
+    assert ids == [str(i) for i in range(50)]

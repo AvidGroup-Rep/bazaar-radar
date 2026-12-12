@@ -1,6 +1,5 @@
 use_default_settings: true
 server:
-  secret_key: "change-me-in-local-deployment"
   limiter: false
   image_proxy: false
 search:

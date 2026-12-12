@@ -69,4 +69,13 @@ jobs:
           cache: npm
           cache-dependency-path: packages/mcp-ts-bridge/package-lock.json
       - name: Install & compile TypeScript bridge
-        run: npm ci && npm run build
+        run: npm ci && npm run build && node --test bridge.test.mjs
+
+  woocommerce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check WooCommerce prices and plugin syntax
+        run: |
+          php -l packages/woocommerce-plugin/bazaar-radar-woocommerce/bazaar-radar-woocommerce.php
+          php packages/woocommerce-plugin/tests/prices.php

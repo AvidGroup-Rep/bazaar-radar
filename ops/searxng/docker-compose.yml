@@ -11,4 +11,5 @@ services:
       - "host.docker.internal:host-gateway"
     mem_limit: 512m
     environment:
+      - SEARXNG_SECRET=${SEARXNG_SECRET:?Set SEARXNG_SECRET to a random local secret}
       - SEARXNG_BASE_URL=http://127.0.0.1:8888/

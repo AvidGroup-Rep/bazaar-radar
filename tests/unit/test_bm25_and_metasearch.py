@@ -186,3 +186,23 @@ async def test_metasearch_zero_docker_ddgs_fallback(monkeypatch: object) -> None
         summary = await ResearchOrchestrator([provider]).research("Anker 65W", locale="en")
         assert summary.total_fetched == 1
         assert summary.items[0].source_uri == "https://anker.example/products/nano-65w"
+
+
+async def test_searxng_failure_is_reported_and_not_cached() -> None:
+    responses = iter([
+        httpx.Response(503),
+        httpx.Response(200, json=[]),
+        httpx.Response(200, json={"results": [{"url": "https://shop.example/charger"}]}),
+    ])
+    async with SafeFetcher() as fetcher:
+        provider = MetaSearchSourceProvider(
+            searxng_url="http://127.0.0.1:8888",
+            searxng_transport=httpx.MockTransport(lambda request: next(responses)),
+            enable_ddgs_fallback=False,
+            fetcher=fetcher,
+        )
+        for _ in range(2):
+            report = await ResearchOrchestrator([provider]).research("charger", locale="en")
+            assert "SearXNG" in report.provider_errors["metasearch"]
+        assert len(await provider.search_urls("charger")) == 1
+        assert await provider.search_urls("charger", limit=0) == []

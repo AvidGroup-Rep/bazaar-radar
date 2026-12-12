@@ -4,11 +4,11 @@ FROM python:3.12-slim AS builder
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 WORKDIR /app
 
-COPY pyproject.toml README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src ./src
 COPY locales ./locales
 
-RUN uv sync --no-dev --frozen || uv sync --no-dev
+RUN uv sync --no-dev --frozen
 
 FROM python:3.12-slim AS runtime
 

@@ -25,7 +25,7 @@ Use `bazaar-radar` whenever a task involves multilingual commerce data (`en`, `f
 
 ## Running From Any Workspace (Direct PyPI via `uvx`)
 
-If installed globally (`uv tool install bazaar-radar` or `pip install bazaar-radar`), run `bazaar-radar ...` directly. Otherwise run zero-install via `uvx`:
+If installed globally (`uv tool install 'bazaar-radar[search]'` or `pip install bazaar-radar`), run `bazaar-radar ...` directly. Otherwise run zero-install via `uvx`:
 
 ```bash
 # Lint a merchant feed against BOTH Google UCP and OpenAI/Stripe ACP 2026 rules
@@ -40,10 +40,10 @@ uvx bazaar-radar seo-audit --robots robots.txt --urls urls.txt --html product.ht
 
 # Normalize multilingual query & parse currency deterministically
 uvx bazaar-radar normalize "شارژر فست شارژ تایپ سی تا ۲.۵ میلیون تومان" --lang fa
-uvx bazaar-radar normalize "Fast charge Type-C powerbank under $49.99" --lang en
+uvx bazaar-radar normalize 'Fast charge Type-C powerbank under $49.99' --lang en
 
 # 30-day multi-source anti-slop market research (RSS, URLs, or zero-API SearXNG/ddgs search)
-uvx bazaar-radar research "65W GaN USB-C charger" --rss https://example.com/feed.xml --web-search --lang en
+uvx --from 'bazaar-radar[search]' bazaar-radar research "65W GaN USB-C charger" --web-search --lang en
 
 # Verify an Ed25519 SignedDecisionReceipt
 uvx bazaar-radar verify receipt.json --public-key "<base64-pubkey>"

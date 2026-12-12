@@ -135,15 +135,19 @@ def create_app(
         if not url_items:
             return report
 
-        sem = asyncio.Semaphore(_MAX_CONCURRENT_DEST_CHECKS)
+        # Workers claim the next item before yielding. Preserve feed order in the report.
+        pending = enumerate(url_items)
+        dest_results: list[list[LintIssue]] = [[] for _ in url_items]
 
-        async def _bounded_check(item: FeedItemInput) -> list[LintIssue]:
-            async with sem:
-                return await check_destination_truth(
+        async def _worker() -> None:
+            for index, item in pending:
+                dest_results[index] = await check_destination_truth(
                     item, fetcher=active_fetcher, locale=payload.locale
                 )
 
-        dest_results = await asyncio.gather(*(_bounded_check(item) for item in url_items))
+        async with asyncio.TaskGroup() as group:
+            for _ in range(min(len(url_items), _MAX_CONCURRENT_DEST_CHECKS)):
+                group.create_task(_worker())
         merged_issues: list[LintIssue] = list(report.issues)
         for batch in dest_results:
             merged_issues.extend(batch)

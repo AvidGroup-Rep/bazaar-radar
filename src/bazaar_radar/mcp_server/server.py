@@ -37,10 +37,8 @@ from bazaar_radar.plugins import discover_plugins
 from bazaar_radar.ports.catalog_port import ICatalogProvider
 from bazaar_radar.ports.source_port import ISourceProvider
 from bazaar_radar.regret.analyzer import PriceHistorySummary, RegretAnalyzer, RegretAssessment
-from bazaar_radar.research.orchestrator import ResearchOrchestrator, ResearchSummary
-from bazaar_radar.research.providers.metasearch_provider import MetaSearchSourceProvider
-from bazaar_radar.research.providers.rss_provider import RssSourceProvider
-from bazaar_radar.research.providers.web_provider import WebSourceProvider
+from bazaar_radar.research.orchestrator import ResearchSummary
+from bazaar_radar.research.run import run_research
 
 TOOL_NAMES: tuple[str, ...] = (
     "bazaar_normalize_query",
@@ -191,19 +189,10 @@ def create_mcp_server(
         web_urls: list[str] | None = None,
         enable_web_search: bool = False,
     ) -> ResearchSummary:
-        providers: list[ISourceProvider] = list(source_providers or [])
-        if rss_urls:
-            providers.append(RssSourceProvider(feed_urls=rss_urls))
-        if web_urls:
-            providers.append(WebSourceProvider(urls=web_urls))
-        if enable_web_search or settings.searxng_url:
-            providers.append(
-                MetaSearchSourceProvider(
-                    enable_ddgs_fallback=True if enable_web_search else None,
-                )
-            )
-        orch = ResearchOrchestrator(providers)
-        return await orch.research(query, locale=locale, window_days=window_days)
+        return await run_research(
+            query, locale, window_days, rss_urls=rss_urls, web_urls=web_urls,
+            enable_web_search=enable_web_search, source_providers=source_providers,
+        )
 
     @mcp.tool(
         name="bazaar_lint_feed",

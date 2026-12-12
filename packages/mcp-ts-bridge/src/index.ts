@@ -7,6 +7,8 @@
  * endpoint, decoding both `application/json` and `text/event-stream` (SSE) responses.
  */
 
+import { createInterface } from "node:readline";
+import { Readable } from "node:stream";
 import {
   isJSONRPCRequest,
   parseJSONRPCMessage,
@@ -21,34 +23,22 @@ const REQUEST_TIMEOUT_MS = Number(process.env.BAZAAR_RADAR_MCP_TIMEOUT_MS ?? "30
 
 let sessionId: string | undefined;
 
-function extractSsePayloads(sseBody: string): string[] {
-  const payloads: string[] = [];
-  const normalized = sseBody.replace(/\r\n/g, "\n");
-  for (const eventBlock of normalized.split("\n\n")) {
-    const dataLines: string[] = [];
-    for (const rawLine of eventBlock.split("\n")) {
-      if (rawLine.startsWith("data:")) {
-        dataLines.push(rawLine.slice(5).trimStart());
-      }
-    }
-    const joined = dataLines.join("\n").trim();
-    if (joined) {
-      payloads.push(joined);
-    }
-  }
-  return payloads;
-}
-
 async function emitParsedPayload(
   transport: StdioServerTransport,
   rawJson: string,
-): Promise<void> {
+  request: JSONRPCMessage,
+): Promise<boolean> {
+  let answered = false;
   const parsed: unknown = JSON.parse(rawJson);
   const items = Array.isArray(parsed) ? parsed : [parsed];
   for (const item of items) {
     const msg = parseJSONRPCMessage(item);
     await transport.send(msg);
+    if (isJSONRPCRequest(request) && !("method" in msg) && msg.id === request.id) {
+      answered = true;
+    }
   }
+  return answered;
 }
 
 async function sendRpcError(
@@ -96,41 +86,44 @@ async function forwardToHttp(
       sessionId = returnedSession;
     }
 
-    if (response.status === 202 || response.status === 204) {
-      return;
-    }
-
-    const bodyText = await response.text();
     if (!response.ok) {
-      await sendRpcError(
-        transport,
-        message,
-        -32000,
-        `Upstream HTTP ${response.status} from ${MCP_ENDPOINT}: ${bodyText.slice(0, 300)}`,
-      );
-      return;
+      const detail = await response.text();
+      throw new Error(`HTTP ${response.status}: ${detail.slice(0, 300)}`);
     }
 
-    if (!bodyText.trim()) {
-      return;
-    }
-
-    const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
-    if (contentType.includes("text/event-stream")) {
-      for (const payload of extractSsePayloads(bodyText)) {
-        await emitParsedPayload(transport, payload);
+    const contentType = response.headers.get("content-type")?.toLowerCase();
+    if (contentType?.includes("text/event-stream") && response.body) {
+      const stream = Readable.fromWeb(response.body);
+      const lines = createInterface({ input: stream, crlfDelay: Infinity });
+      let data: string[] = [];
+      try {
+        for await (const line of lines) {
+          if (line === "data" || line.startsWith("data:")) {
+            data.push(line.slice(5).replace(/^ /, ""));
+          } else if (!line && data.length) {
+            const payload = data.join("\n").trim();
+            data = [];
+            if (payload && await emitParsedPayload(transport, payload, message)) return;
+          }
+        }
+      } finally {
+        lines.close();
+        stream.destroy();
       }
-      return;
+    } else {
+      const payload = await response.text();
+      if (payload.trim() && await emitParsedPayload(transport, payload, message)) return;
     }
-
-    await emitParsedPayload(transport, bodyText);
+    if (isJSONRPCRequest(message)) {
+      throw new Error("Missing JSON-RPC response");
+    }
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
     await sendRpcError(
       transport,
       message,
       -32000,
-      `Bazaar Radar MCP bridge failed to reach ${MCP_ENDPOINT}: ${detail}`,
+      `Bazaar Radar MCP bridge upstream error at ${MCP_ENDPOINT}: ${detail}`,
     );
   } finally {
     clearTimeout(timer);

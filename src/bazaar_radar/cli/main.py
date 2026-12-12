@@ -26,11 +26,7 @@ from bazaar_radar.memory.sqlite_store import SqliteCompactMemoryStore
 from bazaar_radar.models import SignedDecisionReceipt
 from bazaar_radar.normalizer.engine import normalize_query
 from bazaar_radar.normalizer.locale_loader import load_locale
-from bazaar_radar.ports.source_port import ISourceProvider
-from bazaar_radar.research.orchestrator import ResearchOrchestrator
-from bazaar_radar.research.providers.metasearch_provider import MetaSearchSourceProvider
-from bazaar_radar.research.providers.rss_provider import RssSourceProvider
-from bazaar_radar.research.providers.web_provider import WebSourceProvider
+from bazaar_radar.research.run import run_research
 
 app = typer.Typer(
     name="bazaar-radar",
@@ -230,22 +226,13 @@ def research(
     window_days: Annotated[int, typer.Option("--days", help="Recency window in days.")] = 30,
 ) -> None:
     """Run 30-day multi-source market research with anti-slop scoring and alert preservation."""
-    settings = get_settings()
-    providers: list[ISourceProvider] = []
-    if feed_url:
-        providers.append(RssSourceProvider(feed_urls=feed_url))
-    if web_url:
-        providers.append(WebSourceProvider(urls=web_url))
-    if web_search or searxng_url or settings.searxng_url:
-        providers.append(
-            MetaSearchSourceProvider(
-                searxng_url=searxng_url,
-                enable_ddgs_fallback=True if web_search else None,
+    try:
+        summary = asyncio.run(
+            run_research(
+                query, lang, window_days, rss_urls=feed_url, web_urls=web_url,
+                enable_web_search=web_search, searxng_url=searxng_url,
             )
         )
-    orch = ResearchOrchestrator(providers)
-    try:
-        summary = asyncio.run(orch.research(query, locale=lang, window_days=window_days))
     except BazaarRadarError as exc:
         _handle_error(exc)
         return
